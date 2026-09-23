@@ -53,9 +53,12 @@ def _call_llm_sync(prompt: str, max_tokens: int = 250) -> str:
                 model=AI_MODEL,
                 max_tokens=max_tokens,
                 temperature=0.7,
+                # gpt-oss are reasoning models: without a reasoning budget cap
+                # the thinking consumes max_tokens and content comes back empty.
+                reasoning_effort="low",
                 messages=[{"role": "user", "content": prompt}],
             )
-            return response.choices[0].message.content.strip()
+            return (response.choices[0].message.content or "").strip()
         except Exception as e:
             err = str(e)
             if "rate_limit_exceeded" in err or "429" in err:

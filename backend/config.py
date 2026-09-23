@@ -5,7 +5,7 @@ load_dotenv()
 
 # ── Swap model here in one line ───────────────────────────────────────────────
 AI_PROVIDER = "groq"
-AI_MODEL    = "groq/compound-mini"
+AI_MODEL    = "openai/gpt-oss-20b"   # on Groq; compound-mini was decommissioned Sep 2026
 # ─────────────────────────────────────────────────────────────────────────────
 
 GROQ_API_KEY      = os.getenv("GROQ_API_KEY", "")
