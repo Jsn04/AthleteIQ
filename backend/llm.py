@@ -48,15 +48,19 @@ def _get_anthropic():
 RATE_LIMIT_MSG = "AI coach is resting — refresh in a moment."
 _RATE_LIMIT_MSG = RATE_LIMIT_MSG
 
+_JSON = {"response_format": {"type": "json_object"}}
+
 
 def _call_llm_sync(prompt: str, max_tokens: int = 250,
-                   temperature: float = 0.7, timeout: Optional[int] = None) -> str:
+                   temperature: float = 0.7, timeout: Optional[int] = None,
+                   json_mode: bool = False) -> str:
     """One call to the configured model.
 
     `timeout` overrides the pooled client's own deadline per request. The
     default suits a short insight; anything that has to come back as a long
-    block of JSON needs considerably longer, and a lower temperature so it
-    stays parseable.
+    block of JSON needs considerably longer, a lower temperature, and
+    `json_mode`, which makes the provider guarantee the shape instead of us
+    hoping the model remembered to.
     """
     if AI_PROVIDER == "groq":
         client = _get_groq()
@@ -70,6 +74,7 @@ def _call_llm_sync(prompt: str, max_tokens: int = 250,
                 # the thinking consumes max_tokens and content comes back empty.
                 reasoning_effort="low",
                 messages=[{"role": "user", "content": prompt}],
+                **_JSON if json_mode else {},
             )
             return (response.choices[0].message.content or "").strip()
         except Exception as e:
@@ -88,6 +93,7 @@ def _call_llm_sync(prompt: str, max_tokens: int = 250,
             temperature=temperature,
             timeout=timeout or _LLM_TIMEOUT,
             messages=[{"role": "user", "content": prompt}],
+            **_JSON if json_mode else {},
         )
         return response.choices[0].message.content.strip()
 
@@ -105,7 +111,8 @@ def _call_llm_sync(prompt: str, max_tokens: int = 250,
 
 
 async def call_llm(prompt: str, max_tokens: int = 250,
-                   temperature: float = 0.7, timeout: Optional[int] = None) -> str:
+                   temperature: float = 0.7, timeout: Optional[int] = None,
+                   json_mode: bool = False) -> str:
     return await asyncio.to_thread(
-        _call_llm_sync, prompt, max_tokens, temperature, timeout
+        _call_llm_sync, prompt, max_tokens, temperature, timeout, json_mode
     )

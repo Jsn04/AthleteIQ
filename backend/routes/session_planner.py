@@ -250,6 +250,8 @@ RULES:
 - MODIFIED athletes: lighter version of each block
 - PUSH athletes: note they can handle extra load
 - Keep total block durations equal to session duration exactly
+- Produce between 3 and 5 blocks: a warm-up, two or three main blocks, and a
+  cool-down. Each block needs at least two drills.
 
 Return ONLY raw JSON. No markdown. No explanation. This exact structure:
 {{
@@ -432,7 +434,11 @@ async def generate_session_plan(payload: dict):
     # timeout and the rate-limit handling. This built its own Groq client
     # pinned to llama-3.3-70b-versatile, which has since been decommissioned:
     # every call raised and the endpoint returned a 500 rather than a plan.
-    raw_text = await call_llm(prompt, max_tokens=1200, temperature=0.3, timeout=30)
+    # 1200 tokens was not enough headroom: the reasoning budget comes out of
+    # the same allowance, so a full plan came back cut off mid-object and
+    # failed to parse. json_mode makes Groq guarantee the shape.
+    raw_text = await call_llm(prompt, max_tokens=2500, temperature=0.3,
+                              timeout=35, json_mode=True)
 
     # The shared client swallows a rate limit into a sentence for the coach.
     # It is not JSON and must not be parsed as a malformed plan.
@@ -448,6 +454,9 @@ async def generate_session_plan(payload: dict):
             end = clean.rindex("}") + 1
             plan = json.loads(clean[start:end])
         except (ValueError, json.JSONDecodeError):
+            # Log it. Without this the only symptom a coach reports is "it
+            # said try again", which says nothing about what broke.
+            log.error("session planner got unparseable output: %r", clean[:500])
             return {"status": "error", "message": "AI returned malformed response. Please try again."}
 
     await asyncio.to_thread(save_plan, coach_id, academy_id, coach_input, plan)
