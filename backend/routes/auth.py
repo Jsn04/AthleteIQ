@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime, timezone, timedelta
+from typing import Optional
 
 import bcrypt
 from fastapi import APIRouter, HTTPException, Request
@@ -150,4 +151,81 @@ def academy_login(request: Request, body: AcademyLoginRequest):
         raise
     except Exception as e:
         log.error("POST /auth/academy-login failed: %s", e)
+        raise HTTPException(status_code=500, detail="Login failed. Please try again.")
+
+
+class AthleteLoginRequest(BaseModel):
+    password: str
+    # Either identifies the academy: the id once the academy has signed in,
+    # or the name when the athlete is starting from scratch.
+    academy_id: Optional[str] = None
+    academy_name: Optional[str] = None
+
+
+def _athlete_password(name: str) -> str:
+    """The default athlete password: first name + surname initial + 123.
+
+    Mirrors getAthletePassword in the web client. Both sides are temporary and
+    go away when athletes get real credentials; keep them in step until then.
+    """
+    parts = name.strip().split()
+    first = parts[0].lower() if parts else ""
+    initial = parts[1][0].lower() if len(parts) > 1 and parts[1] else ""
+    return f"{first}{initial}123"
+
+
+@router.post("/athlete-login")
+@limiter.limit("10/minute")
+def athlete_login(request: Request, body: AthleteLoginRequest):
+    """Resolve an academy by name and an athlete by their default password.
+
+    The web client does this by downloading the whole squad and matching in the
+    browser. Doing it here means the roster never leaves the server.
+    """
+    try:
+        if body.academy_id:
+            academies = safe_query(
+                lambda sb: sb.table("academies")
+                .select("id, name, academy_type")
+                .eq("id", body.academy_id)
+                .execute().data
+            )
+        elif body.academy_name:
+            academies = safe_query(
+                lambda sb: sb.table("academies")
+                .select("id, name, academy_type")
+                .ilike("name", body.academy_name.strip())
+                .execute().data
+            )
+        else:
+            raise HTTPException(status_code=400,
+                                detail="academy_id or academy_name is required")
+        if not academies:
+            raise HTTPException(status_code=404, detail="Academy not found. Check the spelling with your coach.")
+
+        academy = academies[0]
+        athletes = safe_query(
+            lambda sb: sb.table("athletes")
+            .select("name, sport")
+            .eq("academy_id", academy["id"])
+            .eq("is_deleted", False)
+            .execute().data
+        ) or []
+
+        supplied = body.password.strip().lower()
+        matched = next((a for a in athletes if _athlete_password(a["name"]) == supplied), None)
+        if not matched:
+            raise HTTPException(status_code=401, detail="Incorrect password.")
+
+        return {
+            "academy_id":   academy["id"],
+            "academy_name": academy["name"],
+            "academy_type": academy.get("academy_type", "sport"),
+            "athlete_name": matched["name"],
+            "sport":        matched.get("sport", ""),
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error("POST /auth/athlete-login failed: %s", e)
         raise HTTPException(status_code=500, detail="Login failed. Please try again.")

@@ -12,3 +12,4 @@ xgboost
 numpy
 bcrypt
 slowapi
+firebase-admin

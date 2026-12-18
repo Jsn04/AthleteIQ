@@ -1,13 +1,12 @@
 import asyncio
 import json
 import logging
-import os
 from datetime import datetime, timezone, date
 
 from fastapi import APIRouter, HTTPException
-from groq import Groq
 
 from db import safe_query
+from llm import call_llm, RATE_LIMIT_MSG
 from trial import require_active_trial
 
 router = APIRouter()
@@ -429,17 +428,16 @@ async def generate_session_plan(payload: dict):
         prompt = build_gym_session_prompt(coach_input, squad)
     else:
         prompt = build_session_prompt(coach_input, squad)
-    client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
-    response = await asyncio.to_thread(
-        lambda: client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=[{"role": "user", "content": prompt}],
-            max_tokens=1200,
-            temperature=0.3
-        )
-    )
+    # Go through the shared client, which carries the configured model, the
+    # timeout and the rate-limit handling. This built its own Groq client
+    # pinned to llama-3.3-70b-versatile, which has since been decommissioned:
+    # every call raised and the endpoint returned a 500 rather than a plan.
+    raw_text = await call_llm(prompt, max_tokens=1200, temperature=0.3, timeout=30)
 
-    raw_text = response.choices[0].message.content
+    # The shared client swallows a rate limit into a sentence for the coach.
+    # It is not JSON and must not be parsed as a malformed plan.
+    if raw_text.strip() == RATE_LIMIT_MSG:
+        return {"status": "rate_limited", "message": RATE_LIMIT_MSG}
     clean = raw_text.replace("```json", "").replace("```", "").strip()
 
     try:

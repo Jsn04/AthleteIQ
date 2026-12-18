@@ -7,6 +7,7 @@ module level for connection pooling.
 """
 
 import asyncio
+from typing import Optional
 
 from config import AI_PROVIDER, AI_MODEL, GROQ_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY
 
@@ -42,17 +43,29 @@ def _get_anthropic():
     return _anthropic_client
 
 
-_RATE_LIMIT_MSG = "AI coach is resting — refresh in a moment."
+# Public: callers need to recognise this to report it as a wait rather than
+# as a failure, or to stop trying to parse it as JSON.
+RATE_LIMIT_MSG = "AI coach is resting — refresh in a moment."
+_RATE_LIMIT_MSG = RATE_LIMIT_MSG
 
 
-def _call_llm_sync(prompt: str, max_tokens: int = 250) -> str:
+def _call_llm_sync(prompt: str, max_tokens: int = 250,
+                   temperature: float = 0.7, timeout: Optional[int] = None) -> str:
+    """One call to the configured model.
+
+    `timeout` overrides the pooled client's own deadline per request. The
+    default suits a short insight; anything that has to come back as a long
+    block of JSON needs considerably longer, and a lower temperature so it
+    stays parseable.
+    """
     if AI_PROVIDER == "groq":
         client = _get_groq()
         try:
             response = client.chat.completions.create(
                 model=AI_MODEL,
                 max_tokens=max_tokens,
-                temperature=0.7,
+                temperature=temperature,
+                timeout=timeout or _LLM_TIMEOUT,
                 # gpt-oss are reasoning models: without a reasoning budget cap
                 # the thinking consumes max_tokens and content comes back empty.
                 reasoning_effort="low",
@@ -72,7 +85,8 @@ def _call_llm_sync(prompt: str, max_tokens: int = 250) -> str:
         response = client.chat.completions.create(
             model=AI_MODEL,
             max_tokens=max_tokens,
-            temperature=0.7,
+            temperature=temperature,
+            timeout=timeout or _LLM_TIMEOUT,
             messages=[{"role": "user", "content": prompt}],
         )
         return response.choices[0].message.content.strip()
@@ -90,5 +104,8 @@ def _call_llm_sync(prompt: str, max_tokens: int = 250) -> str:
         raise ValueError(f"Unknown AI_PROVIDER: '{AI_PROVIDER}'.")
 
 
-async def call_llm(prompt: str, max_tokens: int = 250) -> str:
-    return await asyncio.to_thread(_call_llm_sync, prompt, max_tokens)
+async def call_llm(prompt: str, max_tokens: int = 250,
+                   temperature: float = 0.7, timeout: Optional[int] = None) -> str:
+    return await asyncio.to_thread(
+        _call_llm_sync, prompt, max_tokens, temperature, timeout
+    )
