@@ -9,7 +9,7 @@ from fastapi import APIRouter
 
 from db import safe_query, get_client
 from trial import check_trial_access
-from llm import call_llm
+from llm import call_llm, RATE_LIMIT_MSG
 import ml_model
 import ses_utils
 
@@ -864,6 +864,19 @@ async def _save_insight_cache(athlete_name: str, academy_id: str, insight: str, 
 # fail-silent-on-missing-table behaviour so this degrades to "just recompute"
 # until the ai_injury_cache migration has been run.
 
+def _sanitise_verdict(result: dict) -> dict:
+    """Keep the rate-limit apology out of a cached verdict.
+
+    Rows written before verdict_status existed still hold that sentence,
+    and they stay warm for twelve hours. Reading them back without this
+    would put it in front of a coach again, under an athlete's name.
+    """
+    if result.get("verdict", "").strip() == RATE_LIMIT_MSG:
+        return {**result, "verdict": "", "verdict_status": "rate_limited"}
+    result.setdefault("verdict_status", "ok" if result.get("verdict") else "error")
+    return result
+
+
 def _get_cached_injury_risk(athlete_name: str, academy_id: str):
     try:
         result = safe_query(
@@ -880,7 +893,10 @@ def _get_cached_injury_risk(athlete_name: str, academy_id: str):
         age_hours = (datetime.now(timezone.utc) - cached_at).total_seconds() / 3600
         if age_hours >= 12:
             return None
-        return {**cached["result"], "cached": True, "cache_age_mins": round(age_hours * 60)}
+        return _sanitise_verdict(
+            {**cached["result"], "cached": True,
+             "cache_age_mins": round(age_hours * 60)}
+        )
     except Exception:
         return None
 
@@ -1217,7 +1233,8 @@ async def get_injury_risk(athlete_name: str, academy_id: str = ""):
 
         if not checkins and not training:
             return {"injury_risk_score": None, "acwr": None, "signals": [],
-                    "verdict": "No data available yet", "risk_level": "unknown",
+                    "verdict": "No data available yet", "verdict_status": "no_data",
+                    "risk_level": "unknown",
                     "deception_flag": False, "sessions_28d": 0, "days_with_data": 0}
 
         metrics = calculate_readiness(training, checkins, vitals)
@@ -1409,6 +1426,16 @@ Write a 2-sentence verdict: sentence 1 is the main risk and why, sentence 2 is o
 
             verdict = await call_llm(prompt, max_tokens=150)
 
+        # call_llm swallows a provider rate limit into a sentence meant for
+        # a human. Returned as `verdict` it ends up in the app beside the
+        # athlete's readiness score, reading as an assessment of them. Say
+        # plainly that there is no verdict instead, and let the client
+        # decide how to show that.
+        verdict_status = "ok"
+        if verdict.strip() == RATE_LIMIT_MSG:
+            verdict = ""
+            verdict_status = "rate_limited"
+
         confidence_data = metrics.get("confidence", {})
 
         # ── ML model prediction (runs in parallel with rule-based score) ──────
@@ -1422,6 +1449,9 @@ Write a 2-sentence verdict: sentence 1 is the main risk and why, sentence 2 is o
             "acwr":              acwr,
             "signals":           all_signals,
             "verdict":           verdict,
+            # "ok" | "rate_limited". Added so clients stop matching on the
+            # text of the apology to know the difference.
+            "verdict_status":    verdict_status,
             "risk_level":        risk_level,
             "deception_flag":    deception_flag,
             "metrics":           metrics,
@@ -1434,8 +1464,15 @@ Write a 2-sentence verdict: sentence 1 is the main risk and why, sentence 2 is o
             "model_driven":      ml_risk_score is not None,
             "ml_features":       ml_features,
         }
-        _ai_cache_set("injury-risk", athlete_name, academy_id, result)
-        await asyncio.to_thread(_save_injury_risk_cache, athlete_name, academy_id, result)
+        # Caching a rate limit would freeze the empty verdict for the full
+        # twelve hours over one busy minute. The scores are deterministic
+        # and already computed; only the sentence is missing, so let the
+        # next load ask for it again.
+        if verdict_status == "ok":
+            _ai_cache_set("injury-risk", athlete_name, academy_id, result)
+            await asyncio.to_thread(
+                _save_injury_risk_cache, athlete_name, academy_id, result
+            )
 
         # Fire red-zone email alert (non-blocking — never delays the API response)
         if risk_level == "red" and ses_utils.ses_enabled():
@@ -1477,7 +1514,7 @@ Write a 2-sentence verdict: sentence 1 is the main risk and why, sentence 2 is o
     except Exception as e:
         log.error("injury-risk/%s crashed: %s", athlete_name, e)
         return {"injury_risk_score": None, "acwr": None, "signals": [],
-                "verdict": "Risk assessment temporarily unavailable", "risk_level": "unknown",
+                "verdict": "", "verdict_status": "error", "risk_level": "unknown",
                 "deception_flag": False, "sessions_28d": 0, "days_with_data": 0, "error": True}
 
 

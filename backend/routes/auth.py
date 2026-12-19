@@ -98,6 +98,7 @@ def register_academy(request: Request, body: AcademyRegisterRequest):
             "trial_ends_at": trial_ends_at,
             "academy_type":  result[0].get("academy_type", "sport"),
             "session_time":  None,
+            "coach_name":    "",
         }
     except HTTPException:
         raise
@@ -146,12 +147,42 @@ def academy_login(request: Request, body: AcademyLoginRequest):
             "trial_ends_at": academy.get("trial_ends_at"),
             "academy_type":  academy.get("academy_type", "sport"),
             "session_time":  academy.get("session_time"),
+            # What the coach is called, for the app to greet them by. Blank
+            # until they fill it in; the app falls back to "coach".
+            "coach_name":    academy.get("coach_name") or "",
         }
     except HTTPException:
         raise
     except Exception as e:
         log.error("POST /auth/academy-login failed: %s", e)
         raise HTTPException(status_code=500, detail="Login failed. Please try again.")
+
+
+class AcademyProfileRequest(BaseModel):
+    academy_id: str
+    coach_name: str
+
+
+@router.post("/academy-profile")
+@limiter.limit("20/minute")
+def update_academy_profile(request: Request, body: AcademyProfileRequest):
+    """Set what the coach is called.
+
+    Separate from the login payload on purpose: it is the only field here
+    that a coach can change about themselves, and it carries no credential.
+    """
+    name = body.coach_name.strip()[:60]
+    try:
+        safe_query(
+            lambda sb: sb.table("academies")
+            .update({"coach_name": name})
+            .eq("id", body.academy_id)
+            .execute()
+        )
+        return {"coach_name": name}
+    except Exception as e:
+        log.error("POST /auth/academy-profile failed: %s", e)
+        raise HTTPException(status_code=500, detail="Could not save that.")
 
 
 class AthleteLoginRequest(BaseModel):
