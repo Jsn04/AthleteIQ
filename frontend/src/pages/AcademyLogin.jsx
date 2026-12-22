@@ -1,7 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE_URL from '../config';
+import RisingWords from '../components/motion/RisingWords';
+import CountUp from '../components/motion/CountUp';
+import HoverLight from '../components/motion/HoverLight';
+import ScrollProgress from '../components/motion/ScrollProgress';
+import ProductStory from './landing/ProductStory';
 
 const API = API_BASE_URL;
 
@@ -18,6 +23,7 @@ export default function AcademyLogin() {
     const [mounted, setMounted] = useState(false);
     const [stats, setStats] = useState(null);
     const navigate = useNavigate();
+    const formRef = useRef(null);
 
     useEffect(() => { setTimeout(() => setMounted(true), 50); }, []);
     useEffect(() => {
@@ -71,6 +77,13 @@ export default function AcademyLogin() {
         localStorage.setItem('academyType', data.academy_type || 'sport');
         if (data.session_time) localStorage.setItem('sessionTime', JSON.stringify(data.session_time));
         navigate('/login');
+    };
+
+    // The call to action at the bottom of the page: open the sign-up tab and
+    // bring the form back into view.
+    const startSignup = () => {
+        switchTab('signup');
+        if (formRef.current) formRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
     const handleKey = (e) => { if (e.key === 'Enter') tab === 'signin' ? handleSignIn() : handleSignUp(); };
@@ -163,22 +176,23 @@ export default function AcademyLogin() {
                             <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full" />
                             Performance Intelligence · India
                         </div>
-                        <h1 className="anim-2 display text-[5.5rem] lg:text-[7rem] leading-none tracking-wider text-white mb-6">
-                            KNOW EVERY<br /><span className="shimmer-text">ATHLETE.</span><br />EVERY SESSION.
-                        </h1>
+                        <RisingWords
+                            className="display text-[5.5rem] lg:text-[7rem] leading-none tracking-wider text-white mb-6"
+                            lines={[['KNOW', 'EVERY'], [{ t: 'ATHLETE.', c: 'shimmer-text' }], ['EVERY', 'SESSION.']]}
+                        />
                         <p className="anim-3 text-gray-400 text-lg leading-relaxed max-w-md mb-10 font-light">
                             Built for coaches who want more than gut feel. Full squad wellness, workload data, and injury signals — logged in under 3 minutes a session.
                         </p>
                         <div className="anim-4 grid grid-cols-3 gap-4 mb-12">
                             {[
-                                { val: '3 min', label: 'Squad Logged', color: 'text-indigo-400' },
-                                { val: '15+', label: 'Sports', color: 'text-blue-400' },
-                                { val: '100', label: 'Readiness Scale', color: 'text-green-400' },
+                                { val: 3, suf: ' min', label: 'Squad Logged', color: 'text-indigo-400' },
+                                { val: 15, suf: '+', label: 'Sports', color: 'text-blue-400' },
+                                { val: 100, suf: '', label: 'Readiness Scale', color: 'text-green-400' },
                             ].map(s => (
-                                <div key={s.label} className="bg-white/[0.02] border border-white/5 rounded-2xl p-4 text-center hover:border-indigo-500/20 transition-all">
-                                    <p className={`display text-4xl ${s.color} tracking-wider`}>{s.val}</p>
+                                <HoverLight key={s.label} className="bg-white/[0.02] border border-white/5 rounded-2xl p-4 text-center">
+                                    <p className={`display text-4xl ${s.color} tracking-wider`}><CountUp value={s.val} suffix={s.suf} /></p>
                                     <p className="text-gray-600 text-[11px] uppercase tracking-widest mt-1 font-semibold">{s.label}</p>
-                                </div>
+                                </HoverLight>
                             ))}
                         </div>
                         {stats && stats.total_academies > 0 && (
@@ -191,14 +205,14 @@ export default function AcademyLogin() {
                                     <div className="flex items-center gap-3 bg-white/[0.02] border border-white/5 rounded-xl px-4 py-3">
                                         <span className="w-2 h-2 bg-green-400 rounded-full shrink-0" />
                                         <div>
-                                            <p className="display text-2xl text-white tracking-wider leading-none">{stats.total_academies}</p>
+                                            <p className="display text-2xl text-white tracking-wider leading-none"><CountUp value={stats.total_academies} /></p>
                                             <p className="text-gray-600 text-[11px] mt-0.5">{stats.total_academies === 1 ? 'academy live' : 'academies live'}</p>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3 bg-white/[0.02] border border-white/5 rounded-xl px-4 py-3">
                                         <span className="w-2 h-2 bg-indigo-400 rounded-full shrink-0" />
                                         <div>
-                                            <p className="display text-2xl text-white tracking-wider leading-none">{stats.total_athletes}</p>
+                                            <p className="display text-2xl text-white tracking-wider leading-none"><CountUp value={stats.total_athletes} /></p>
                                             <p className="text-gray-600 text-[11px] mt-0.5">athletes tracked</p>
                                         </div>
                                     </div>
@@ -232,7 +246,7 @@ export default function AcademyLogin() {
                     </div>
 
                     {/* Form */}
-                    <div className="lg:sticky lg:top-8">
+                    <div ref={formRef} className="lg:sticky lg:top-8">
                         <div className="bg-white/[0.02] rounded-3xl overflow-hidden backdrop-blur-sm" style={{ border: '1px solid rgba(255,255,255,0.07)' }}>
                             <div className="px-5 sm:px-8 pt-6 sm:pt-8 pb-5 border-b border-white/5">
                                 <p className="text-gray-500 text-[11px] uppercase tracking-[0.2em] font-bold mb-1">Academy Portal</p>
@@ -368,10 +382,10 @@ export default function AcademyLogin() {
                                         { tag: '03', text: 'Injury signals, ACWR & readiness scoring' },
                                         { tag: '04', text: 'Parent recovery portal — included by default' },
                                     ].map((f, i) => (
-                                        <div key={i} className="flex items-start gap-2.5 bg-white/[0.02] rounded-xl p-3 border border-white/5">
+                                        <HoverLight key={i} className="flex items-start gap-2.5 bg-white/[0.02] rounded-xl p-3 border border-white/5">
                                             <span className="feature-tag text-indigo-500/60 text-sm shrink-0 leading-tight">{f.tag}</span>
                                             <p className="text-gray-500 text-[11px] leading-tight font-medium">{f.text}</p>
-                                        </div>
+                                        </HoverLight>
                                     ))}
                                 </div>
                             </div>
@@ -392,6 +406,9 @@ export default function AcademyLogin() {
                     </div>
                 </div>
             </div>
+
+            <ProductStory stats={stats} onStart={startSignup} />
+            <ScrollProgress />
         </div>
     );
 }
