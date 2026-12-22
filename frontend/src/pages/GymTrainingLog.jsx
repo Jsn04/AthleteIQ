@@ -85,7 +85,7 @@ export default function GymTrainingLog() {
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
-      <div className="max-w-5xl mx-auto">
+      <div className="page-enter max-w-5xl mx-auto">
 
         {/* Header */}
         <div className="flex justify-between items-start mb-8 flex-wrap gap-4">
@@ -146,7 +146,7 @@ export default function GymTrainingLog() {
             </Link>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="stagger space-y-4">
             {filtered.map((log, i) => (
               <div key={i}
                 className="bg-gray-800 border border-gray-700 hover:border-gray-600 rounded-2xl p-5 transition">

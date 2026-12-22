@@ -194,8 +194,10 @@ function AthleteProfile() {
     : 0;
 
   if (loading && history.length === 0) return (
-    <div className="min-h-screen bg-gray-950 p-6 flex items-center justify-center">
-      <LoadingSkeleton type="profile" />
+    <div className="min-h-screen bg-gray-900 p-4 md:p-8">
+      <div className="fade-in max-w-6xl mx-auto">
+        <LoadingSkeleton type="profile" />
+      </div>
     </div>
   );
 
@@ -211,7 +213,7 @@ function AthleteProfile() {
   return (
     <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
       <TopLoader loading={loading} />
-      <div className="max-w-6xl mx-auto">
+      <div className="page-enter max-w-6xl mx-auto">
 
         {/* Header */}
         <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
@@ -316,7 +318,7 @@ function AthleteProfile() {
               {showMlRisk ? 'Hide' : 'Show'} experimental ML model
             </button>
             {showMlRisk && (
-              <div className="mt-3 bg-gray-800/50 rounded-2xl p-5 border border-dashed border-gray-700 max-w-sm">
+              <div className="drop-in mt-3 bg-gray-800/50 rounded-2xl p-5 border border-dashed border-gray-700 max-w-sm">
                 <div className="flex items-center justify-between mb-1">
                   <p className="text-gray-500 text-[10px] uppercase tracking-widest font-black">AI Model Risk</p>
                   <span className="text-gray-500 text-[9px] font-bold uppercase border border-gray-600 rounded px-1.5 py-0.5">Experimental</span>
@@ -379,7 +381,7 @@ function AthleteProfile() {
                 </p>
                 <div className="flex items-center gap-3">
                   <div className="flex-1 h-2 bg-gray-700 rounded-full overflow-hidden">
-                    <div className="h-full bg-indigo-500 rounded-full transition-all duration-700"
+                    <div className="bar-grow h-full bg-indigo-500 rounded-full transition-all duration-700"
                       style={{ width: `${Math.min(((insight.baseline_days || 0) / 14) * 100, 95)}%` }} />
                   </div>
                   <span className="text-gray-400 text-xs font-bold">{insight.baseline_days || 0}/14 days</span>
@@ -432,7 +434,7 @@ function AthleteProfile() {
                             <span className={`text-xs font-black ${statusColor}`}>{dev.value}/10</span>
                           </div>
                           <div className="w-full bg-gray-700/50 rounded-full h-1.5 overflow-hidden">
-                            <div className={`h-full rounded-full transition-all duration-700 bg-${color}-500`}
+                            <div className={`bar-grow h-full rounded-full transition-all duration-700 bg-${color}-500`}
                               style={{ width: `${dev.value * 10}%` }} />
                           </div>
                           <div className="flex items-center gap-1 mt-1.5">
@@ -466,7 +468,7 @@ function AthleteProfile() {
                     </div>
                     {/* Confidence bar */}
                     <div className="w-full bg-gray-700/50 rounded-full h-1.5 overflow-hidden mb-2">
-                      <div className={`h-full rounded-full transition-all duration-700 ${
+                      <div className={`bar-grow h-full rounded-full transition-all duration-700 ${
                         insight.confidence.score >= 85 ? 'bg-emerald-500'
                           : insight.confidence.score >= 70 ? 'bg-blue-500'
                             : 'bg-amber-500'
@@ -558,7 +560,7 @@ function AthleteProfile() {
                       <p className="text-gray-500 text-[10px] font-bold">SCORE: {injuryRisk.injury_risk_score}/100</p>
                     </div>
                     <div className="w-full bg-gray-900 rounded-full h-1.5 overflow-hidden">
-                      <div className={`h-full transition-all duration-1000 ${injuryRisk.risk_level === 'red' ? 'bg-rose-500' : injuryRisk.risk_level === 'yellow' ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                      <div className={`bar-grow h-full transition-all duration-1000 ${injuryRisk.risk_level === 'red' ? 'bg-rose-500' : injuryRisk.risk_level === 'yellow' ? 'bg-amber-500' : 'bg-emerald-500'}`}
                         style={{ width: `${injuryRisk.injury_risk_score}%` }} />
                     </div>
                     {injuryRisk.verdict && <p className="text-gray-400 text-xs mt-4 leading-relaxed">{injuryRisk.verdict}</p>}

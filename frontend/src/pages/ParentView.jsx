@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE_URL from '../config';
 import RiskBadge from '../components/common/RiskBadge';
+import Figure from '../components/motion/Figure';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import WeeklyReport from './WeeklyReport';
 import logo from '../assets/athleteiq_logo.svg';
@@ -238,8 +239,10 @@ function ParentView() {
   };
 
   if (loading && history.length === 0) return (
-    <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-      <p className="text-gray-400">Loading child's progress...</p>
+    <div className="min-h-screen bg-gray-900 p-4 sm:p-6 md:p-8">
+      <div className="fade-in max-w-3xl mx-auto">
+        <LoadingSkeleton type="profile" />
+      </div>
     </div>
   );
 
@@ -262,7 +265,7 @@ function ParentView() {
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-4 sm:p-6 md:p-8">
-      <div className="max-w-3xl mx-auto">
+      <div className="page-enter max-w-3xl mx-auto">
 
         {/* Header */}
         <div className="flex justify-between items-center mb-6 md:mb-10">
@@ -286,7 +289,7 @@ function ParentView() {
             <div className="flex items-center gap-3">
               {insight?.score != null && (
                 <div className="text-center bg-gray-800 rounded-2xl px-4 py-2 border border-gray-700">
-                  <p className="text-3xl sm:text-4xl font-black text-white">{insight.score}</p>
+                  <p className="text-3xl sm:text-4xl font-black text-white"><Figure value={insight.score} /></p>
                   <p className="text-gray-500 text-xs mt-1">Readiness</p>
                 </div>
               )}
@@ -390,7 +393,7 @@ function ParentView() {
                 </div>
               )}
               {recovery.exercises?.length > 0 ? (
-                <div className="flex flex-col gap-3">
+                <div className="stagger flex flex-col gap-3">
                   {recovery.exercises.map((ex, i) => (
                     <div key={i} className="bg-gray-700/40 rounded-xl p-4 border border-gray-600/30">
                       <div className="flex items-start justify-between gap-2 flex-wrap mb-2">

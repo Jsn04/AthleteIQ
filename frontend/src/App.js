@@ -17,6 +17,7 @@ import GymTrainerDashboard from './pages/GymTrainerDashboard';
 import GymMemberDashboard from './pages/GymMemberDashboard';
 import GymTrainingLog from './pages/GymTrainingLog';
 import MessagesInbox from './pages/MessagesInbox';
+import ScrollToTop from './components/motion/ScrollToTop';
 import UpgradeGate from './components/common/UpgradeGate';
 import Terms from './pages/legal/Terms';
 import Privacy from './pages/legal/Privacy';
@@ -43,6 +44,7 @@ const AcademyRoute = ({ children }) => {
 function App() {
   return (
     <Router>
+      <ScrollToTop />
       <UpgradeGate />
       <Routes>
         <Route path="/" element={<AcademyLogin />} />

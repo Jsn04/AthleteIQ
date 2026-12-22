@@ -315,7 +315,7 @@ export default function GymTrainerDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
-      <div className="max-w-6xl mx-auto">
+      <div className="page-enter max-w-6xl mx-auto">
 
         {/* ── Header ── */}
         <div className="mb-8">
@@ -412,7 +412,7 @@ export default function GymTrainerDashboard() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4">
+          <div className="stagger grid grid-cols-1 gap-4">
             {members.map(member => {
               const checkin    = getLatestCheckin(member.name);
               const trainerLog = getLastTrainerLog(member.name);

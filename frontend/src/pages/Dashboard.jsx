@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api, { warmup } from '../api';
+import Figure from '../components/motion/Figure';
 import StatCard from '../components/common/StatCard';
 import RiskBadge from '../components/common/RiskBadge';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
@@ -15,7 +16,7 @@ const norm = (str) => (str || '').trim().toLowerCase();
 
 const Bar = ({ value, color }) => (
   <div className="w-full bg-gray-700/50 rounded-full h-1.5 mt-1 overflow-hidden">
-    <div className={`h-full rounded-full transition-all duration-1000 ease-out ${color}`}
+    <div className={`bar-grow h-full rounded-full transition-all duration-1000 ease-out ${color}`}
       style={{ width: `${value * 10}%` }} />
   </div>
 );
@@ -224,7 +225,7 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4">
+      <div className="stagger grid grid-cols-1 gap-4">
         {athletes.map(athlete => {
           const checkin = getLatestCheckin(athlete.name);
           const insight = insights[athlete.name];
@@ -233,7 +234,7 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
 
           return (
             <div key={athlete.id}
-              className={`bg-gray-800 rounded-2xl p-4 sm:p-5 border transition-all hover:border-gray-600 cursor-pointer ${risk === 'red' ? 'border-rose-500/30' : risk === 'yellow' ? 'border-amber-500/20' : 'border-gray-700'}`}
+              className={`lift bg-gray-800 rounded-2xl p-4 sm:p-5 border transition-all hover:border-gray-600 cursor-pointer ${risk === 'red' ? 'border-rose-500/30' : risk === 'yellow' ? 'border-amber-500/20' : 'border-gray-700'}`}
               onClick={() => onNavigate(`/athlete/${encodeURIComponent(athlete.name)}`)}>
 
               <div className="flex items-start justify-between mb-4 gap-3">
@@ -251,7 +252,7 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
                 <div className="flex items-center gap-2 shrink-0">
                   {insight?.score != null && isCheckedIn && (
                     <div className="text-center bg-gray-900 rounded-xl px-3 py-1.5 border border-gray-700">
-                      <p className={`text-xl sm:text-2xl font-black ${risk === 'red' ? 'text-rose-400' : risk === 'yellow' ? 'text-amber-400' : 'text-emerald-400'}`}>{insight.score}</p>
+                      <p className={`text-xl sm:text-2xl font-black ${risk === 'red' ? 'text-rose-400' : risk === 'yellow' ? 'text-amber-400' : 'text-emerald-400'}`}><Figure value={insight.score} /></p>
                       <p className="text-[10px] text-gray-500 font-bold uppercase">Ready</p>
                     </div>
                   )}
@@ -463,7 +464,7 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
           {error && <p className="text-rose-400 text-xs mt-3 font-bold uppercase">{error}</p>}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4">
+        <div className="stagger grid grid-cols-1 gap-4">
           {athletes.map(athlete => {
             const checkin = getLatestCheckin(athlete.name);
             const insight = insights[athlete.name];
@@ -471,7 +472,7 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
             const isCheckedIn = !!checkin;
             return (
               <div key={athlete.id}
-                className={`bg-gray-800 rounded-2xl p-4 sm:p-5 border transition-all hover:border-gray-600 cursor-pointer ${getCombinedRisk(athlete.name) === 'red' ? 'border-rose-500/30'
+                className={`lift bg-gray-800 rounded-2xl p-4 sm:p-5 border transition-all hover:border-gray-600 cursor-pointer ${getCombinedRisk(athlete.name) === 'red' ? 'border-rose-500/30'
                     : getCombinedRisk(athlete.name) === 'yellow' ? 'border-amber-500/20'
                       : 'border-gray-700'
                   }`}
@@ -495,7 +496,7 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
                         <p className={`text-xl sm:text-2xl font-black ${getCombinedRisk(athlete.name) === 'red' ? 'text-rose-400'
                             : getCombinedRisk(athlete.name) === 'yellow' ? 'text-amber-400'
                               : 'text-emerald-400'
-                          }`}>{insight.score}</p>
+                          }`}><Figure value={insight.score} /></p>
                         <p className="text-[10px] text-gray-500 font-bold uppercase">Ready</p>
                       </div>
                     )}
@@ -920,15 +921,17 @@ function Dashboard() {
   };
 
   if (loading && athletes.length === 0) return (
-    <div className="min-h-screen bg-gray-950 p-6 flex items-center justify-center">
-      <p className="text-gray-400">Loading dashboard...</p>
+    <div className="min-h-screen bg-gray-900 p-4 sm:p-6 md:p-10">
+      <div className="fade-in max-w-6xl mx-auto">
+        <LoadingSkeleton type="dashboard" />
+      </div>
     </div>
   );
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-4 sm:p-6 md:p-10">
       <TopLoader loading={loading} />
-      <div className="max-w-6xl mx-auto">
+      <div className="page-enter max-w-6xl mx-auto">
 
         {/* ── Header ── */}
         <div className="mb-8">
@@ -1003,7 +1006,7 @@ function Dashboard() {
           </div>
 
           {menuOpen && (
-            <div className="sm:hidden mt-3 flex flex-col gap-2">
+            <div className="drop-in sm:hidden mt-3 flex flex-col gap-2">
               <Link to="/athletes" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>
                 {isGym ? 'Manage Members' : 'Manage Athletes'}
               </Link>

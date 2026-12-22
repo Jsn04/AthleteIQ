@@ -698,7 +698,7 @@ export default function VitalsScan() {
 
   return (
     <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
+      <div className="page-enter w-full max-w-sm">
 
         {/* Hidden video + canvas for camera processing */}
         <video ref={videoRef} playsInline muted className="hidden" />

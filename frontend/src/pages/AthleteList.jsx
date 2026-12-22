@@ -4,6 +4,7 @@ import { coachHome } from '../homeRoutes';
 import axios from 'axios';
 import API_BASE_URL from '../config';
 import { requireTrial } from '../utils/trialUtils';
+import Figure from '../components/motion/Figure';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 
 
@@ -190,7 +191,7 @@ function AthleteList() {
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-6 md:p-8">
-      <div className="max-w-3xl mx-auto">
+      <div className="page-enter max-w-3xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <div>
             <div className="flex items-center gap-3 flex-wrap">
@@ -214,15 +215,15 @@ function AthleteList() {
         {visibleAthletes.length > 0 && (
           <div className="grid grid-cols-3 gap-3 mb-6">
             <div className="bg-gray-800 border border-gray-700 rounded-2xl p-4 text-center">
-              <p className="text-2xl font-black text-white">{visibleAthletes.length}</p>
+              <p className="text-2xl font-black text-white"><Figure value={visibleAthletes.length} /></p>
               <p className="text-gray-500 text-xs uppercase tracking-widest mt-1">{coachSport || 'Total'}</p>
             </div>
             <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-4 text-center">
-              <p className="text-2xl font-black text-red-400">{highRiskCount}</p>
+              <p className="text-2xl font-black text-red-400"><Figure value={highRiskCount} /></p>
               <p className="text-gray-500 text-xs uppercase tracking-widest mt-1">High Risk</p>
             </div>
             <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-2xl p-4 text-center">
-              <p className="text-2xl font-black text-yellow-400">{cautionCount}</p>
+              <p className="text-2xl font-black text-yellow-400"><Figure value={cautionCount} /></p>
               <p className="text-gray-500 text-xs uppercase tracking-widest mt-1">Caution</p>
             </div>
           </div>
@@ -329,7 +330,7 @@ function AthleteList() {
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-gray-700/60">
+            <div className="stagger divide-y divide-gray-700/60">
               {filtered.map(athlete => {
                 const risk = riskMap[athlete.name];
                 const checkedIn = !!risk?.risk_level;

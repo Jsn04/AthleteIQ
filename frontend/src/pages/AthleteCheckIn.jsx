@@ -150,7 +150,7 @@ function AthleteCheckIn() {
   if (showComparison && todayData) {
     return (
       <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center p-4 sm:p-12">
-        <div className="w-full max-w-sm">
+        <div className="page-enter w-full max-w-sm">
           <div className="text-center mb-8">
             <div className="text-5xl mb-4">✅</div>
             <h2 className="text-3xl font-black text-white">Submitted!</h2>
@@ -197,7 +197,7 @@ function AthleteCheckIn() {
     <div className="min-h-screen bg-gray-900 text-white p-4 sm:p-6 md:p-10">
       <style>{SLIDER_CSS}</style>
 
-      <div className="max-w-3xl mx-auto">
+      <div className="page-enter max-w-3xl mx-auto">
 
         {/* Header */}
         <div className="mb-6 sm:mb-8">

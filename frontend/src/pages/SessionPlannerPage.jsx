@@ -229,7 +229,7 @@ export default function SessionPlannerPage() {
   return (
     <div className="min-h-screen bg-gray-900 text-white p-6 md:p-8">
       <TopLoader loading={loading || loadingSquad} />
-      <div className="max-w-4xl mx-auto">
+      <div className="page-enter max-w-4xl mx-auto">
 
         {/* Page Header */}
         <div className="flex justify-between items-start mb-8 flex-wrap gap-4">

@@ -68,7 +68,7 @@ export default function MessagesInbox() {
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
-      <div className="max-w-3xl mx-auto">
+      <div className="page-enter max-w-3xl mx-auto">
 
         <div className="flex justify-between items-start mb-8 flex-wrap gap-4">
           <div>
@@ -91,7 +91,7 @@ export default function MessagesInbox() {
             <p className="text-gray-600 text-sm">Messages from {isGymAcademy() ? 'members' : 'athletes'} will show up here.</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="stagger space-y-2">
             {threads.map(t => (
               <button key={t.athlete_name} onClick={() => setOpenAthlete(t.athlete_name)}
                 className="w-full text-left bg-gray-800 hover:bg-gray-800/70 border border-gray-700 hover:border-gray-600 rounded-2xl p-4 flex items-center justify-between gap-3 transition">

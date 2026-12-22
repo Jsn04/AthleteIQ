@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api, { warmup } from '../api';
 import StatCard from '../components/common/StatCard';
 import RiskBadge from '../components/common/RiskBadge';
+import Figure from '../components/motion/Figure';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import ChatPanel from '../components/common/ChatPanel';
 import logo from '../assets/athleteiq_logo.svg';
@@ -144,14 +145,16 @@ export default function GymMemberDashboard() {
   }));
 
   if (loading && !history.length) return (
-    <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-      <LoadingSkeleton type="profile" />
+    <div className="min-h-screen bg-gray-900 p-4 md:p-8">
+      <div className="fade-in max-w-6xl mx-auto">
+        <LoadingSkeleton type="profile" />
+      </div>
     </div>
   );
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
-      <div className="max-w-6xl mx-auto">
+      <div className="page-enter max-w-6xl mx-auto">
 
         {/* Header */}
         <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
@@ -288,6 +291,7 @@ export default function GymMemberDashboard() {
                         <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90">
                           <circle cx="40" cy="40" r="34" fill="none" stroke="#374151" strokeWidth="6" />
                           <circle
+                            className="ring-draw"
                             cx="40" cy="40" r="34" fill="none"
                             stroke={insight.risk === 'red' ? '#f43f5e' : insight.risk === 'yellow' ? '#f59e0b' : '#10b981'}
                             strokeWidth="6"
@@ -298,7 +302,7 @@ export default function GymMemberDashboard() {
                           />
                         </svg>
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                          <span className="font-black text-2xl leading-none text-white">{insight.score}</span>
+                          <span className="font-black text-2xl leading-none text-white"><Figure value={insight.score} /></span>
                           <span className="text-[9px] text-gray-500 uppercase font-bold tracking-widest mt-0.5">Ready</span>
                         </div>
                       </div>
@@ -347,7 +351,7 @@ export default function GymMemberDashboard() {
                       {injuryRiskScore != null && (
                         <div className="w-full bg-gray-900 rounded-full h-1.5 overflow-hidden">
                           <div
-                            className={`h-full transition-all duration-1000 ${injuryRiskLevel === 'red' ? 'bg-rose-500' : injuryRiskLevel === 'yellow' ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                            className={`bar-grow h-full transition-all duration-1000 ${injuryRiskLevel === 'red' ? 'bg-rose-500' : injuryRiskLevel === 'yellow' ? 'bg-amber-500' : 'bg-emerald-500'}`}
                             style={{ width: `${injuryRiskScore}%` }}
                           />
                         </div>

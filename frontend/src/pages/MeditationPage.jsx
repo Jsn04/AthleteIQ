@@ -742,7 +742,7 @@ export default function MeditationPage() {
     // ── Selection screen ──────────────────────────────────────────────────────
     return (
         <div className="min-h-screen bg-gray-900 text-white p-6 md:p-10">
-            <div className="max-w-2xl mx-auto">
+            <div className="page-enter max-w-2xl mx-auto">
 
                 <div className="flex items-start justify-between mb-10 gap-4">
                     <div>

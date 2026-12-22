@@ -46,8 +46,10 @@ function SportDashboard() {
   }, [fetchData]);
 
   if (loading && athletes.length === 0) return (
-    <div className="min-h-screen bg-gray-900 p-8 flex items-center justify-center">
-      <LoadingSkeleton type="dashboard" />
+    <div className="min-h-screen bg-gray-900 p-4 md:p-8">
+      <div className="fade-in max-w-6xl mx-auto">
+        <LoadingSkeleton type="sport-dashboard" />
+      </div>
     </div>
   );
 
@@ -57,7 +59,7 @@ function SportDashboard() {
   return (
     <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
       <TopLoader loading={loading} />
-      <div className="max-w-6xl mx-auto">
+      <div className="page-enter max-w-6xl mx-auto">
 
         {/* Header */}
         <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
@@ -83,12 +85,12 @@ function SportDashboard() {
         </div>
 
         {/* Athlete Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="stagger grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {athletes.map(athlete => (
             <div
               key={athlete.id}
               onClick={() => navigate(`/athlete/${encodeURIComponent(athlete.name)}`)}
-              className="bg-gray-800 rounded-2xl p-5 border border-gray-700 hover:border-gray-500 transition cursor-pointer"
+              className="lift bg-gray-800 rounded-2xl p-5 border border-gray-700 hover:border-gray-500 transition cursor-pointer"
             >
               <div className="flex justify-between items-start mb-4">
                 <div>

@@ -19,7 +19,7 @@ export default function AcademyProfile() {
 
     return (
         <div className="min-h-screen bg-gray-900 text-white p-6 md:p-10">
-            <div className="max-w-xl mx-auto">
+            <div className="page-enter max-w-xl mx-auto">
 
                 {/* Header */}
                 <div className="flex items-center justify-between mb-8">

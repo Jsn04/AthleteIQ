@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Behind every page, so nothing white shows at the edges or between pages. */
+body { background: #030712; }
+
 #nprogress .bar {
   background: #6366f1 !important;
   height: 3px !important;
