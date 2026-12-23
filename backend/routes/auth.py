@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from db import safe_query
 from limiter import limiter
+from profiles import password_ok, same_name
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -191,6 +192,33 @@ class AthleteLoginRequest(BaseModel):
     # or the name when the athlete is starting from scratch.
     academy_id: Optional[str] = None
     academy_name: Optional[str] = None
+    # Needed by athletes who chose their own password.
+    athlete_name: Optional[str] = None
+
+
+def _match_athlete(athletes: list, password: str, name: Optional[str]) -> Optional[dict]:
+    """Whoever this password belongs to.
+
+    An athlete who made their own profile is found by name and has their own
+    password. Everybody else still has the default one, which names them by
+    itself, so a misspelt name does not keep them out.
+    """
+    supplied = password.strip()
+    if name and name.strip():
+        named = [a for a in athletes if same_name(a["name"], name)]
+        for a in named:
+            hashed = a.get("password_hash")
+            if password_ok(supplied, hashed) if hashed else _athlete_password(a["name"]) == supplied.lower():
+                return a
+        if named:
+            return None
+    return next(
+        (
+            a for a in athletes
+            if not a.get("password_hash") and _athlete_password(a["name"]) == supplied.lower()
+        ),
+        None,
+    )
 
 
 def _athlete_password(name: str) -> str:
@@ -208,7 +236,7 @@ def _athlete_password(name: str) -> str:
 @router.post("/athlete-login")
 @limiter.limit("10/minute")
 def athlete_login(request: Request, body: AthleteLoginRequest):
-    """Resolve an academy by name and an athlete by their default password.
+    """Resolve an academy, and the athlete a password belongs to.
 
     The web client does this by downloading the whole squad and matching in the
     browser. Doing it here means the roster never leaves the server.
@@ -237,23 +265,22 @@ def athlete_login(request: Request, body: AthleteLoginRequest):
         academy = academies[0]
         athletes = safe_query(
             lambda sb: sb.table("athletes")
-            .select("name, sport")
+            .select("*")
             .eq("academy_id", academy["id"])
             .eq("is_deleted", False)
             .execute().data
         ) or []
 
-        supplied = body.password.strip().lower()
-        matched = next((a for a in athletes if _athlete_password(a["name"]) == supplied), None)
+        matched = _match_athlete(athletes, body.password, body.athlete_name)
         if not matched:
-            raise HTTPException(status_code=401, detail="Incorrect password.")
+            raise HTTPException(status_code=401, detail="Incorrect name or password.")
 
         return {
             "academy_id":   academy["id"],
             "academy_name": academy["name"],
             "academy_type": academy.get("academy_type", "sport"),
             "athlete_name": matched["name"],
-            "sport":        matched.get("sport", ""),
+            "sport":        matched.get("sport") or "",
         }
     except HTTPException:
         raise

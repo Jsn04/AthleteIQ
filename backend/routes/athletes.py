@@ -1,8 +1,11 @@
 import logging
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Query, HTTPException
+from fastapi import APIRouter, Query, HTTPException, Request
 
+import profiles
 from db import safe_query
+from limiter import limiter
 from trial import require_active_trial, enforce_athlete_cap
 
 router = APIRouter()
@@ -26,7 +29,7 @@ def get_athletes(academy_id: str = Query(...)):
             .eq("is_deleted", False)
             .execute()
         )
-        return response.data
+        return [profiles.without_private(a) for a in response.data or []]
     except Exception as e:
         log.error("GET /athletes failed: %s", e)
         return []
@@ -38,6 +41,7 @@ def add_athlete(athlete: dict, academy_id: str = Query(...)):
     require_academy(academy_id)
     enforce_athlete_cap(academy_id)
     try:
+        athlete = {k: v for k, v in athlete.items() if k not in profiles.PRIVATE}
         athlete["academy_id"] = academy_id
         athlete["is_deleted"] = False
         response = safe_query(lambda sb: sb.table("athletes").insert(athlete).execute())
@@ -45,6 +49,120 @@ def add_athlete(athlete: dict, academy_id: str = Query(...)):
     except Exception as e:
         log.error("POST /athletes failed: %s", e)
         raise HTTPException(status_code=500, detail="Could not add athlete. Try again.")
+
+
+@router.post("/join")
+@limiter.limit("60/hour")
+def join_academy(request: Request, body: dict, academy_id: str = Query(...)):
+    """An athlete makes their own profile, with a password of their own."""
+    require_academy(academy_id)
+    require_active_trial(academy_id)
+    try:
+        row = profiles.new_profile(body)
+        row["password_hash"] = profiles.hash_password(body.get("password"))
+    except profiles.ProfileError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    enforce_athlete_cap(academy_id)
+    try:
+        squad = safe_query(
+            lambda sb: sb.table("athletes")
+            .select("name")
+            .eq("academy_id", academy_id)
+            .eq("is_deleted", False)
+            .execute().data
+        ) or []
+        # Check-ins are kept by name, so two people cannot share one.
+        if any(profiles.same_name(a["name"], row["name"]) for a in squad):
+            raise HTTPException(
+                status_code=409,
+                detail="Somebody with that name is already here. If it's you, sign in, or ask your coach.",
+            )
+        row.update(academy_id=academy_id, is_deleted=False)
+        made = safe_query(lambda sb: sb.table("athletes").insert(row).execute().data)[0]
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error("POST /athletes/join failed: %s", e)
+        if _not_migrated(e):
+            raise HTTPException(
+                status_code=503,
+                detail="New profiles aren't switched on yet. Ask your coach to add you.",
+            )
+        raise HTTPException(status_code=500, detail="Could not create your profile. Try again.")
+    return {"id": made["id"], "name": made["name"], "sport": made.get("sport", "")}
+
+
+def _not_migrated(e: Exception) -> bool:
+    """Whether the database is missing what supabase_profiles_migration.sql adds."""
+    return getattr(e, "code", None) in {"PGRST204", "PGRST205", "42703", "42P01"}
+
+
+def _require_athlete(athlete_id: str, academy_id: str):
+    found = safe_query(
+        lambda sb: sb.table("athletes")
+        .select("id")
+        .eq("id", athlete_id)
+        .eq("academy_id", academy_id)
+        .eq("is_deleted", False)
+        .execute().data
+    )
+    if not found:
+        raise HTTPException(status_code=404, detail="Athlete not found.")
+
+
+@router.get("/{athlete_id}/photo")
+def get_photo(athlete_id: str, academy_id: str = Query(...)):
+    require_academy(academy_id)
+    try:
+        rows = safe_query(
+            lambda sb: sb.table("athlete_photos")
+            .select("image")
+            .eq("athlete_id", athlete_id)
+            .eq("academy_id", academy_id)
+            .execute().data
+        )
+        return {"image": rows[0]["image"] if rows else None}
+    except Exception as e:
+        log.error("GET /athletes/%s/photo failed: %s", athlete_id, e)
+        return {"image": None}
+
+
+@router.post("/{athlete_id}/photo")
+@limiter.limit("120/hour")
+def save_photo(request: Request, athlete_id: str, body: dict, academy_id: str = Query(...)):
+    require_academy(academy_id)
+    require_active_trial(academy_id)
+    try:
+        image = profiles.check_photo(body.get("image"))
+    except profiles.ProfileError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        _require_athlete(athlete_id, academy_id)
+        safe_query(
+            lambda sb: sb.table("athlete_photos")
+            .upsert({
+                "athlete_id": athlete_id,
+                "academy_id": academy_id,
+                "image": image,
+                "updated_at": now,
+            })
+            .execute()
+        )
+        # Tells the app which copy of the photo is the newest.
+        safe_query(
+            lambda sb: sb.table("athletes")
+            .update({"photo_at": now})
+            .eq("id", athlete_id)
+            .eq("academy_id", academy_id)
+            .execute()
+        )
+        return {"photo_at": now}
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error("POST /athletes/%s/photo failed: %s", athlete_id, e)
+        raise HTTPException(status_code=500, detail="Could not save the photo. Try again.")
 
 
 @router.delete("/{athlete_id}")
@@ -68,9 +186,15 @@ def delete_athlete(athlete_id: str, academy_id: str = Query(...)):
 def update_athlete(athlete_id: str, updates: dict, academy_id: str = Query(...)):
     require_academy(academy_id)
     try:
+        allowed = profiles.changes(updates)
+    except profiles.ProfileError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    if not allowed:
+        return {"status": "updated"}
+    try:
         safe_query(
             lambda sb: sb.table("athletes")
-            .update(updates)
+            .update(allowed)
             .eq("id", athlete_id)
             .eq("academy_id", academy_id)
             .execute()
