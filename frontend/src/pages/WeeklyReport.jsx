@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { whatsappNumber } from '../components/profile/profile';
 import { isGymAcademy } from '../homeRoutes';
 import api from '../api';
 import {
@@ -36,7 +37,9 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
     try {
       const res = await api.get('/athletes', { params: { academy_id: academyId } });
       const athlete = (res.data || []).find(a => a.name === athleteName);
-      if (athlete?.parent_phone) setParentPhone(athlete.parent_phone);
+      // A gym member gives their own number instead of a parent's.
+      const phone = athlete?.parent_phone || (isGymAcademy() && athlete?.phone);
+      if (phone) setParentPhone(phone);
     } catch { }
   };
 
@@ -135,7 +138,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
   const handleSendWhatsApp = () => {
     if (!parentPhone) return;
     const msg = buildWhatsAppMessage();
-    const url = `https://wa.me/91${parentPhone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
+    const url = `https://wa.me/${whatsappNumber(parentPhone)}?text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank');
   };
 

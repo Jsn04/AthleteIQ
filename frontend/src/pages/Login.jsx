@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import API_BASE_URL from '../config';
+import api from '../api';
+import { checkedInToday } from '../components/checkin/metrics';
+import { SPORTS } from '../components/profile/profile';
 import logo from '../assets/athleteiq_logo.svg';
-
-const API = API_BASE_URL;
 
 const PARTICLES = Array.from({ length: 20 }, (_, i) => ({
   id: i,
@@ -15,17 +14,12 @@ const PARTICLES = Array.from({ length: 20 }, (_, i) => ({
   delay: Math.random() * 5,
 }));
 
-const KNOWN_SPORTS = [
-  'Skating', 'Athletics', 'Swimming', 'Badminton', 'Cricket',
-  'Football', 'Basketball', 'Wrestling', 'Kabaddi', 'Tennis',
-  'Volleyball', 'Boxing', 'Cycling', 'Gymnastics', 'Other'
-];
-
 function detectSportCoach(password) {
   const lower = password.trim().toLowerCase();
   if (lower === 'admin123') return null;
-  for (const sport of KNOWN_SPORTS) {
-    if (lower === `${sport.toLowerCase()}coach123`) return sport;
+  for (const sport of SPORTS) {
+    // "Table Tennis" can be typed with or without its space.
+    if (lower.replace(/\s/g, '') === `${sport.toLowerCase().replace(/\s/g, '')}coach123`) return sport;
   }
   const match = lower.match(/^([a-z]+)coach123$/);
   if (match) {
@@ -40,18 +34,12 @@ function Login() {
   const [password, setPassword] = useState('');
   const [athleteName, setAthleteName] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const isGym = (localStorage.getItem('academyType') || 'sport') === 'gym';
 
   useEffect(() => { }, []);
-
-  const getAthletePassword = (athlete) => {
-    const parts = athlete.name.trim().split(' ');
-    const firstName = parts[0].toLowerCase();
-    const lastInitial = parts[1]?.[0]?.toLowerCase() || '';
-    return `${firstName}${lastInitial}123`;
-  };
 
   const handleLogin = async () => {
     setError('');
@@ -72,24 +60,39 @@ function Login() {
         setError('Wrong password. Use admin123 for admin, or sportcoach123 (e.g. skatingcoach123).');
       }
     } else if (role === 'athlete') {
+      if (busy) return;
+      if (!password.trim()) {
+        setError('Enter your password.');
+        return;
+      }
+      setBusy(true);
       try {
-        const academyId = localStorage.getItem('academyId') || '';
-        const res = await axios.get(`${API}/athletes`, { params: { academy_id: academyId } });
-        const athletes = res.data;
-        const matched = athletes.find(
-          a => getAthletePassword(a) === password.trim().toLowerCase()
-        );
-        if (matched) {
-          localStorage.setItem('role', 'athlete');
-          localStorage.setItem('athleteName', matched.name);
-          localStorage.setItem('athleteSport', matched.sport || '');
-          localStorage.setItem('academyId', academyId);
-          navigate(gymMode ? '/gym-member-dashboard' : '/checkin');
-        } else {
-          setError('Invalid password. Use firstname + last initial + 123 (e.g. jineshn123)');
-        }
-      } catch {
-        setError('Could not verify athletes. Check your connection.');
+        // Checked on the server, which also knows the passwords athletes
+        // chose for themselves.
+        const { data } = await api.post('/auth/athlete-login', {
+          academy_id: localStorage.getItem('academyId') || '',
+          athlete_name: athleteName.trim() || null,
+          password: password.trim(),
+        }, { timeout: 90000 });
+        localStorage.setItem('role', 'athlete');
+        localStorage.setItem('athleteName', data.athlete_name);
+        localStorage.setItem('athleteSport', data.sport || '');
+        if (gymMode) { navigate('/gym-member-dashboard'); return; }
+        // The day's first visit starts with the check-in; after that, the
+        // dashboard. If we can't tell, the check-in page itself says so.
+        const already = await api.get(`/wellness/history/${encodeURIComponent(data.athlete_name)}`, {
+          params: { academy_id: localStorage.getItem('academyId') || '' }, timeout: 8000,
+        }).then((res) => checkedInToday(res.data?.history)).catch(() => false);
+        navigate(already ? '/athlete-dashboard' : '/checkin');
+      } catch (err) {
+        const status = err?.response?.status;
+        setError(status === 401
+          ? `That name and password don't match. If your ${gymMode ? 'trainer' : 'coach'} added you, ask them for your first password.`
+          : status === 429
+            ? 'Too many tries. Wait a minute and try again.'
+            : 'Could not sign you in. Check your connection and try again.');
+      } finally {
+        setBusy(false);
       }
     } else if (role === 'parent') {
       if (!athleteName.trim()) {
@@ -517,7 +520,7 @@ function Login() {
                   {role === 'coach' ? (isGym ? 'Trainer Portal' : 'Coach Portal') : role === 'athlete' ? (isGym ? 'Member Portal' : 'Athlete Portal') : 'Parent View'}
                 </p>
                 <h2 className="modal-title tracking-wider" style={{ fontSize: '2rem' }}>
-                  {role === 'coach' ? 'WELCOME BACK' : role === 'athlete' ? (isGym ? 'LOG IN' : 'CHECK IN') : 'VIEW PROGRESS'}
+                  {role === 'coach' ? 'WELCOME BACK' : role === 'athlete' ? 'LOG IN' : 'VIEW PROGRESS'}
                 </h2>
               </div>
               <button onClick={() => { setRole(null); setError(''); setPassword(''); setAthleteName(''); }}
@@ -541,11 +544,22 @@ function Login() {
               </div>
             ) : (
               <div className="mb-5">
-                <label className="block text-gray-500 text-xs uppercase tracking-widest body-font mb-3">Password</label>
-                <input type="password" value={password}
+                {role === 'athlete' && (
+                  <>
+                    <label htmlFor="login-name" className="block text-gray-500 text-xs uppercase tracking-widest body-font mb-3">Full name</label>
+                    <input id="login-name" type="text" value={athleteName} autoComplete="name"
+                      onChange={(e) => { setAthleteName(e.target.value); setError(''); }}
+                      onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
+                      placeholder="First and last name" autoFocus
+                      className="w-full bg-gray-900 border border-white/10 rounded-2xl px-5 py-4 mb-5 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500/50 transition body-font text-sm"
+                    />
+                  </>
+                )}
+                <label htmlFor="login-password" className="block text-gray-500 text-xs uppercase tracking-widest body-font mb-3">Password</label>
+                <input id="login-password" type="password" value={password}
                   onChange={(e) => { setPassword(e.target.value); setError(''); }}
                   onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
-                  placeholder="Enter password" autoFocus
+                  placeholder="Enter password" autoFocus={role !== 'athlete'}
                   className="w-full bg-gray-900 border border-white/10 rounded-2xl px-5 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500/50 transition body-font text-sm"
                 />
 
@@ -558,10 +572,17 @@ function Login() {
               </div>
             )}
 
-            <button onClick={handleLogin}
+            <button onClick={handleLogin} disabled={busy}
               className={`btn-primary w-full py-4 rounded-2xl font-semibold body-font text-sm text-white ${role === 'coach' ? 'bg-blue-600' : role === 'athlete' ? 'bg-green-600' : 'bg-purple-600'}`}>
-              {role === 'coach' ? 'Access Dashboard →' : role === 'athlete' ? (isGym ? 'Enter as Member →' : 'Submit Check-in →') : 'View My Child →'}
+              {busy ? 'Signing in...' : role === 'coach' ? 'Access Dashboard →' : role === 'athlete' ? (isGym ? 'Enter as Member →' : 'Log in →') : 'View My Child →'}
             </button>
+
+            {role === 'athlete' && (
+              <button type="button" onClick={() => navigate('/join')}
+                className="w-full mt-3 py-3.5 rounded-2xl border border-white/10 text-gray-300 hover:border-green-500/50 hover:text-green-400 transition body-font text-sm font-semibold">
+                New here? Create your profile
+              </button>
+            )}
 
           </div>
         </div>

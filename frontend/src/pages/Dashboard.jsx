@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { whatsappNumber } from '../components/profile/profile';
 import { Link, useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
 import api, { warmup } from '../api';
@@ -837,7 +838,7 @@ function Dashboard() {
   const handleBroadcastSend = (athlete) => {
     if (!athlete.parent_phone) return;
     const msg = buildMessage(athlete);
-    const url = `https://wa.me/91${athlete.parent_phone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
+    const url = `https://wa.me/${whatsappNumber(athlete.parent_phone)}?text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank');
     const key = `broadcast_sent_${new Date().toDateString()}`;
     const updated = [...sentToday, athlete.name];
@@ -874,7 +875,7 @@ function Dashboard() {
       msg += `\n🔗 View detailed stats: ${window.location.origin}/login\n`;
       msg += `— AthleteIQ`;
 
-      const url = `https://wa.me/91${athlete.parent_phone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
+      const url = `https://wa.me/${whatsappNumber(athlete.parent_phone)}?text=${encodeURIComponent(msg)}`;
       window.open(url, '_blank');
       localStorage.setItem(recoveryKey, 'true');
     } catch (err) {

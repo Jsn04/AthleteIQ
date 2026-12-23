@@ -10,21 +10,18 @@ export const METRICS = [
         key: 'energy', label: 'Energy', ask: 'How much energy do you have right now?',
         color: 'text-blue-400', track: '#3b82f6', low: 'Drained', high: 'Full of energy',
         words: ['Running on empty', 'Tired', 'Okay', 'Good', 'Full of energy'],
-        why: 'Low energy for several days is often the first sign of too much training.',
         icon: 'M13 2 4 14h7l-1 8 9-12h-7z',
     },
     {
         key: 'sleep', label: 'Sleep', ask: 'How well did you sleep last night?',
         color: 'text-purple-400', track: '#a855f7', low: 'Barely slept', high: 'Slept great',
         words: ['Barely slept', 'Restless', 'Okay', 'Slept well', 'Slept great'],
-        why: 'Sleep is when your body repairs itself after training.',
         icon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z',
     },
     {
         key: 'soreness', label: 'Soreness', ask: 'How sore does your body feel?', highIsBad: true,
         color: 'text-red-400', track: '#ef4444', low: 'Not sore', high: 'Very sore',
         words: ['Fresh', 'A little sore', 'Noticeably sore', 'Very sore', 'Hurts to move'],
-        why: 'Soreness that keeps climbing is an early warning for injury.',
         icon: 'M3 12h4l2.5-6 4.5 12 2.5-6H21',
         line: true,
     },
@@ -32,7 +29,6 @@ export const METRICS = [
         key: 'mood', label: 'Mood', ask: 'How is your mood today?',
         color: 'text-yellow-400', track: '#eab308', low: 'Really low', high: 'Feeling great',
         words: ['Really low', 'A bit down', 'Okay', 'Good', 'Feeling great'],
-        why: 'Stress outside sport slows recovery too, so it counts.',
         icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14.5s1.2 2 3.5 2 3.5-2 3.5-2M9 9.5v.5M15 9.5v.5',
         line: true,
     },
@@ -43,10 +39,10 @@ export const wordFor = (metric, value) => metric.words[Math.ceil(value / 2) - 1]
 export const BODY_PARTS = ['Neck', 'Shoulder', 'Arm', 'Wrist', 'Back', 'Hip', 'Groin', 'Hamstring', 'Thigh', 'Knee', 'Calf', 'Ankle', 'Foot'];
 export const REASONS = ['New pain', 'Feeling ill', 'Exams or school stress', 'Travelled', 'Skipped a meal', 'Competition soon'];
 
-/** Days the baseline needs before an athlete is compared with themselves. */
-export const BASELINE_DAYS = 14;
-
 const localDay = (d) => new Date(d).toLocaleDateString('en-CA');
+
+/** Whether any of these check-ins is the athlete's own, from today. */
+export const checkedInToday = (history) => !!readHistory(history || []).todays;
 
 /** What earlier check-ins say: newest first, without today's or a trainer's. */
 export function readHistory(history) {

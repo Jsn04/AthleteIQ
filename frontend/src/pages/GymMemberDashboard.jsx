@@ -8,6 +8,7 @@ import Figure from '../components/motion/Figure';
 import WhenSeen from '../components/motion/WhenSeen';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import ChatPanel from '../components/common/ChatPanel';
+import { checkedInToday } from '../components/checkin/metrics';
 import logo from '../assets/athleteiq_logo.svg';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
@@ -39,10 +40,6 @@ export default function GymMemberDashboard() {
   const [showChat, setShowChat]       = useState(false);
   const [injuries, setInjuries]       = useState([]);
   const [profile, setProfile]         = useState(null);
-  const [showProfile, setShowProfile] = useState(false);
-  const [showProfileForm, setShowProfileForm] = useState(false);
-  const [profileForm, setProfileForm] = useState({ age: '', parent_phone: '', parent_name: '' });
-  const [savingProfile, setSavingProfile] = useState(false);
 
   const fetchData = useCallback(async (isSilent = false) => {
     if (!isSilent) setLoading(true);
@@ -78,10 +75,7 @@ export default function GymMemberDashboard() {
         const found = (profileRes.data || []).find(
           a => a.name.toLowerCase() === memberName.toLowerCase()
         );
-        if (found) {
-          setProfile(found);
-          if (!found.parent_phone) setShowProfileForm(true);
-        }
+        if (found) setProfile(found);
       } catch { /* profile is optional */ }
 
       try {
@@ -106,22 +100,6 @@ export default function GymMemberDashboard() {
   const handleLogout = () => {
     ['role', 'athleteName', 'athleteSport'].forEach(k => localStorage.removeItem(k));
     navigate('/login');
-  };
-
-  const handleSaveProfile = async () => {
-    if (!profileForm.parent_phone.trim() || !profile) return;
-    setSavingProfile(true);
-    try {
-      const academyId = localStorage.getItem('academyId') || '';
-      await api.patch(`/athletes/${profile.id}?academy_id=${academyId}`, {
-        age: profileForm.age ? parseInt(profileForm.age) : profile.age,
-        parent_name: profileForm.parent_name.trim(),
-        parent_phone: profileForm.parent_phone.trim(),
-      });
-      setShowProfileForm(false);
-      fetchData(true);
-    } catch (err) { console.error(err); }
-    finally { setSavingProfile(false); }
   };
 
   const avgOf = (key) => {
@@ -182,7 +160,7 @@ export default function GymMemberDashboard() {
               onClick={() => navigate('/checkin')}
               className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition"
             >
-              + Check-in
+              {checkedInToday(history) ? 'Check in again' : '+ Check-in'}
             </button>
             <button
               onClick={() => navigate('/meditation')}
@@ -197,7 +175,7 @@ export default function GymMemberDashboard() {
               💬 Messages
             </button>
             <button
-              onClick={() => setShowProfile(true)}
+              onClick={() => navigate('/my-profile')}
               className="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition border border-gray-700"
             >
               👤 Profile
@@ -237,33 +215,18 @@ export default function GymMemberDashboard() {
           />
         </div>
 
-        {/* Profile completion banner */}
-        {showProfileForm && (
-          <div className="bg-gray-800 rounded-2xl p-6 border border-indigo-500/30 mb-8">
-            <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-1">Complete Your Profile</p>
-            <p className="text-gray-400 text-sm mb-4">Add a contact number so your trainer can reach you.</p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-              {[
-                { key: 'age', type: 'number', placeholder: 'Your age' },
-                { key: 'parent_phone', type: 'tel', placeholder: 'Your phone (10 digits)' },
-                { key: 'parent_name', type: 'text', placeholder: 'Emergency contact name' },
-              ].map(f => (
-                <input
-                  key={f.key}
-                  type={f.type}
-                  placeholder={f.placeholder}
-                  value={profileForm[f.key]}
-                  onChange={e => setProfileForm(p => ({ ...p, [f.key]: e.target.value }))}
-                  className="bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-indigo-500 text-sm"
-                />
-              ))}
+        {/* Nobody can be reached: ask for the rest of the profile */}
+        {profile && !profile.phone && !profile.parent_phone && (
+          <div className="bg-gray-800 rounded-2xl p-6 border border-indigo-500/30 mb-8 flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-1">Complete Your Profile</p>
+              <p className="text-gray-400 text-sm">Add a contact number so your trainer can reach you.</p>
             </div>
             <button
-              onClick={handleSaveProfile}
-              disabled={savingProfile || !profileForm.parent_phone.trim()}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-2.5 rounded-xl font-bold text-sm transition"
+              onClick={() => navigate('/my-profile', { state: { edit: true } })}
+              className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition"
             >
-              {savingProfile ? 'Saving...' : 'Save Profile →'}
+              Complete Profile →
             </button>
           </div>
         )}
@@ -568,44 +531,6 @@ export default function GymMemberDashboard() {
           </div>
         )}
       </div>
-
-      {/* Profile modal */}
-      {showProfile && profile && (
-        <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-          onClick={() => setShowProfile(false)}
-        >
-          <div
-            className="bg-gray-800 border border-gray-700 rounded-2xl p-6 w-full max-w-sm"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center mb-5">
-              <h3 className="text-2xl font-black tracking-tight text-white">My Profile</h3>
-              <button onClick={() => setShowProfile(false)} className="text-gray-500 hover:text-white text-xl">✕</button>
-            </div>
-            <div className="space-y-2">
-              {[
-                { label: 'Name', value: profile.name },
-                { label: 'Goals', value: profile.sport || '—' },
-                { label: 'Age', value: profile.age || '—' },
-                { label: 'Phone', value: profile.parent_phone || '—' },
-                { label: 'Emergency Contact', value: profile.parent_name || '—' },
-              ].map(item => (
-                <div key={item.label} className="flex justify-between items-center gap-3 bg-gray-900/50 rounded-xl px-4 py-3 border border-gray-700/50">
-                  <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest shrink-0">{item.label}</p>
-                  <p className="text-white text-sm font-bold text-right">{item.value}</p>
-                </div>
-              ))}
-            </div>
-            <button
-              onClick={() => { setShowProfile(false); setShowProfileForm(true); }}
-              className="w-full mt-4 bg-indigo-600 hover:bg-indigo-500 text-white py-2.5 rounded-xl text-sm font-bold transition"
-            >
-              Edit Profile
-            </button>
-          </div>
-        </div>
-      )}
 
       {showChat && (
         <ChatPanel

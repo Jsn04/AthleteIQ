@@ -8,6 +8,8 @@ import AthleteList from './pages/AthleteList';
 import AthleteProfile from './pages/AthleteProfile';
 import ParentView from './pages/ParentView';
 import SportDashboard from './pages/SportDashboard';
+import JoinProfile from './pages/JoinProfile';
+import MyProfile from './pages/MyProfile';
 import AthleteDashboard from './pages/AthleteDashboard';
 import SessionPlannerPage from './pages/SessionPlannerPage';
 import MeditationPage from './pages/MeditationPage';
@@ -89,6 +91,12 @@ function Pages() {
           <ProtectedRoute allowedRole="coach"><MessagesInbox /></ProtectedRoute>
         } />
 
+        <Route path="/join" element={
+          <AcademyRoute><JoinProfile /></AcademyRoute>
+        } />
+        <Route path="/my-profile" element={
+          <ProtectedRoute allowedRole="athlete"><MyProfile /></ProtectedRoute>
+        } />
         <Route path="/vitals" element={
           <ProtectedRoute allowedRole="athlete"><VitalsScan /></ProtectedRoute>
         } />

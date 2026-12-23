@@ -5,7 +5,7 @@ import PacerChat from './PacerChat';
 import './pacer.css';
 
 // Not on the front page, sign-in and legal pages, and not over the camera scan.
-const PORTAL = /^\/(dashboard|gym-dashboard|gym-member-dashboard|gym-training-log|athletes|athlete|sport|session-planner|messages|checkin|athlete-dashboard|parent|meditation|academy-profile)(\/|$)/;
+const PORTAL = /^\/(dashboard|gym-dashboard|gym-member-dashboard|gym-training-log|athletes|athlete|sport|session-planner|messages|checkin|athlete-dashboard|my-profile|parent|meditation|academy-profile)(\/|$)/;
 
 const whoIsHere = () => {
     const get = (k) => localStorage.getItem(k) || '';

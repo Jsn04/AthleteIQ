@@ -94,7 +94,7 @@ class ProfileDraft extends ChangeNotifier {
   }
 
   int? get years => birth == null ? was.age : ageOn(birth!);
-  bool get isMinor => !gym && (years ?? 99) < 18;
+  bool get isMinor => (years ?? 99) < 18;
 
   /// Looks at one step and remembers what is wrong with it.
   bool check(ProfileStep step) {
@@ -394,7 +394,7 @@ class ProfileFields extends StatelessWidget {
       maxLength: 16,
       error: draft.errors['phone'],
     ),
-    if (!draft.gym) ...[
+    if (!draft.gym || draft.isMinor) ...[
       const SizedBox(height: 28),
       SectionLabel(draft.isMinor ? 'Parent or guardian' : 'Parent (optional)'),
       const SizedBox(height: 14),
@@ -460,7 +460,7 @@ class ProfileFields extends StatelessWidget {
     PasswordInput(
       controller: draft.password,
       label: 'Choose a password',
-      hint: 'At least 6 characters',
+      hint: 'At least 8 characters',
       error: draft.errors['password'],
     ),
     _gap,
