@@ -86,7 +86,7 @@ void main() {
   testWidgets('an academy signs in with its name', (tester) async {
     final api = FakeApi();
     final router = await openApp(tester, api: api);
-    await press(tester, find.text('Sign in to your academy'), 16);
+    await press(tester, find.text('Sign in'), 16);
     expect(find.text('Email or academy name'), findsOneWidget);
     await shot(tester, 'sign_in');
     final boxes = find.byType(TextField).hitTestable();
@@ -98,6 +98,32 @@ void main() {
     expect(router.state.uri.toString(), AppRoutes.role);
     await closeApp(tester);
   });
+
+  for (final (name, look, size, text) in [
+    ('dark', ThemeMode.dark, const Size(360, 740), 1.0),
+    ('light', ThemeMode.light, const Size(360, 740), 1.0),
+    ('small', ThemeMode.dark, const Size(320, 600), 1.4),
+  ]) {
+    testWidgets('setting up an academy, $name', (tester) async {
+      final api = FakeApi();
+      await openApp(tester, api: api, look: look, size: size, text: text);
+      await press(tester, find.text('Set up a new academy'), 16);
+      await shot(tester, 'academy_$name');
+      await press(tester, find.text('Sign in'), 12);
+      await shot(tester, 'sign_in_$name');
+      // The keyboard, open.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await play(tester, 8);
+      expect(tester.takeException(), isNull);
+      await shot(tester, 'sign_in_${name}_typing');
+      tester.view.resetViewInsets();
+      await play(tester, 4);
+      await bring(tester, find.text('Sign in'));
+      await press(tester, find.text('Sign in'), 12);
+      expect(api.sent.where((r) => r.method == 'POST'), isEmpty);
+      await closeApp(tester);
+    });
+  }
 
   testWidgets('a new athlete makes a profile', (tester) async {
     final api = FakeApi();
@@ -170,6 +196,21 @@ void main() {
     expect(Look.isDark, isFalse);
     final page = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(page.backgroundColor, Look.light.page);
+    await closeApp(tester);
+  });
+
+  testWidgets('each person has their own way in', (tester) async {
+    await openApp(tester, api: FakeApi(), stored: signedIn('none'));
+    for (final (card, name) in [
+      ("I'm an athlete", 'athlete'),
+      ('Coach', 'coach'),
+      ('Parent', 'parent'),
+    ]) {
+      await press(tester, find.text(card), 16);
+      expect(find.byType(AppInput), findsWidgets);
+      await shot(tester, 'role_$name');
+      await press(tester, find.bySemanticsLabel('Close'), 12);
+    }
     await closeApp(tester);
   });
 

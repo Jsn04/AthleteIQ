@@ -894,10 +894,13 @@ class _Grip extends StatelessWidget {
 
 /// A sheet's title row, with its close button.
 class SheetHeader extends StatelessWidget {
-  const SheetHeader(this.title, {super.key, this.sub});
+  const SheetHeader(this.title, {super.key, this.sub, this.poster = false});
 
   final String title;
   final String? sub;
+
+  /// In the big sign-in lettering.
+  final bool poster;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -911,16 +914,27 @@ class SheetHeader extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(
-                  title,
-                  style: tx(
-                    22,
-                    Tw.ink,
-                    weight: bold,
-                    tracking: tight,
-                    height: 1.25,
-                  ),
-                ),
+                child: poster
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          title.toUpperCase(),
+                          semanticsLabel: title,
+                          textScaler: TextScaler.noScaling,
+                          style: score(40, Tw.ink, tracking: .02),
+                        ),
+                      )
+                    : Text(
+                        title,
+                        style: tx(
+                          22,
+                          Tw.ink,
+                          weight: bold,
+                          tracking: tight,
+                          height: 1.25,
+                        ),
+                      ),
               ),
               if (sub != null)
                 Padding(
@@ -1330,50 +1344,65 @@ class PageSkeleton extends StatelessWidget {
   );
 }
 
-/// The AthleteIQ mark and name.
+/// The AthleteIQ mark and name, in the website's poster type. [size] is the
+/// height of the mark.
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.height = 32, this.ink});
+  const AppLogo({super.key, this.size = 52, this.ink, this.stacked = false});
 
-  final double height;
+  final double size;
 
   /// The name's colour, for a stage that is dark in both looks.
   final Color? ink;
 
+  /// The name under the mark instead of beside it.
+  final bool stacked;
+
   @override
   Widget build(BuildContext context) {
-    final unit = height / 240;
-    TextStyle s(Color c) => tx(
-      62 * unit,
-      c,
-      weight: bold,
-      height: 1,
-    ).copyWith(letterSpacing: -unit);
+    final type = stacked ? size * .74 : size * .9;
+    final name = Text.rich(
+      TextSpan(
+        text: 'ATHLETE',
+        children: [
+          TextSpan(
+            text: 'IQ',
+            style: TextStyle(
+              color: ink == null ? Tw.indigo400 : const Color(0xFF818CF8),
+            ),
+          ),
+        ],
+      ),
+      textScaler: TextScaler.noScaling,
+      style: score(type, ink ?? Tw.ink, tracking: .035),
+    );
     return Semantics(
       label: 'AthleteIQ',
       image: true,
       excludeSemantics: true,
-      child: SizedBox(
-        height: height,
-        width: 680 * unit,
-        child: CustomPaint(
-          painter: const _LogoPainter(),
-          child: Padding(
-            padding: EdgeInsets.only(left: 226 * unit),
-            child: Align(
-              alignment: const Alignment(-1, -.06),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text.rich(
-                  TextSpan(
-                    text: 'Athlete',
-                    style: s(ink ?? Tw.ink),
-                    children: [TextSpan(text: 'IQ', style: s(Tw.indigo500))],
-                  ),
+      child: Flex(
+        direction: stacked ? Axis.vertical : Axis.horizontal,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Tw.indigo500.withValues(alpha: .45),
+                  blurRadius: size * .5,
+                  offset: Offset(0, size * .1),
                 ),
-              ),
+              ],
             ),
+            child: LogoMark(size: size),
           ),
-        ),
+          SizedBox.square(dimension: size * (stacked ? .22 : .24)),
+          // Capitals in this type sit a little high in their line.
+          Padding(
+            padding: EdgeInsets.only(top: type * .06),
+            child: name,
+          ),
+        ],
       ),
     );
   }
@@ -1390,28 +1419,21 @@ class LogoMark extends StatelessWidget {
     tween: Tween(begin: stillness(context) ? 1 : 0, end: 1),
     duration: const Duration(milliseconds: 1400),
     curve: Curves.easeInOutCubic,
-    builder: (_, t, _) => CustomPaint(
-      size: Size.square(size),
-      painter: _LogoPainter(drawn: t, alone: true),
-    ),
+    builder: (_, t, _) =>
+        CustomPaint(size: Size.square(size), painter: _LogoPainter(t)),
   );
 }
 
 class _LogoPainter extends CustomPainter {
-  const _LogoPainter({this.drawn = 1, this.alone = false});
+  const _LogoPainter(this.drawn);
 
   final double drawn;
-  final bool alone;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (alone) {
-      canvas
-        ..scale(size.width / 176)
-        ..translate(-24, -30);
-    } else {
-      canvas.scale(size.height / 240);
-    }
+    canvas
+      ..scale(size.width / 176)
+      ..translate(-24, -30);
     canvas.drawCircle(
       const Offset(112, 118),
       88,
@@ -1433,16 +1455,16 @@ class _LogoPainter extends CustomPainter {
       Paint()
         ..color = Colors.white
         ..style = PaintingStyle.stroke
-        ..strokeWidth = alone ? 7 : 5
+        ..strokeWidth = 9
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
     final dot = Paint()..color = Tw.emerald500;
     if (drawn > .35) {
-      canvas.drawCircle(const Offset(80, 52), alone ? 8 : 6, dot);
+      canvas.drawCircle(const Offset(80, 52), 10, dot);
     }
     if (drawn > .75) {
-      canvas.drawCircle(const Offset(122, 72), alone ? 8 : 6, dot);
+      canvas.drawCircle(const Offset(122, 72), 10, dot);
     }
   }
 

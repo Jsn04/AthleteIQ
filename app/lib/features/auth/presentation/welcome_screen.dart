@@ -1,34 +1,33 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_config.dart';
-import '../../../core/network/api_client.dart';
-import '../../../core/ui/form.dart';
 import '../../../core/ui/kit.dart';
-import '../../../core/ui/live_motion.dart';
 import '../../../core/ui/stage.dart';
 import '../../../core/widgets/motion.dart' show stillness;
-import '../../../core/widgets/shake.dart';
-import '../application/auth_providers.dart';
-import '../data/session.dart';
+import 'sign_in_screen.dart';
 
-/// The front door: the brand, the academy's sign-in, and starting a new one.
+/// Night outside, whichever look the app is in.
+const nightBars = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+  systemNavigationBarColor: Colors.transparent,
+  systemNavigationBarIconBrightness: Brightness.light,
+  systemNavigationBarContrastEnforced: false,
+);
+
+/// The front door: the brand, the website's headline as a poster, and the
+/// two ways in, always within reach of a thumb.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    // Night outside, whichever look the app is in.
-    value: const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      statusBarBrightness: Brightness.dark,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.light,
-      systemNavigationBarContrastEnforced: false,
-    ),
+    value: nightBars,
     child: Scaffold(
       backgroundColor: Stage.page,
       body: Stack(
@@ -37,77 +36,45 @@ class WelcomeScreen extends StatelessWidget {
             child: Stage(
               radius: 0,
               padding: EdgeInsets.zero,
-              centre: Offset(.5, .3),
-              lanes: 7,
+              centre: Offset(.86, .16),
+              lanes: 9,
               child: SizedBox.expand(),
             ),
           ),
           SafeArea(
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 20),
-                        const Center(
-                          child: AppLogo(height: 36, ink: Colors.white),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: _hero()),
+                      const SizedBox(height: 14),
+                      _In(
+                        at: 3,
+                        child: AppButton(
+                          'Sign in',
+                          onTap: () => openSignIn(context),
+                          fill: Tw.indigo600,
+                          wide: true,
                         ),
-                        const Spacer(),
-                        const SizedBox(height: 28),
-                        const Center(child: _Readiness()),
-                        const SizedBox(height: 28),
-                        const Spacer(),
-                        _In(
-                          at: 0,
-                          child: Text(
-                            'Know when to push\nand when to rest',
-                            style: tx(
-                              34,
-                              Colors.white,
-                              weight: bold,
-                              tracking: -.035,
-                              height: 1.15,
-                            ),
-                          ),
+                      ),
+                      const SizedBox(height: 14),
+                      _In(
+                        at: 4,
+                        child: AppButton(
+                          'Set up a new academy',
+                          onTap: () => openSignIn(context, joining: true),
+                          fill: Colors.white.withValues(alpha: .09),
+                          colour: Colors.white,
+                          wide: true,
                         ),
-                        const SizedBox(height: 12),
-                        _In(
-                          at: 1,
-                          child: Text(
-                            'A 30-second check-in each day, and a readiness score your coach can plan around.',
-                            style: tx(16, Stage.muted, height: 1.5),
-                          ),
-                        ),
-                        const SizedBox(height: 28),
-                        _In(
-                          at: 2,
-                          child: AppButton(
-                            'Sign in to your academy',
-                            onTap: () => _open(context, joining: false),
-                            fill: Tw.indigo600,
-                            wide: true,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _In(
-                          at: 3,
-                          child: AppButton(
-                            'Set up a new academy',
-                            onTap: () => _open(context, joining: true),
-                            fill: Colors.white.withValues(alpha: .09),
-                            colour: Colors.white,
-                            wide: true,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        const _Links(),
-                        const SizedBox(height: 6),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 4),
+                      const _Links(),
+                    ],
                   ),
                 ),
               ),
@@ -118,47 +85,274 @@ class WelcomeScreen extends StatelessWidget {
     ),
   );
 
-  Future<void> _open(BuildContext context, {required bool joining}) =>
-      showSheet<void>(context, builder: (_) => _Form(joining: joining));
-}
-
-/// The score the whole app is about, filling up.
-class _Readiness extends StatelessWidget {
-  const _Readiness();
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: stillness(context) ? 1 : 0, end: 1),
-    duration: const Duration(milliseconds: 1900),
-    curve: const Interval(.12, 1, curve: Curves.easeOutCubic),
-    builder: (_, t, _) => Semantics(
-      label: 'A sample readiness score',
-      excludeSemantics: true,
-      child: SizedBox.square(
-        dimension: 214,
-        child: CustomPaint(
-          painter: DialPainter(
-            .87 * t,
-            const Color(0xFF34D399),
-            Stage.track,
-            13,
-          ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('${(87 * t).round()}', style: score(92, Colors.white)),
-                Text(
-                  'Ready to train',
-                  style: tx(14, Stage.muted, weight: FontWeight.w500),
+  Widget _hero() => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: box.maxHeight),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 14, bottom: 22),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Hero(
+                  tag: brandTag,
+                  child: FittedBox(child: AppLogo(size: 62, ink: Colors.white)),
                 ),
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _Poster(),
+                const SizedBox(height: 16),
+                _In(
+                  at: 1,
+                  child: Text(
+                    'Wellness, workload and injury signals for your whole squad.',
+                    style: tx(16, Stage.muted, height: 1.45),
+                  ),
+                ),
+                if (box.maxHeight > 430) ...[
+                  const SizedBox(height: 20),
+                  const _In(at: 2, child: _Glance()),
+                ],
               ],
             ),
-          ),
+            const SizedBox(height: 10),
+          ],
         ),
       ),
     ),
   );
+}
+
+/// The website's headline, each line as wide as the screen.
+class _Poster extends StatelessWidget {
+  const _Poster();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    label: 'Know every athlete. Every session.',
+    excludeSemantics: true,
+    child: const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Line('KNOW EVERY', at: 0),
+        _Line('ATHLETE.', at: 1, shimmer: true),
+        _Line('EVERY SESSION.', at: 2),
+      ],
+    ),
+  );
+}
+
+/// One line, rising out from behind its own edge.
+class _Line extends StatelessWidget {
+  const _Line(this.text, {required this.at, this.shimmer = false});
+
+  final String text;
+  final int at;
+  final bool shimmer;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = FittedBox(
+      fit: BoxFit.fitWidth,
+      child: Text(
+        text,
+        textScaler: TextScaler.noScaling,
+        // The type leaves room for tails that capitals do not have.
+        style: score(100, Colors.white, tracking: .012).copyWith(height: .88),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: ClipRect(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: stillness(context) ? 1 : 0, end: 1),
+          duration: Duration(milliseconds: 820 + at * 120),
+          curve: Interval(at * .13, 1, curve: const Cubic(.2, .8, .2, 1)),
+          child: shimmer ? _Shimmer(child: line) : line,
+          builder: (_, t, child) => FractionalTranslation(
+            translation: Offset(0, 1.05 * (1 - t)),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The website's blue to violet, drifting across the word.
+class _Shimmer extends StatefulWidget {
+  const _Shimmer({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Shimmer> createState() => _ShimmerState();
+}
+
+class _ShimmerState extends State<_Shimmer>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 5),
+  );
+
+  static const _colours = [
+    Color(0xFF60A5FA),
+    Color(0xFF6366F1),
+    Color(0xFFA78BFA),
+    Color(0xFF60A5FA),
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    stillness(context) ? _c.stop() : _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: AnimatedBuilder(
+      animation: _c,
+      child: widget.child,
+      builder: (_, child) => ShaderMask(
+        blendMode: BlendMode.srcIn,
+        // Twice as wide as the word, so the end meets the beginning.
+        shaderCallback: (r) =>
+            const LinearGradient(
+              colors: _colours,
+              tileMode: TileMode.repeated,
+            ).createShader(
+              Rect.fromLTWH(r.left - r.width * 2 * _c.value, 0, r.width * 2, 1),
+            ),
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// What a coach gets from a check-in, a few made-up mornings in turn.
+class _Glance extends StatefulWidget {
+  const _Glance();
+
+  @override
+  State<_Glance> createState() => _GlanceState();
+}
+
+class _GlanceState extends State<_Glance> {
+  static const _mornings = [
+    (87, 'green', 'Ready to train', 'Slept well, legs feel fresh'),
+    (64, 'yellow', 'Go a little easier', 'Two short nights in a row'),
+    (41, 'red', 'Rest today', 'Sore, and the load is climbing'),
+  ];
+  Timer? _next;
+  int _at = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _next?.cancel();
+    if (stillness(context)) return;
+    _next = Timer.periodic(const Duration(milliseconds: 3600), (_) {
+      if (TickerMode.valuesOf(context).enabled) {
+        setState(() => _at = (_at + 1) % _mornings.length);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _next?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (value, risk, title, text) = _mornings[_at];
+    final colour = Stage.risk(risk);
+    return Semantics(
+      label: 'An example of a readiness score',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .06),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.white.withValues(alpha: .09)),
+        ),
+        child: Row(
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: value.toDouble()),
+              duration: Duration(milliseconds: stillness(context) ? 0 : 1100),
+              curve: Curves.easeInOutCubic,
+              builder: (_, v, _) => TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: colour),
+                duration: const Duration(milliseconds: 700),
+                builder: (_, c, _) => SizedBox.square(
+                  dimension: 66,
+                  child: CustomPaint(
+                    painter: DialPainter(v / 100, c!, Stage.track, 6),
+                    child: Center(
+                      child: Text(
+                        '${v.round()}',
+                        textScaler: TextScaler.noScaling,
+                        style: score(28, Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: Duration(milliseconds: stillness(context) ? 0 : 420),
+                transitionBuilder: (child, t) => FadeTransition(
+                  opacity: t,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, .25),
+                      end: Offset.zero,
+                    ).animate(t),
+                    child: child,
+                  ),
+                ),
+                layoutBuilder: (now, before) => Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [...before, ?now],
+                ),
+                child: Column(
+                  key: ValueKey(_at),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: tx(17, Colors.white, weight: bold, height: 1.3),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(text, style: tx(13.5, Stage.muted, height: 1.35)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Rises into place, each a beat after the one above it.
@@ -210,186 +404,5 @@ class _Links extends StatelessWidget {
           ),
         ),
     ],
-  );
-}
-
-class _Form extends ConsumerStatefulWidget {
-  const _Form({required this.joining});
-
-  final bool joining;
-
-  @override
-  ConsumerState<_Form> createState() => _FormState();
-}
-
-class _FormState extends ConsumerState<_Form> {
-  final _shake = GlobalKey<ShakeState>();
-  final _name = TextEditingController();
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  final _again = TextEditingController();
-  late bool _joining = widget.joining;
-  bool _busy = false;
-  bool _gym = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    for (final c in [_name, _email, _password, _again]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  String? _check() {
-    final email = _email.text.trim(), password = _password.text;
-    if (!_joining) {
-      return email.isEmpty || password.trim().isEmpty
-          ? 'Enter your email or academy name, and your password.'
-          : null;
-    }
-    if (_name.text.trim().isEmpty || email.isEmpty || password.trim().isEmpty) {
-      return 'Fill in every box.';
-    }
-    if (password.length < 6) return 'Use at least 6 characters.';
-    if (password != _again.text) return 'The two passwords are different.';
-    return null;
-  }
-
-  void _fail(String text) {
-    setState(() {
-      _busy = false;
-      _error = text;
-    });
-    _shake.currentState?.shake();
-  }
-
-  Future<void> _submit() async {
-    if (_busy) return;
-    final problem = _check();
-    if (problem != null) return _fail(problem);
-    FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final auth = ref.read(authRepositoryProvider);
-    final people = ref.read(sessionProvider.notifier);
-    final navigator = Navigator.of(context);
-    try {
-      final Session session = _joining
-          ? await auth.registerAcademy(
-              name: _name.text,
-              email: _email.text.toLowerCase(),
-              password: _password.text,
-              academyType: _gym ? 'gym' : 'sport',
-            )
-          : await auth.academyLogin(_email.text, _password.text);
-      TextInput.finishAutofillContext();
-      HapticFeedback.mediumImpact();
-      // Closed by hand in between? Then there is nothing left to close.
-      if (mounted) navigator.pop();
-      await people.signIn(session);
-    } on ApiException catch (e) {
-      if (mounted) _fail(e.message);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AutofillGroup(
-    child: Shake(
-      key: _shake,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SheetHeader(
-            _joining ? 'New academy' : 'Welcome back',
-            sub: _joining
-                ? 'Free for 14 days, no card needed.'
-                : "Use your academy's email or its name.",
-          ),
-          if (_joining) ...[
-            GlideBar(
-              options: const ['Sport academy', 'Gym'],
-              icons: const [Icons.sports_rounded, Icons.fitness_center_rounded],
-              picked: _gym ? 1 : 0,
-              onPick: (i) => setState(() => _gym = i == 1),
-            ),
-            const SizedBox(height: 18),
-            AppInput(
-              controller: _name,
-              label: _gym ? 'Gym name' : 'Academy name',
-              hint: 'As your members know it',
-              icon: Icons.apartment_rounded,
-              capitals: TextCapitalization.words,
-              action: TextInputAction.next,
-            ),
-            const SizedBox(height: 16),
-          ],
-          AppInput(
-            controller: _email,
-            // Signing in takes either, as on the website.
-            label: _joining ? 'Email' : 'Email or academy name',
-            hint: _joining ? 'name@example.com' : 'Email or your academy name',
-            icon: _joining
-                ? Icons.mail_outline_rounded
-                : Icons.apartment_rounded,
-            keyboard: _joining
-                ? TextInputType.emailAddress
-                : TextInputType.text,
-            action: TextInputAction.next,
-            autofill: [
-              if (!_joining) AutofillHints.username,
-              AutofillHints.email,
-            ],
-          ),
-          const SizedBox(height: 16),
-          PasswordInput(
-            controller: _password,
-            label: 'Password',
-            hint: _joining ? 'At least 6 characters' : 'Your academy password',
-            autofill: [
-              _joining ? AutofillHints.newPassword : AutofillHints.password,
-            ],
-            onSubmitted: _joining ? null : (_) => _submit(),
-          ),
-          if (_joining) ...[
-            const SizedBox(height: 16),
-            PasswordInput(
-              controller: _again,
-              label: 'Password again',
-              hint: 'The same password',
-              onSubmitted: (_) => _submit(),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            FormError(_error!),
-          ],
-          const SizedBox(height: 22),
-          AppButton(
-            _busy
-                ? (_joining ? 'Setting up' : 'Signing in')
-                : _joining
-                ? 'Create academy'
-                : 'Sign in',
-            onTap: _submit,
-            busy: _busy,
-            fill: Tw.indigo600,
-            wide: true,
-          ),
-          const SizedBox(height: 4),
-          AppButton(
-            _joining ? 'I already have an academy' : 'Set up a new academy',
-            onTap: () => setState(() {
-              _joining = !_joining;
-              _error = null;
-            }),
-            colour: Tw.indigo400,
-            wide: true,
-          ),
-        ],
-      ),
-    ),
   );
 }

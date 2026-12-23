@@ -339,7 +339,7 @@ class _SignInState extends ConsumerState<_SignIn> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetHeader(title, sub: sub),
+          SheetHeader(title, sub: sub, poster: true),
           if (!_coach)
             AppInput(
               controller: _name,
