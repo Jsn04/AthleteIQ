@@ -6,7 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/web/tw.dart';
+import '../../../core/ui/tab_shell.dart';
+import '../../../core/ui/tw.dart';
 import '../../../core/utils/test_env.dart';
 import '../../../core/widgets/motion.dart';
 import '../application/mindlab_audio.dart';
@@ -96,6 +97,12 @@ class _MindLabScreenState extends State<MindLabScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_running != null) {
+      // Not while the tree is being taken down, when nothing may rebuild.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => immersive.value = false,
+      );
+    }
     _audio.dispose();
     if (widget.progress == null) _progress.dispose();
     super.dispose();
@@ -115,6 +122,7 @@ class _MindLabScreenState extends State<MindLabScreen>
   void _start(Exercise e) {
     HapticFeedback.mediumImpact();
     // The session takes the whole screen: the tab bar steps aside.
+    immersive.value = true;
     setState(() {
       _running = e;
       _finished = null;
@@ -124,6 +132,7 @@ class _MindLabScreenState extends State<MindLabScreen>
   }
 
   void _end({required bool completed}) {
+    immersive.value = false;
     _audio
       ..stopSpeaking()
       ..stopMusic();
@@ -327,28 +336,19 @@ class _Header extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (onBack != null)
-                    IconButton(
-                      tooltip: MindText.back,
-                      onPressed: onBack,
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      color: Colors.white,
-                    ),
                   Row(
                     children: [
-                      const _BreathingLogo(),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          MindText.mindHeadline,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 19,
-                            height: 1.25,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      if (onBack != null) ...[
+                        IconButton(
+                          tooltip: MindText.back,
+                          onPressed: onBack,
+                          icon: const Icon(Icons.arrow_back_rounded),
+                          color: Colors.white,
                         ),
-                      ),
+                        const SizedBox(width: 4),
+                      ],
+                      const _BreathingLogo(),
+                      const Spacer(),
                       _SoundButton(
                         on: music,
                         onIcon: Icons.music_note_rounded,
@@ -365,6 +365,17 @@ class _Header extends StatelessWidget {
                         onTap: () => onVoice(!voice),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    MindText.mindHeadline,
+                    style: tx(
+                      26,
+                      Colors.white,
+                      weight: bold,
+                      tracking: -.02,
+                      height: 1.2,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   Row(
@@ -670,15 +681,16 @@ class _Chip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: on ? _stage : Tw.gray800,
+          color: on ? Tw.indigo600 : Tw.gray800,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: on ? _stage : Tw.gray400.withValues(alpha: 0.2),
+            color: on ? Tw.indigo600 : Tw.gray400.withValues(alpha: 0.2),
           ),
         ),
         child: AnimatedDefaultTextStyle(
           duration: const Duration(milliseconds: 250),
           style: TextStyle(
+            fontFamily: 'Inter',
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
             color: on ? Colors.white : Tw.gray200,

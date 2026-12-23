@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../web/tw.dart';
+import '../ui/tw.dart';
 
 /// The four check-in ratings: what is asked, what each number means, and what
 /// to say about it. The words matter as much as the slider. When everyone
@@ -12,7 +12,6 @@ class Metric {
     required this.key,
     required this.label,
     required this.ask,
-    required this.colour,
     required this.track,
     required this.low,
     required this.high,
@@ -25,8 +24,14 @@ class Metric {
   final String label;
   final String ask;
 
-  /// The number's colour, and the stronger one used for bars and sliders.
-  final Color colour;
+  /// The number's colour, deep enough to read in the light look, and the
+  /// stronger one used for bars and sliders.
+  Color get colour => switch (key) {
+    'energy' => Tw.blue400,
+    'sleep' => Tw.purple400,
+    'soreness' => Tw.red400,
+    _ => Tw.yellow400,
+  };
   final Color track;
   final String low;
   final String high;
@@ -45,7 +50,6 @@ class Metric {
       key: 'energy',
       label: 'Energy',
       ask: 'How much energy do you have right now?',
-      colour: Tw.blue400,
       track: Tw.blue500,
       low: 'Drained',
       high: 'Full of energy',
@@ -56,7 +60,6 @@ class Metric {
       key: 'sleep',
       label: 'Sleep',
       ask: 'How well did you sleep last night?',
-      colour: Tw.purple400,
       track: Tw.purple500,
       low: 'Barely slept',
       high: 'Slept great',
@@ -68,7 +71,6 @@ class Metric {
       label: 'Soreness',
       ask: 'How sore does your body feel?',
       highIsBad: true,
-      colour: Tw.red400,
       track: Tw.red500,
       low: 'Not sore',
       high: 'Very sore',
@@ -85,7 +87,6 @@ class Metric {
       key: 'mood',
       label: 'Mood',
       ask: 'How is your mood today?',
-      colour: Tw.yellow400,
       track: Tw.yellow500,
       low: 'Really low',
       high: 'Feeling great',
@@ -110,13 +111,15 @@ const checkinReasons = [
 ];
 
 enum Tone {
-  good(Tw.emerald400),
-  bad(Tw.amber400),
-  same(Tw.gray400);
+  good,
+  bad,
+  same;
 
-  const Tone(this.colour);
-
-  final Color colour;
+  Color get colour => switch (this) {
+    good => Tw.emerald400,
+    bad => Tw.amber400,
+    same => Tw.gray400,
+  };
 }
 
 typedef Versus = ({String text, Tone tone});
@@ -211,7 +214,7 @@ String checkinAdvice(
     return "Have some food and water before training. If it doesn't lift, say so.";
   }
   if (form['mood']! <= 4) {
-    return 'Rough days happen. A short breathing exercise in Meditate can help, and so can talking to your $coach or someone at home.';
+    return 'Rough days happen. A short breathing exercise in MindLab can help, and so can talking to your $coach or someone at home.';
   }
   return 'Nothing stands out today. Have a good session.';
 }

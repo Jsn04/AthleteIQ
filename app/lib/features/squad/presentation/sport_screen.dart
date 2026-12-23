@@ -3,14 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
-import '../../../core/web/nav.dart';
-import '../../../core/web/polling.dart';
-import '../../../core/web/web_kit.dart';
+import '../../../core/ui/polling.dart';
+import '../../../core/ui/kit.dart';
 import '../../athlete/application/athlete_providers.dart';
 import '../../athlete/presentation/widgets/athlete_cards.dart';
 import '../application/squad_providers.dart';
+import 'widgets/athlete_card.dart';
 
-/// Everybody in one sport: `/sport/:name` on the website.
+/// Everybody in one sport.
 class SportScreen extends ConsumerStatefulWidget {
   const SportScreen({super.key, required this.sport});
 
@@ -33,185 +33,88 @@ class _SportScreenState extends ConsumerState<SportScreen> with Polling {
   @override
   Widget build(BuildContext context) {
     final roster = ref.watch(rosterProvider);
-    if (!roster.hasValue) {
-      return WebPage(
-        onRefresh: _refresh,
-        children: [
-          roster.hasError
-              ? LoadFailed(onRetry: _refresh)
-              : const PageSkeleton(),
-        ],
-      );
-    }
+    final checkins = ref.watch(checkinsProvider);
     final people = [
-      for (final a in roster.value!)
+      for (final a in roster.value ?? const <Json>[])
         if (norm(a['sport']) == norm(widget.sport)) a,
     ];
-    return WebPage(
+    final levels = [
+      for (final a in people) ref.watch(verdictProvider('${a['name']}')),
+    ];
+    final red = levels.where((l) => Tw.riskKey(l) == 'red').length;
+    final yellow = levels.where((l) => Tw.riskKey(l) == 'yellow').length;
+    return AppPage(
+      title: widget.sport,
+      sub: '${people.length} athlete${people.length == 1 ? '' : 's'}',
       lazy: true,
       onRefresh: _refresh,
       children: [
-        Row(
-          key: const ValueKey('header'),
-          children: [
-            WebLogo(onTap: () => goHome(context)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  RisingTitle(
-                    '${widget.sport} Dashboard'.toUpperCase(),
-                    style: tx(30, Colors.white, weight: black, tracking: tight),
-                  ),
-                  const SizedBox(height: 4),
-                  const Label('Live Wellness Updates', size: 12, weight: bold),
-                ],
+        if (!roster.hasValue)
+          roster.hasError ? LoadFailed(onRetry: _refresh) : const PageSkeleton()
+        else if (people.isEmpty)
+          Empty(
+            icon: Icons.groups_rounded,
+            title: 'Nobody in ${widget.sport} yet',
+            text: 'Athletes show up here once they are added with this sport.',
+          )
+        else ...[
+          PairGrid(
+            key: const ValueKey('counts'),
+            children: [
+              StatCard(
+                label: 'Need rest',
+                value: red,
+                colour: red > 0 ? Tw.rose400 : null,
               ),
-            ),
-          ],
-        ),
-        _Counts(people, key: const ValueKey('counts')),
-        const Gap(32),
-        for (final a in people) ...[
-          _Person(a, key: ValueKey(a['id'])),
-          const Gap(16),
-        ],
-      ],
-    );
-  }
-}
-
-class _Counts extends ConsumerWidget {
-  const _Counts(this.people, {super.key});
-
-  final List<Json> people;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final levels = [
-      for (final a in people)
-        Tw.riskKey(
-          ref.watch(insightProvider('${a['name']}')).value?['risk'] as String?,
-        ),
-    ];
-    final red = levels.where((l) => l == 'red').length;
-    final yellow = levels.where((l) => l == 'yellow').length;
-
-    Widget pill(String text, Color fill, Color ink) => Tag(
-      text,
-      colour: ink,
-      fill: fill,
-      border: fill,
-      size: 12,
-      weight: black,
-      tracking: 0,
-      upper: false,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (red > 0 || yellow > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                if (red > 0) pill('$red Critical', Tw.red500, Colors.white),
-                if (yellow > 0)
-                  pill('$yellow Caution', Tw.yellow500, Colors.black),
-              ],
-            ),
+              StatCard(
+                label: 'Keep an eye on',
+                value: yellow,
+                colour: yellow > 0 ? Tw.amber400 : null,
+              ),
+            ],
           ),
-        const SizedBox(height: 32),
-        PairGrid(
-          children: [
-            StatCard(
-              label: 'Athletes',
-              value: people.length,
-              colour: Colors.white,
+          const Gap(12),
+          for (final a in people) ...[
+            _Person(
+              a,
+              key: ValueKey(a['id']),
+              here: checkins.containsKey(norm(a['name'])),
             ),
-            StatCard(label: 'At Risk', value: red, colour: Tw.red400),
-            StatCard(label: 'Caution', value: yellow, colour: Tw.yellow400),
-            const StatCard(label: 'Status', value: 'Live', colour: Tw.green400),
+            const Gap(10),
           ],
-        ),
+        ],
       ],
     );
   }
 }
 
 class _Person extends ConsumerWidget {
-  const _Person(this.athlete, {super.key});
+  const _Person(this.athlete, {super.key, required this.here});
 
   final Json athlete;
+  final bool here;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final name = '${athlete['name'] ?? ''}';
-    final insight = ref.watch(insightProvider(name)).value;
-    final level = insight?['risk'] as String?;
-    return WebCard(
-      padding: const EdgeInsets.all(20),
+    final ready = here
+        ? (ref.watch(insightProvider(name)).value?['score'] as num?)
+        : null;
+    final level = ref.watch(verdictProvider(name));
+    return AppCard(
+      padding: const EdgeInsets.all(14),
       onTap: () => context.push(AppRoutes.athlete(name)),
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: tx(18, Colors.white, weight: black)),
-                    if (athlete['age'] != null)
-                      Text(
-                        '${athlete['age']} YEARS OLD',
-                        style: tx(12, Tw.gray500, weight: bold),
-                      ),
-                  ],
-                ),
-              ),
-              RiskBadge(level),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (insight?['score'] != null)
-            WebCard.inset(
-              colour: Tw.gray900,
-              border: Tw.gray700,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'READINESS',
-                      style: tx(12, Tw.gray500, weight: bold),
-                    ),
-                  ),
-                  Figure(
-                    insight!['score'],
-                    style: tx(
-                      24,
-                      Tw.riskKey(level) == 'red' ? Tw.red400 : Tw.green400,
-                      weight: black,
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else
-            WebCard.inset(
-              dashed: true,
-              colour: Tw.gray900,
-              border: Tw.gray700,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                'WAITING FOR CHECK-IN',
-                textAlign: TextAlign.center,
-                style: tx(12, Tw.gray500, weight: bold),
-              ),
-            ),
-        ],
+      child: PersonRow(
+        athlete,
+        sub: athlete['age'] == null ? null : 'Age ${athlete['age']}',
+        tag: RiskBadge(level, checkedIn: here),
+        end: Dial(
+          value: ready,
+          colour: Tw.riskFill(level),
+          size: 52,
+          stroke: 5,
+          child: Text('${ready ?? '–'}', style: score(20, Tw.ink)),
+        ),
       ),
     );
   }

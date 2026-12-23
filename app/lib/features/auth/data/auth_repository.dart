@@ -34,14 +34,17 @@ class AuthRepository {
   }
 
   /// Signing in as one athlete of an academy already on the phone. The
-  /// roster never leaves the server: the backend matches the password.
+  /// roster never leaves the server: the backend matches the name and the
+  /// password. A server from before [name] ignores it.
   Future<({String name, String sport})> athleteLogin({
     required String password,
+    String? name,
     String? academyId,
     String? academyName,
   }) async {
     final body = await _api.post('/auth/athlete-login', {
       'password': password.trim(),
+      'athlete_name': ?name,
       'academy_id': ?academyId,
       'academy_name': ?academyName,
     }) as Map<String, dynamic>;

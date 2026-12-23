@@ -3,18 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/format.dart';
-import '../../../../core/web/web_form.dart';
-import '../../../../core/web/web_kit.dart';
+import '../../../../core/ui/form.dart';
+import '../../../../core/ui/kit.dart';
+import '../../../../core/ui/live_motion.dart';
 import '../../../athlete/application/athlete_providers.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../application/squad_providers.dart';
 
 Future<void> showInjuryLog(BuildContext context, String name) =>
-    showWebModal<void>(
-      context,
-      colour: Tw.gray900,
-      builder: (_) => _InjuryLog(name),
-    );
+    showSheet<void>(context, builder: (_) => _InjuryLog(name));
 
 class _InjuryLog extends ConsumerStatefulWidget {
   const _InjuryLog(this.name);
@@ -29,6 +26,7 @@ class _InjuryLogState extends ConsumerState<_InjuryLog> {
   final _notes = TextEditingController();
   String _part = 'Knee';
   String _type = 'Sprain';
+  static const _levels = ['mild', 'moderate', 'severe'];
   String _severity = 'mild';
   DateTime _when = DateTime.now();
   bool _busy = false;
@@ -84,30 +82,19 @@ class _InjuryLogState extends ConsumerState<_InjuryLog> {
     }
   }
 
-  Widget _field(String label, Widget child) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Label(label, weight: bold, tracking: 0),
-      const SizedBox(height: 6),
-      child,
-    ],
-  );
-
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const ModalHeader('Log Injury', size: 18),
+      SheetHeader('Log an injury', sub: widget.name),
       Row(
         children: [
           Expanded(
-            child: _field(
-              'Body Part',
-              WebSelect(
+            child: Named(
+              'Where',
+              child: AppSelect(
                 value: _part,
                 name: 'Body part',
-                fill: Tw.gray800,
-                border: Tw.gray700,
                 options: const [
                   'Knee',
                   'Ankle',
@@ -125,13 +112,11 @@ class _InjuryLogState extends ConsumerState<_InjuryLog> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: _field(
-              'Injury Type',
-              WebSelect(
+            child: Named(
+              'What',
+              child: AppSelect(
                 value: _type,
                 name: 'Injury type',
-                fill: Tw.gray800,
-                border: Tw.gray700,
                 options: const [
                   'Sprain',
                   'Strain',
@@ -147,72 +132,50 @@ class _InjuryLogState extends ConsumerState<_InjuryLog> {
           ),
         ],
       ),
-      const SizedBox(height: 16),
-      _field(
-        'Severity',
-        Row(
-          children: [
-            for (final (s, fill) in const [
-              ('mild', Tw.emerald600),
-              ('moderate', Tw.amber600),
-              ('severe', Tw.rose600),
-            ])
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(left: s == 'mild' ? 0 : 8),
-                  child: Semantics(
-                    selected: s == _severity,
-                    child: WebButton(
-                      s.toUpperCase(),
-                      onTap: () => setState(() => _severity = s),
-                      size: 11,
-                      weight: black,
-                      tracking: wider,
-                      wide: true,
-                      fill: s == _severity ? fill : Colors.transparent,
-                      border: s == _severity ? fill : Tw.gray700,
-                      colour: s == _severity ? Colors.white : Tw.gray500,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-              ),
-          ],
+      const SizedBox(height: 18),
+      Named(
+        'How bad',
+        child: GlidePills(
+          options: const ['Mild', 'Moderate', 'Severe'],
+          picked: _levels.indexOf(_severity),
+          onPick: (i) => setState(() => _severity = _levels[i]),
+          colour: switch (_severity) {
+            'mild' => Tw.emerald600,
+            'moderate' => Tw.amber600,
+            _ => Tw.rose600,
+          },
         ),
       ),
-      const SizedBox(height: 16),
-      _field(
-        'Date Occurred',
-        FieldBox(
+      const SizedBox(height: 18),
+      Named(
+        'When',
+        child: FieldBox(
           text: Fmt.fullDate(_when),
-          name: 'Date occurred',
+          name: 'Date it happened',
           icon: Icons.calendar_today_rounded,
           onTap: _pickDay,
         ),
       ),
-      const SizedBox(height: 16),
-      _field(
-        'Notes (optional)',
-        WebInput(
+      const SizedBox(height: 18),
+      Named(
+        'Notes',
+        optional: true,
+        child: AppInput(
           controller: _notes,
-          hint: 'Happened during sprint drill...',
+          hint: 'How it happened',
           lines: 2,
-          fill: Tw.gray800,
           focus: Tw.rose500,
           capitals: TextCapitalization.sentences,
         ),
       ),
-      const SizedBox(height: 16),
-      if (_error != null) ...[WebError(_error!), const SizedBox(height: 16)],
-      WebButton(
-        _busy ? 'SAVING...' : 'LOG INJURY →',
+      const SizedBox(height: 22),
+      if (_error != null) ...[FormError(_error!), const SizedBox(height: 16)],
+      AppButton(
+        'Save injury',
         onTap: _save,
         busy: _busy,
         fill: Tw.rose600,
-        weight: black,
-        tracking: widest,
         wide: true,
-        padding: const EdgeInsets.symmetric(vertical: 14),
       ),
     ],
   );

@@ -25,7 +25,7 @@ abstract final class MindText {
   static const holdLower = 'hold';
   static const howDoYouFeel = 'How do you feel now?';
   static const lengthCaps = 'LENGTH';
-  static const minThisWeek = 'min this week';
+  static const minThisWeek = 'min / week';
   static const mindDoneToday = 'Done for today. Nice work.';
   static const mindFewMinutes =
       'A few minutes a day builds a calm, focused mind.';

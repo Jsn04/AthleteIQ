@@ -5,18 +5,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_config.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/utils/whatsapp.dart';
-import '../../../../core/web/web_form.dart';
-import '../../../../core/web/web_kit.dart';
+import '../../../../core/ui/form.dart';
+import '../../../../core/ui/kit.dart';
 import '../../../athlete/application/athlete_providers.dart';
 import '../../../athlete/presentation/widgets/athlete_cards.dart';
 import '../../../auth/application/auth_providers.dart';
+import '../../../profile/presentation/widgets/athlete_avatar.dart';
 import '../../application/squad_providers.dart';
 
 /// A WhatsApp to each parent, written from today's insight. The coach still
 /// presses send in WhatsApp itself.
-Future<void> showBroadcast(BuildContext context) => showWebModal<void>(
+Future<void> showBroadcast(BuildContext context) => showSheet<void>(
   context,
-  colour: Tw.gray900,
   padding: EdgeInsets.zero,
   scrolls: false,
   builder: (_) => const _Broadcast(),
@@ -146,118 +146,121 @@ class _BroadcastState extends ConsumerState<_Broadcast> {
   Widget build(BuildContext context) {
     final squad = ref.watch(squadProvider);
     final checkins = ref.watch(checkinsProvider);
-    final active = squad
-        .where((a) => checkins.containsKey(norm(a['name'])))
-        .length;
+    // Whoever can be written to today comes first.
+    final here = [
+      for (final a in squad)
+        if (checkins.containsKey(norm(a['name']))) a,
+    ];
+    final away = [
+      for (final a in squad)
+        if (!checkins.containsKey(norm(a['name']))) a,
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
-          child: ModalHeader(
-            '📲 Parent Broadcast',
-            size: 18,
-            sub: '$active athletes checked in today',
+          padding: const EdgeInsets.fromLTRB(20, 4, 14, 0),
+          child: SheetHeader(
+            'Message parents',
+            sub:
+                '${here.length} of ${squad.length} checked in today. You press send in WhatsApp yourself.',
           ),
         ),
-        const Divider(height: 1, color: Tw.gray700),
         Flexible(
           child: ListView.separated(
             shrinkWrap: true,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             itemCount: squad.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (_, i) => _row(squad[i], checkins),
-          ),
-        ),
-        const Divider(height: 1, color: Tw.gray700),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(
-            'Only athletes who checked in today are included · Sent status resets daily',
-            textAlign: TextAlign.center,
-            style: tx(10, Tw.gray500),
+            separatorBuilder: (_, _) => Divider(height: 1, color: Tw.gray700),
+            itemBuilder: (_, i) => i < here.length
+                ? _row(here[i], true)
+                : _row(away[i - here.length], false),
           ),
         ),
       ],
     );
   }
 
-  Widget _row(Json athlete, Map<String, Json> checkins) {
+  Widget _row(Json athlete, bool here) {
     final name = '${athlete['name'] ?? ''}';
     final phone = athlete['parent_phone'];
-    final here = checkins.containsKey(norm(name));
     final level = ref.watch(verdictProvider(name));
     final note = _note(ref.watch(insightProvider(name)).value);
     final busy = _loading.contains(name);
+    final reachable = whatsAppNumber(phone).isNotEmpty;
+    final sent = _sent.contains(name);
 
-    WebButton button(String label, VoidCallback? go, Color fill) => WebButton(
-      label,
-      onTap: go,
-      fill: fill,
-      weight: black,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-    );
-    Widget quiet(String text) =>
-        Text(text, style: tx(12, Tw.gray500, weight: bold));
-
-    return WebCard(
-      radius: 12,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Opacity(
+      opacity: here && reachable ? 1 : .6,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tx(14, Colors.white, weight: black),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  !here
-                      ? 'No check-in today'
-                      : note == null
-                      ? 'No insight yet today'
-                      : note.length > 50
-                      ? '${note.substring(0, 50)}...'
-                      : note,
-                  style: tx(
-                    12,
-                    here ? Tw.risk(level) : Tw.gray500,
-                    weight: bold,
+                AthleteAvatar(athlete, size: 44),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tx(15.5, Tw.ink, weight: semibold),
+                      ),
+                      Text(
+                        !reachable
+                            ? 'No parent number on file'
+                            : !here
+                            ? 'No check-in today'
+                            : note ?? 'No insight yet today',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: tx(13, Tw.gray500, height: 1.4),
+                      ),
+                    ],
                   ),
                 ),
+                if (here && reachable) ...[
+                  const SizedBox(width: 10),
+                  sent
+                      ? Tag(
+                          'Sent',
+                          colour: Tw.emerald400,
+                          icon: Icons.check_rounded,
+                        )
+                      : AppButton(
+                          'Send',
+                          icon: Icons.send_rounded,
+                          onTap: () => _send(name, phone),
+                          fill: Tw.green600,
+                        ),
+                ],
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-          if (_sent.contains(name))
-            Text('✅ Sent', style: tx(12, Tw.emerald400, weight: black))
-          else if (whatsAppNumber(phone).isEmpty)
-            quiet('No phone')
-          else if (!here)
-            quiet('Skipped')
-          else if (level == 'red')
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                button('Send update →', () => _send(name, phone), Tw.green600),
-                const SizedBox(height: 6),
-                button(
-                  busy ? 'Loading...' : '🚨 Send recovery',
-                  busy ? null : () => _sendRecovery(name, phone),
-                  Tw.rose600,
+            if (here && reachable && level == 'red')
+              Padding(
+                padding: const EdgeInsets.only(left: 57, top: 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: AppButton(
+                    _alerted.contains(name)
+                        ? 'Recovery advice sent'
+                        : 'Send recovery advice',
+                    icon: Icons.healing_rounded,
+                    onTap: busy ? null : () => _sendRecovery(name, phone),
+                    busy: busy,
+                    fill: Tw.rose500.withValues(alpha: .14),
+                    colour: Tw.rose400,
+                  ),
                 ),
-              ],
-            )
-          else
-            button('Send →', () => _send(name, phone), Tw.green600),
-        ],
+              ),
+          ],
+        ),
       ),
     );
   }

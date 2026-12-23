@@ -1,18 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/web/web_form.dart';
-import '../../../../core/web/web_kit.dart';
+import '../../../../core/ui/form.dart';
+import '../../../../core/ui/kit.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../auth/data/training_window.dart';
 import '../../application/squad_providers.dart';
 
 /// Asks when the squad trains, so a session nobody logged can be chased.
-Future<void> showSessionTime(BuildContext context) => showWebModal<void>(
-  context,
-  colour: Tw.gray900,
-  builder: (_) => const _SessionTime(),
-);
+Future<void> showSessionTime(BuildContext context) =>
+    showSheet<void>(context, builder: (_) => const _SessionTime());
 
 class _SessionTime extends ConsumerStatefulWidget {
   const _SessionTime();
@@ -63,30 +60,23 @@ class _SessionTimeState extends ConsumerState<_SessionTime> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('Set Session Timing', style: tx(18, Colors.white, weight: black)),
-      const SizedBox(height: 4),
-      Text(
-        "We'll remind you to log sessions if you forget.",
-        style: tx(12, Tw.gray500),
+      const SheetHeader(
+        'When do you train?',
+        sub: 'We remind you if a session goes unlogged.',
       ),
-      const SizedBox(height: 20),
       Row(
         children: [
           for (final start in const [true, false]) ...[
-            if (!start) const SizedBox(width: 16),
+            if (!start) const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Label(start ? 'Start Time' : 'End Time', weight: bold),
-                  const SizedBox(height: 8),
-                  FieldBox(
-                    text: (start ? _start : _end).format(context),
-                    name: start ? 'Start time' : 'End time',
-                    icon: Icons.schedule_rounded,
-                    onTap: () => _pick(start),
-                  ),
-                ],
+              child: Named(
+                start ? 'Starts' : 'Ends',
+                child: FieldBox(
+                  text: (start ? _start : _end).format(context),
+                  name: start ? 'Start time' : 'End time',
+                  icon: Icons.schedule_rounded,
+                  onTap: () => _pick(start),
+                ),
               ),
             ),
           ],
@@ -95,27 +85,22 @@ class _SessionTimeState extends ConsumerState<_SessionTime> {
       if (_failed)
         const Padding(
           padding: EdgeInsets.only(top: 16),
-          child: WebError("That didn't save. Check your connection."),
+          child: FormError("That didn't save. Check your connection."),
         ),
-      const SizedBox(height: 20),
-      WebButton(
-        _busy ? 'SAVING...' : 'SAVE SESSION TIME',
+      const SizedBox(height: 22),
+      AppButton(
+        'Save',
         onTap: _save,
         busy: _busy,
         fill: Tw.indigo600,
-        size: 14,
-        weight: black,
-        tracking: wider,
         wide: true,
-        padding: const EdgeInsets.symmetric(vertical: 12),
       ),
-      const SizedBox(height: 4),
-      WebButton(
-        'Skip for now',
+      const SizedBox(height: 8),
+      AppButton(
+        'Not now',
         onTap: () => Navigator.of(context).pop(),
-        colour: Tw.gray500,
+        colour: Tw.gray400,
         wide: true,
-        padding: const EdgeInsets.symmetric(vertical: 12),
       ),
     ],
   );

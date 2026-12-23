@@ -1,234 +1,138 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/metrics.dart';
+import '../../../../core/ui/kit.dart';
 import '../../../../core/utils/format.dart';
-import '../../../../core/web/web_kit.dart';
 import '../../application/athlete_providers.dart';
 import 'athlete_cards.dart';
 
-/// The parts of a person's own page that a sports academy and a gym share.
+/// The parts of a person's own pages that a sports academy and a gym share.
 
-/// The ring, today's verdict and what the coach's assistant has to say.
-class ReadinessCard extends StatelessWidget {
-  const ReadinessCard(
-    this.insight, {
-    super.key,
-    this.workload,
-    this.says = 'Coach Says',
-  });
+class AveragesCard extends StatelessWidget {
+  const AveragesCard(this.rows, {super.key, this.days = 7});
 
-  final Json insight;
+  final List<Json> rows;
+  final int days;
 
-  /// A line under the badge: the load ratio, or the last gym session.
-  final String? workload;
-  final String says;
+  @override
+  Widget build(BuildContext context) => AppCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Label('Your $days-day average', size: 12),
+        const SizedBox(height: 18),
+        for (final (i, m) in Metric.all.indexed) ...[
+          if (i > 0) const SizedBox(height: 16),
+          _line(m),
+        ],
+      ],
+    ),
+  );
+
+  Widget _line(Metric m) {
+    final average = averageOf(rows, m.key);
+    return Row(
+      children: [
+        MetricIcon(m),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 74,
+          child: Text(
+            m.label,
+            style: tx(14, Tw.gray300, weight: FontWeight.w500),
+          ),
+        ),
+        Expanded(
+          child: GrowBar(
+            value: (double.tryParse(average) ?? 0) / 10,
+            colour: m.track,
+          ),
+        ),
+        SizedBox(
+          width: 46,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Figure(average, style: score(23, Tw.ink)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The last few check-ins, one row each.
+class RecentCheckins extends StatelessWidget {
+  const RecentCheckins(this.rows, {super.key, this.most = 5});
+
+  final List<Json> rows;
+  final int most;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    child: Column(
+      children: [
+        for (final (i, row) in rows.take(most).indexed) ...[
+          if (i > 0) Divider(height: 1, color: Tw.gray700),
+          CheckinRow(row),
+        ],
+      ],
+    ),
+  );
+}
+
+/// One day's four answers, and what was written with them.
+class CheckinRow extends StatelessWidget {
+  const CheckinRow(this.row, {super.key});
+
+  final Json row;
 
   @override
   Widget build(BuildContext context) {
-    final level = '${insight['risk'] ?? ''}';
-    final message = said(insight['athlete_message']);
-    return WebCard(
-      border: Tw.riskFill(level).withValues(alpha: .3),
+    final note = '${row['notes'] ?? ''}'.trim();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              WebRing(
-                value: insight['score'] as num,
-                colour: Tw.riskFill(level),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Figure(
-                      insight['score'],
-                      style: tx(24, Colors.white, weight: black, height: 1),
-                    ),
-                    const SizedBox(height: 2),
-                    const Label('Ready', size: 9, weight: bold),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 24),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Label("Today's Status"),
-                    const SizedBox(height: 8),
-                    RiskBadge(level),
-                    if (workload != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(workload!, style: tx(12, Tw.gray500)),
-                      ),
-                  ],
+                child: Text(
+                  Fmt.ago(rowTime(row)),
+                  style: tx(14, Tw.ink, weight: semibold),
                 ),
               ),
+              for (final m in Metric.all)
+                Semantics(
+                  label: '${m.label} ${row[m.key] ?? 'not given'}',
+                  excludeSemantics: true,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 14),
+                    child: Row(
+                      children: [
+                        MetricIcon(m, size: 14),
+                        const SizedBox(width: 5),
+                        SizedBox(
+                          width: 17,
+                          child: Text(
+                            '${row[m.key] ?? '–'}',
+                            style: score(18, Tw.ink),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
-          if (message != null)
+          if (note.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 24),
-              child: WebCard.inset(
-                border: Tw.gray700,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Label('🤖 $says', colour: Tw.indigo400),
-                    const SizedBox(height: 4),
-                    Text(
-                      '"$message"',
-                      style: tx(14, Tw.gray300, italic: true, height: relaxed),
-                    ),
-                  ],
-                ),
-              ),
+              padding: const EdgeInsets.only(top: 5),
+              child: Text(note, style: tx(13, Tw.gray400, height: 1.45)),
             ),
         ],
       ),
     );
   }
 }
-
-const _short = [
-  ('EN', 'energy', Tw.blue400),
-  ('SL', 'sleep', Tw.indigo400),
-  ('SO', 'soreness', Tw.rose400),
-  ('MO', 'mood', Tw.amber400),
-];
-
-class AveragesCard extends StatelessWidget {
-  const AveragesCard(this.week, {super.key});
-
-  final List<Json> week;
-
-  @override
-  Widget build(BuildContext context) => WebCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Label('7-Day Averages', size: 12),
-        const SizedBox(height: 16),
-        PairGrid(
-          gap: 12,
-          children: [
-            for (final (_, key, colour) in _short)
-              WebCard.inset(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Label(key),
-                    const SizedBox(height: 4),
-                    Figure(
-                      averageOf(week, key),
-                      style: tx(24, colour, weight: black),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ],
-    ),
-  );
-}
-
-class RecentCheckins extends StatelessWidget {
-  const RecentCheckins(this.week, {super.key});
-
-  final List<Json> week;
-
-  @override
-  Widget build(BuildContext context) => WebCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Label('Recent Check-ins', size: 12),
-        const SizedBox(height: 4),
-        for (final row in week.take(5))
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: WebCard.inset(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Label(Fmt.date(rowTime(row))),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      for (final (label, key, colour) in _short)
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                '${row[key] ?? '—'}',
-                                style: tx(16, colour, weight: black),
-                              ),
-                              Text(
-                                label,
-                                style: tx(9, Tw.gray500, weight: bold),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-/// What the academy has on file for this person.
-Future<void> showProfile(
-  BuildContext context, {
-  required List<(String, Object?)> rows,
-  required VoidCallback onEdit,
-}) => showWebModal<void>(
-  context,
-  builder: (context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const ModalHeader('My Profile'),
-      for (final (label, value) in rows)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: WebCard.inset(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Label(label),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    '${value ?? ''}'.isEmpty ? '—' : '$value',
-                    textAlign: TextAlign.right,
-                    style: tx(14, Colors.white, weight: bold),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      const SizedBox(height: 8),
-      WebButton(
-        'Edit Profile',
-        onTap: () {
-          Navigator.of(context).pop();
-          onEdit();
-        },
-        fill: Tw.indigo600,
-        size: 14,
-        wide: true,
-        padding: const EdgeInsets.symmetric(vertical: 10),
-      ),
-    ],
-  ),
-);

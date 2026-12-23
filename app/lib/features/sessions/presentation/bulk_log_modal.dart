@@ -4,26 +4,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/format.dart';
-import '../../../core/web/web_form.dart';
-import '../../../core/web/web_kit.dart';
+import '../../../core/ui/form.dart';
+import '../../../core/ui/kit.dart';
+import '../../../core/ui/live_motion.dart';
+import '../../../core/ui/step_lanes.dart';
+import '../../../core/widgets/motion.dart' show PressScale, stillness;
 import '../../athlete/application/athlete_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../squad/application/squad_providers.dart';
-import '../../squad/presentation/widgets/athlete_parts.dart';
+import '../../profile/presentation/widgets/athlete_avatar.dart';
 
 /// Logs today's session for everybody marked present, one athlete at a time.
 Future<void> showBulkLog(BuildContext context, List<Json> athletes) =>
-    showWebModal<void>(
-      context,
-      colour: Tw.gray900,
-      padding: EdgeInsets.zero,
-      builder: (_) => BulkLog(athletes),
-    );
+    showSheet<void>(context, builder: (_) => BulkLog(athletes));
 
 const _efforts = [
-  ('Light', 'Easy session', 'Low', 4, Tw.teal500, Tw.teal400),
-  ('Medium', 'Normal session', 'Medium', 6, Tw.amber500, Tw.amber400),
-  ('Heavy', 'Pushed hard', 'High', 8, Tw.rose500, Tw.rose400),
+  ('Light', 'Easy', 'Low', 4, Tw.emerald500, Icons.directions_walk_rounded),
+  ('Medium', 'Normal', 'Medium', 6, Tw.amber500, Icons.directions_run_rounded),
+  ('Heavy', 'Hard', 'High', 8, Tw.rose500, Icons.local_fire_department_rounded),
 ];
 
 /// What the coach said about one athlete's session.
@@ -62,6 +60,7 @@ class BulkLog extends ConsumerStatefulWidget {
 class _BulkLogState extends ConsumerState<BulkLog> {
   late final _entries = [for (final _ in widget.athletes) EffortEntry()];
   final _minutes = TextEditingController(text: '90');
+  static const _lengths = [45, 60, 90, 120];
   _Step _step = _Step.setup;
   int _at = 0;
   bool _noting = false;
@@ -137,138 +136,54 @@ class _BulkLogState extends ConsumerState<BulkLog> {
       if (_step == _Step.review) return _open(_count - 1);
       _at > 0 ? _open(_at - 1) : setState(() => _step = _Step.setup);
     },
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 14, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Log Today's Session",
-                      style: tx(16, Colors.white, weight: black),
-                    ),
-                    Text(switch (_step) {
-                      _Step.setup => 'Set session details',
-                      _Step.swipe => '$_count athletes · swipe through each',
-                      _Step.review => 'Check before saving',
-                      _Step.done => 'All saved!',
-                    }, style: tx(12, Tw.gray500)),
-                  ],
-                ),
-              ),
-              if (_step != _Step.done)
-                CloseX(onTap: () => Navigator.of(context).pop()),
-            ],
-          ),
-        ),
-        const Divider(height: 1, color: Tw.gray800),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
-            alignment: Alignment.topCenter,
-            child: switch (_step) {
-              _Step.setup => _setup(),
-              _Step.swipe => _swipe(),
-              _Step.review => _review(),
-              _Step.done => _done(),
-            },
-          ),
-        ),
-      ],
+    child: AnimatedSize(
+      duration: Duration(milliseconds: stillness(context) ? 0 : 260),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: switch (_step) {
+        _Step.setup => _setup(),
+        _Step.swipe => _swipe(),
+        _Step.review => _review(),
+        _Step.done => _done(),
+      },
     ),
   );
 
   Widget _setup() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Label(
-        "How long was today's session?",
-        size: 12,
-        colour: Tw.gray400,
+      SheetHeader(
+        "Today's session",
+        sub: _count == 1
+            ? _name(0)
+            : '$_count athletes, one at a time. About two minutes.',
       ),
-      const SizedBox(height: 12),
-      Row(
-        children: [
-          for (final d in const [45, 60, 90, 120]) ...[
-            if (d > 45) const SizedBox(width: 8),
-            Expanded(
-              child: WebButton(
-                '${d}m',
-                onTap: () => setState(() => _minutes.text = '$d'),
-                size: 14,
-                weight: black,
-                fill: _duration == d
-                    ? Tw.purple500.withValues(alpha: .1)
-                    : Colors.transparent,
-                border: _duration == d ? Tw.purple500 : Tw.gray700,
-                colour: _duration == d ? Tw.purple300 : Tw.gray500,
-                wide: true,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ],
-        ],
-      ),
-      const SizedBox(height: 12),
-      Row(
-        children: [
-          Text('Custom:', style: tx(12, Tw.gray500)),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 96,
-            child: WebInput(
-              controller: _minutes,
-              hint: '90',
-              keyboard: TextInputType.number,
-              maxLength: 3,
-              fill: Tw.gray800,
-              focus: Tw.purple500,
-              onChanged: (_) => setState(() {}),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            _duration == null ? '10 to 300 minutes' : 'minutes',
-            style: tx(12, _duration == null ? Tw.rose400 : Tw.gray500),
-          ),
-        ],
-      ),
-      const SizedBox(height: 20),
-      WebCard.inset(
-        colour: Tw.gray800.withValues(alpha: .6),
-        border: Tw.gray700,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Text.rich(
-          TextSpan(
-            text: "You'll go through each athlete one by one and pick their effort level. Takes about ",
-            children: [
-              TextSpan(
-                text: '2–3 minutes',
-                style: tx(12, Colors.white, weight: bold),
-              ),
-              TextSpan(text: ' for $_count athletes.'),
-            ],
-          ),
-          style: tx(12, Tw.gray400, height: relaxed),
+      Named(
+        'How long was it?',
+        child: GlidePills(
+          options: [for (final d in _lengths) '$d min'],
+          picked: _lengths.indexOf(_duration ?? 0),
+          onPick: (i) => setState(() => _minutes.text = '${_lengths[i]}'),
         ),
       ),
-      const SizedBox(height: 20),
-      WebButton(
-        'Start logging  →',
+      const SizedBox(height: 18),
+      Named(
+        'Or type the minutes',
+        child: AppInput(
+          controller: _minutes,
+          hint: '90',
+          keyboard: TextInputType.number,
+          maxLength: 3,
+          error: _duration == null ? 'Between 10 and 300' : null,
+          onChanged: (_) => setState(() {}),
+        ),
+      ),
+      const SizedBox(height: 24),
+      AppButton(
+        'Next',
         onTap: _duration == null ? null : () => _open(0),
-        fill: Tw.purple600,
-        size: 16,
-        weight: black,
+        fill: Tw.indigo600,
         wide: true,
-        padding: const EdgeInsets.symmetric(vertical: 16),
       ),
     ],
   );
@@ -278,132 +193,113 @@ class _BulkLogState extends ConsumerState<BulkLog> {
     final e = _entries[_at];
     final first = Fmt.firstName(_name(_at));
     return Column(
-      key: ValueKey(_at),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Label('Athlete ${_at + 1} of $_count', size: 12, weight: bold),
-            const SizedBox(width: 16),
             Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < _count; i++)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        margin: const EdgeInsets.only(left: 6),
-                        width: i == _at ? 16 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(4),
-                          color: i < _at
-                              ? Tw.teal500
-                              : i == _at
-                              ? Tw.purple500
-                              : Tw.gray700,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              // A lane each while they still fit.
+              child: _count <= 12
+                  ? StepLanes(at: _at, of: _count)
+                  : GrowBar(value: (_at + 1) / _count, colour: Tw.indigo500),
             ),
+            const SizedBox(width: 14),
+            Text('${_at + 1} of $_count', style: tx(13, Tw.gray500)),
+            CloseX(onTap: () => Navigator.of(context).pop()),
           ],
         ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Initial(_name(_at), size: 56, radius: 16, font: 24),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_name(_at), style: tx(20, Colors.white, weight: black)),
-                  Text(
-                    '${athlete['sport'] ?? ''}${athlete['age'] == null ? '' : ' · Age ${athlete['age']}'}'
-                        .toUpperCase(),
-                    style: tx(12, Tw.gray500, weight: bold),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'How hard did $first work today?',
-          style: tx(14, Tw.gray300, weight: bold),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            for (final (i, (label, sub, _, _, fill, ink)) in _efforts.indexed)
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(left: i == 0 ? 0 : 12),
-                  child: _Effort(
-                    label,
-                    sub,
-                    on: !e.satOut && e.effort == i,
-                    fill: fill,
-                    ink: ink,
-                    onTap: () => setState(() {
-                      e
-                        ..effort = i
-                        ..satOut = false;
-                    }),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        WebButton(
-          e.satOut
-              ? '✕ Marked as sat out / injured'
-              : 'Sat out or injured today',
-          onTap: () => setState(() {
-            e
-              ..satOut = !e.satOut
-              ..effort = 1;
-          }),
-          size: 14,
-          wide: true,
-          fill: e.satOut
-              ? Tw.red500.withValues(alpha: .1)
-              : Tw.gray800.withValues(alpha: .6),
-          border: e.satOut ? Tw.red500 : Tw.gray700,
-          colour: e.satOut ? Tw.red400 : Tw.gray500,
-          padding: const EdgeInsets.symmetric(vertical: 12),
-        ),
-        const SizedBox(height: 12),
-        if (_noting)
-          WebInput(
-            controller: e.note,
-            hint: 'Any observation about $first today...',
-            lines: 2,
-            focus: Tw.purple500,
-            autofocus: e.note.text.isEmpty,
-            capitals: TextCapitalization.sentences,
-          )
-        else
-          Align(
-            alignment: Alignment.centerLeft,
-            child: WebButton(
-              '+ ADD A NOTE (OPTIONAL)',
-              onTap: () => setState(() => _noting = true),
-              colour: Tw.gray500,
-              tracking: widest,
-              padding: const EdgeInsets.symmetric(vertical: 8),
+        const SizedBox(height: 18),
+        // Each athlete comes in from the side.
+        TweenAnimationBuilder<double>(
+          key: ValueKey(_at),
+          tween: Tween(begin: stillness(context) ? 1 : 0, end: 1),
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic,
+          builder: (_, t, child) => Opacity(
+            opacity: t,
+            child: Transform.translate(
+              offset: Offset(36 * (1 - t), 0),
+              child: child,
             ),
           ),
-        const SizedBox(height: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: AthleteAvatar(athlete, size: 76)),
+              const SizedBox(height: 14),
+              Text(
+                'How hard did $first work?',
+                textAlign: TextAlign.center,
+                style: tx(
+                  21,
+                  Tw.ink,
+                  weight: bold,
+                  tracking: tight,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  for (final (i, (label, sub, _, _, fill, icon))
+                      in _efforts.indexed) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(
+                      child: _Effort(
+                        label,
+                        sub,
+                        icon,
+                        on: !e.satOut && e.effort == i,
+                        fill: fill,
+                        onTap: () => setState(() {
+                          e
+                            ..effort = i
+                            ..satOut = false;
+                        }),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 10),
+              AppButton(
+                e.satOut ? 'Sat out today' : 'Sat out or injured',
+                icon: e.satOut ? Icons.check_rounded : Icons.event_busy_rounded,
+                selected: e.satOut,
+                onTap: () => setState(() {
+                  e
+                    ..satOut = !e.satOut
+                    ..effort = 1;
+                }),
+                fill: e.satOut ? Tw.rose500.withValues(alpha: .16) : Tw.gray850,
+                colour: e.satOut ? Tw.rose400 : Tw.gray400,
+                wide: true,
+              ),
+              const SizedBox(height: 14),
+              if (_noting)
+                AppInput(
+                  controller: e.note,
+                  hint: 'Anything you noticed about $first',
+                  lines: 2,
+                  autofocus: e.note.text.isEmpty,
+                  capitals: TextCapitalization.sentences,
+                )
+              else
+                Align(
+                  child: AppButton(
+                    'Add a note',
+                    icon: Icons.edit_outlined,
+                    onTap: () => setState(() => _noting = true),
+                    colour: Tw.indigo400,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
         _pair(
-          back: _at > 0 ? ('← Back', () => _open(_at - 1)) : null,
-          next: _at == _count - 1 ? 'Review all →' : 'Next athlete →',
+          back: _at > 0 ? () => _open(_at - 1) : null,
+          next: _at == _count - 1 ? 'Review' : 'Next',
           onNext: () => _at == _count - 1
               ? setState(() => _step = _Step.review)
               : _open(_at + 1),
@@ -413,37 +309,26 @@ class _BulkLogState extends ConsumerState<BulkLog> {
   }
 
   Widget _pair({
-    (String, VoidCallback)? back,
+    VoidCallback? back,
     required String next,
     required VoidCallback? onNext,
-    Color fill = Tw.purple600,
     bool busy = false,
   }) => Row(
     children: [
-      if (back case final b?) ...[
+      if (back != null) ...[
         Expanded(
-          child: WebButton(
-            b.$1,
-            onTap: b.$2,
-            size: 14,
-            border: Tw.gray700,
-            colour: Tw.gray400,
-            wide: true,
-            padding: const EdgeInsets.symmetric(vertical: 12),
-          ),
+          child: AppButton('Back', onTap: back, fill: Tw.gray850, wide: true),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
       ],
       Expanded(
-        child: WebButton(
+        flex: 2,
+        child: AppButton(
           next,
           onTap: onNext,
           busy: busy,
-          size: 14,
-          weight: black,
-          fill: fill,
+          fill: Tw.indigo600,
           wide: true,
-          padding: const EdgeInsets.symmetric(vertical: 12),
         ),
       ),
     ],
@@ -452,95 +337,84 @@ class _BulkLogState extends ConsumerState<BulkLog> {
   Widget _review() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Label(
-        'Review — $_count athletes',
-        size: 12,
-        weight: bold,
-        colour: Tw.gray400,
+      SheetHeader(
+        'Look right?',
+        sub: '${_duration ?? 0} minutes. Tap anyone to change them.',
       ),
-      const SizedBox(height: 16),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 288),
-        child: ListView.separated(
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          itemCount: _count,
-          separatorBuilder: (_, _) => const SizedBox(height: 8),
-          itemBuilder: (_, i) => _line(i),
-        ),
-      ),
-      if (_error != null) ...[const SizedBox(height: 16), WebError(_error!)],
-      const SizedBox(height: 20),
+      for (var i = 0; i < _count; i++) ...[
+        if (i > 0) Divider(height: 1, color: Tw.gray700),
+        _line(i),
+      ],
+      if (_error != null) ...[const SizedBox(height: 16), FormError(_error!)],
+      const SizedBox(height: 22),
       _pair(
-        back: ('← Go back', () => _open(_count - 1)),
-        next: _busy ? 'Saving...' : 'Save all $_count athletes',
+        back: _busy ? null : () => _open(_count - 1),
+        next: _busy ? 'Saving' : 'Save session',
         onNext: _save,
         busy: _busy,
-        fill: Tw.teal600,
       ),
     ],
   );
 
   Widget _line(int i) {
     final e = _entries[i];
-    final (_, _, intensity, _, _, ink) = _efforts[e.effort];
+    final (label, _, _, _, fill, _) = _efforts[e.effort];
     final note = e.note.text.trim();
-    return WebCard(
-      radius: 12,
-      padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
-      child: Row(
-        children: [
-          Initial(_name(i), size: 32, radius: 8, font: 14),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_name(i), style: tx(14, Colors.white, weight: bold)),
-                if (note.isNotEmpty)
-                  Text(
-                    note,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: tx(12, Tw.gray500),
-                  ),
-              ],
-            ),
+    return Semantics(
+      button: true,
+      hint: 'Change it',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _busy ? null : () => _open(i),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              AthleteAvatar(widget.athletes[i], size: 40),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_name(i), style: tx(15, Tw.ink, weight: semibold)),
+                    if (note.isNotEmpty)
+                      Text(
+                        note,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tx(13, Tw.gray500),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tag(
+                e.satOut ? 'Sat out' : label,
+                colour: e.satOut ? Tw.gray400 : fill,
+                fill: e.satOut ? Tw.gray850 : null,
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Tag(
-            e.satOut ? 'Sat out' : intensity,
-            colour: e.satOut ? Tw.red400 : ink,
-            radius: 8,
-            size: 12,
-            tracking: 0,
-            upper: false,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          ),
-          WebButton(
-            'Edit',
-            onTap: _busy ? null : () => _open(i),
-            colour: Tw.gray400,
-            weight: FontWeight.w400,
-            padding: const EdgeInsets.all(10),
-          ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _done() => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 32),
+    padding: const EdgeInsets.symmetric(vertical: 34),
     child: Column(
       children: [
-        Text('✅', style: tx(48, Colors.white, height: 1)),
-        const SizedBox(height: 16),
-        Text('All logged!', style: tx(20, Colors.white, weight: black)),
+        const DrawnTick(size: 88),
+        const SizedBox(height: 20),
+        Text(
+          'Session saved',
+          style: tx(22, Tw.ink, weight: bold, tracking: tight),
+        ),
         const SizedBox(height: 4),
         Text(
-          '$_count athletes saved · AI is updating now',
+          '${_count == 1 ? 'Their score is' : '$_count scores are'} being worked out again.',
           textAlign: TextAlign.center,
-          style: tx(14, Tw.gray400),
+          style: tx(15, Tw.gray400, height: 1.5),
         ),
       ],
     ),
@@ -550,18 +424,18 @@ class _BulkLogState extends ConsumerState<BulkLog> {
 class _Effort extends StatelessWidget {
   const _Effort(
     this.label,
-    this.sub, {
+    this.sub,
+    this.icon, {
     required this.on,
     required this.fill,
-    required this.ink,
     required this.onTap,
   });
 
   final String label;
   final String sub;
+  final IconData icon;
   final bool on;
   final Color fill;
-  final Color ink;
   final VoidCallback onTap;
 
   @override
@@ -569,41 +443,31 @@ class _Effort extends StatelessWidget {
     container: true,
     button: true,
     selected: on,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
+    child: PressScale(
+      scale: .95,
+      haptic: HapticFeedback.selectionClick,
+      onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        height: 84,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        duration: Duration(milliseconds: stillness(context) ? 0 : 240),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
         decoration: BoxDecoration(
-          color: on
-              ? fill.withValues(alpha: .1)
-              : Tw.gray800.withValues(alpha: .6),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: on ? fill : Tw.gray700, width: 2),
+          color: on ? fill : Tw.gray850,
+          borderRadius: BorderRadius.circular(22),
         ),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            Icon(icon, size: 30, color: on ? Colors.white : fill),
+            const SizedBox(height: 8),
             FittedBox(
               child: Text(
                 label,
-                style: tx(16, on ? ink : Tw.gray400, weight: black),
+                style: tx(15.5, on ? Colors.white : Tw.ink, weight: bold),
               ),
             ),
-            const SizedBox(height: 2),
             Text(
               sub,
-              textAlign: TextAlign.center,
-              style: tx(
-                12,
-                (on ? ink : Tw.gray400).withValues(alpha: .75),
-                height: 1.2,
-              ),
+              style: tx(12.5, on ? const Color(0xE6FFFFFF) : Tw.gray500),
             ),
           ],
         ),

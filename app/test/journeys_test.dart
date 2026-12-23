@@ -1,0 +1,199 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:athleteiq/core/router/app_routes.dart';
+import 'package:athleteiq/core/ui/kit.dart';
+import 'package:athleteiq/features/checkin/presentation/widgets/rating_page.dart';
+
+import 'support/app.dart';
+import 'support/fake_api.dart';
+
+void main() {
+  setUpAll(loadFonts);
+
+  Future<void> press(
+    WidgetTester tester,
+    Finder what, [
+    int frames = 12,
+  ]) async {
+    final one = what.hitTestable().last;
+    await tester.tap(one);
+    await play(tester, frames);
+    expect(tester.takeException(), isNull);
+  }
+
+  Future<void> bring(WidgetTester tester, Finder what) async {
+    await tester.ensureVisible(what.first);
+    await play(tester, 6);
+  }
+
+  for (final (role, gym, tabs) in [
+    ('athlete', false, ['Progress', 'MindLab', 'Profile', 'Today']),
+    ('coach', false, ['Athletes', 'Inbox', 'Account', 'Home']),
+    ('coach', true, ['Members', 'Inbox', 'Account', 'Home']),
+    ('parent', false, ['MindLab', 'Account', 'Today']),
+  ]) {
+    for (final look in [ThemeMode.dark, ThemeMode.light]) {
+      testWidgets('$role${gym ? ' (gym)' : ''} tabs, ${look.name}', (
+        tester,
+      ) async {
+        await openApp(
+          tester,
+          api: FakeApi(gym: gym),
+          stored: signedIn(role, gym: gym),
+          look: look,
+        );
+        for (final t in tabs) {
+          await press(tester, find.text(t), 24);
+          await shot(tester, 'tab_${role}_${gym}_${t}_${look.name}');
+        }
+        await closeApp(tester);
+      });
+    }
+  }
+
+  testWidgets('a daily check-in, from the first question to sent', (
+    tester,
+  ) async {
+    final api = FakeApi();
+    await openApp(tester, api: api, stored: signedIn('athlete'));
+    await press(tester, find.text('Check in now'), 20);
+
+    for (var i = 0; i < 4; i++) {
+      // Nothing is sent for a question nobody answered.
+      await press(tester, find.text('Next'), 8);
+      expect(find.byType(RatingSlider), findsWidgets);
+      final slider = tester.getRect(find.byType(RatingSlider).hitTestable());
+      await tester.tapAt(slider.centerRight - const Offset(60, 0));
+      await play(tester, 8);
+      if (i == 0) await shot(tester, 'checkin_rated');
+      await press(tester, find.text('Next'), 16);
+    }
+    await shot(tester, 'checkin_review');
+    await press(tester, find.textContaining('Send'), 40);
+    await shot(tester, 'checkin_done');
+    final sent = api.sent.where(
+      (r) => r.method == 'POST' && r.path == '/wellness',
+    );
+    expect(sent, hasLength(1));
+    final body = sent.single.body! as Map;
+    for (final k in ['energy', 'sleep', 'soreness', 'mood']) {
+      expect(body[k], inInclusiveRange(1, 10), reason: k);
+    }
+    await closeApp(tester);
+  });
+
+  testWidgets('a new athlete makes a profile', (tester) async {
+    final api = FakeApi();
+    final router = await openApp(tester, api: api, stored: signedIn('none'));
+    await press(tester, find.text('New here?'), 20);
+    expect(router.state.uri.toString(), AppRoutes.join);
+
+    // Cannot go on without a name and a date of birth.
+    await press(tester, find.text('Continue'));
+    expect(find.text('Enter your first and last name.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Meera  Joshi');
+    await bring(tester, find.text('Choose a date'));
+    await press(tester, find.text('Choose a date'));
+    await press(tester, find.text('OK'));
+    await press(tester, find.text('Continue'), 16);
+    expect(find.text('2 of 4'), findsOneWidget);
+    await shot(tester, 'join_2');
+
+    await press(tester, find.text('Continue'));
+    expect(find.text('Pick your sport.'), findsOneWidget);
+    await bring(tester, find.text('Badminton'));
+    await press(tester, find.text('Badminton'));
+    await press(tester, find.text('Continue'), 16);
+    await shot(tester, 'join_3');
+    expect(find.text('3 of 4'), findsOneWidget);
+
+    // Fifteen, so a parent is needed.
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(AppInput, label).first,
+      matching: find.byType(TextField),
+    );
+    await press(tester, find.text('Continue'));
+    expect(find.text("Enter a parent's name."), findsOneWidget);
+    await tester.enterText(field('Name'), 'Anil Joshi');
+    await tester.enterText(field('Phone'), '98765 43210');
+    await press(tester, find.text('Continue'), 16);
+    expect(find.text('4 of 4'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).hitTestable().first, 'short');
+    await press(tester, find.text('Create profile'));
+    expect(find.text('At least 8 characters.'), findsOneWidget);
+    for (final i in [0, 1]) {
+      await tester.enterText(
+        find.byType(TextField).hitTestable().at(i),
+        'test-only-pass',
+      );
+    }
+    await play(tester, 4);
+    expect(find.text('At least 8 characters.'), findsNothing);
+    await shot(tester, 'join_4');
+    await press(tester, find.text('Create profile'), 30);
+    await shot(tester, 'join_done');
+    expect(find.textContaining("You're in"), findsOneWidget);
+
+    final sent = api.sent.where((r) => r.path == '/athletes/join').single;
+    expect(sent.body, containsPair('name', 'Meera Joshi'));
+    expect(sent.body, containsPair('sport', 'Badminton'));
+    expect(sent.body, containsPair('parent_name', 'Anil Joshi'));
+
+    await press(tester, find.text('Start training'), 30);
+    expect(router.state.uri.toString(), AppRoutes.home);
+    expect(find.textContaining('Meera'), findsWidgets);
+    await closeApp(tester);
+  });
+
+  testWidgets('the look switches at once and is remembered', (tester) async {
+    await openApp(tester, api: FakeApi(), stored: signedIn('none'));
+    expect(Look.isDark, isTrue);
+    await press(tester, find.byIcon(Icons.light_mode_rounded));
+    expect(Look.isDark, isFalse);
+    final page = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(page.backgroundColor, Look.light.page);
+    await closeApp(tester);
+  });
+
+  testWidgets('quick actions open their sheets', (tester) async {
+    final api = FakeApi();
+    await openApp(tester, api: api, stored: signedIn('coach'));
+    await press(tester, find.byIcon(Icons.add_rounded), 14);
+    expect(find.text('Quick actions'), findsOneWidget);
+    await shot(tester, 'quick_actions');
+    await press(tester, find.text('Add athlete'), 16);
+    expect(find.byType(AppInput), findsWidgets);
+    await shot(tester, 'add_athlete');
+    await closeApp(tester);
+  });
+
+  testWidgets('a coach works through one athlete', (tester) async {
+    final router = await openApp(
+      tester,
+      api: FakeApi(),
+      stored: signedIn('coach'),
+    );
+    router.push(AppRoutes.athlete('Bilal Khan'));
+    await play(tester);
+    for (final part in ['Trends', 'History', 'Injuries', 'Now']) {
+      await press(tester, find.text(part), 16);
+      await shot(tester, 'athlete_$part');
+    }
+    await press(tester, find.text('Log injury'), 16);
+    await shot(tester, 'log_injury');
+    await press(tester, find.bySemanticsLabel('Close'), 12);
+    await press(tester, find.text('Weekly report'), 40);
+    await shot(tester, 'weekly_report');
+    await closeApp(tester);
+  });
+
+  testWidgets('Pacer opens from the corner and answers', (tester) async {
+    await openApp(tester, api: FakeApi(), stored: signedIn('athlete'));
+    await press(tester, find.bySemanticsLabel('Ask Pacer'), 16);
+    await shot(tester, 'pacer');
+    expect(find.byType(TextField), findsOneWidget);
+    await closeApp(tester);
+  });
+}

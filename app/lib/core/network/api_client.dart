@@ -116,7 +116,7 @@ class ApiClient {
       return _decode(res);
     } on TimeoutException {
       throw ApiException(
-        'The server took too long. It may be waking up — try again.',
+        'The server took too long. It may be waking up. Try again.',
       );
     } on SocketException {
       onReachable?.call(false);

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
-import '../../../core/web/tw.dart';
+import '../../../core/ui/tw.dart';
 import '../../athlete/application/athlete_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import '../data/squad_repository.dart';

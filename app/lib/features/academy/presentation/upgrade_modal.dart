@@ -1,24 +1,25 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_config.dart';
 import '../../../core/network/api_client.dart';
-import '../../../core/web/web_kit.dart';
+import '../../../core/ui/kit.dart';
+import '../../../core/ui/live_motion.dart';
+import '../../../core/widgets/motion.dart' show PressScale, stillness;
 
 /// Priced by size only. Both plans have every feature. The website's own
 /// list (`UpgradeModal.jsx`): change both together.
 const _features = [
-  'Daily athlete check-ins',
-  'AI readiness scores',
-  'ACWR injury risk engine',
-  'Deception flag analytics',
-  'Bulk session logger',
-  'AI session planner',
+  'Daily check-ins and readiness scores',
+  'Injury risk from training load',
+  'A flag when effort and energy disagree',
+  'Session planner and squad logging',
   'Weekly PDF reports',
-  'Parent WhatsApp broadcast',
-  'Coach ↔ athlete messaging',
-  'Mental performance tools',
+  'WhatsApp updates to parents',
+  'Messages with every athlete',
+  'MindLab for focus and recovery',
 ];
 
 const _plans = [
@@ -41,11 +42,8 @@ const _plans = [
 ];
 
 /// The plans. Paying happens on the website, where Razorpay is set up.
-Future<void> showUpgrade(BuildContext context) => showWebModal<void>(
-  context,
-  colour: Tw.gray900,
-  builder: (_) => const _Upgrade(),
-);
+Future<void> showUpgrade(BuildContext context) =>
+    showSheet<void>(context, builder: (_) => const _Upgrade());
 
 /// Said when the server turns something down because the trial is over: the
 /// plans for a coach, a plain notice for an athlete, who cannot pay.
@@ -55,36 +53,37 @@ Future<void> showAccessPaused(
   required bool coach,
 }) => coach
     ? showUpgrade(context)
-    : showWebModal<void>(
+    : showSheet<void>(
         context,
         builder: (context) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              '🔒',
-              textAlign: TextAlign.center,
-              style: tx(30, Colors.white),
+            const SizedBox(height: 8),
+            const Center(
+              child: Icon(
+                Icons.lock_clock_outlined,
+                size: 46,
+                color: Tw.amber500,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Text(
               'Access paused',
               textAlign: TextAlign.center,
-              style: tx(18, Colors.white, weight: black),
+              style: tx(21, Tw.ink, weight: bold, tracking: tight),
             ),
             const SizedBox(height: 8),
             Text(
               "$why Ask your coach to renew the academy's plan.",
               textAlign: TextAlign.center,
-              style: tx(14, Tw.gray400),
+              style: tx(15, Tw.gray400, height: 1.5),
             ),
-            const SizedBox(height: 20),
-            WebButton(
-              'Got it',
+            const SizedBox(height: 24),
+            AppButton(
+              'OK',
               onTap: () => Navigator.of(context).pop(),
-              fill: Tw.gray700,
-              size: 14,
+              fill: Tw.indigo600,
               wide: true,
-              padding: const EdgeInsets.symmetric(vertical: 12),
             ),
           ],
         ),
@@ -127,183 +126,138 @@ class _UpgradeState extends State<_Upgrade> {
   int _plan = 0;
   bool _yearly = true;
 
-  Widget _switch(
-    List<String> options,
-    int on,
-    ValueChanged<int> tap,
-    double size,
-  ) => Container(
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      color: Tw.gray800,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Row(
-      children: [
-        for (final (i, o) in options.indexed) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(
-            child: Semantics(
-              selected: i == on,
-              child: WebButton(
-                o,
-                onTap: () => setState(() => tap(i)),
-                size: size,
-                weight: black,
-                radius: 8,
-                wide: true,
-                fill: i == on ? Tw.indigo600 : Colors.transparent,
-                colour: i == on ? Colors.white : Tw.gray500,
-                padding: const EdgeInsets.symmetric(vertical: 10),
-              ),
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
-
-  Widget _small(String text, {double size = 10}) =>
-      Text(text, textAlign: TextAlign.center, style: tx(size, Tw.gray500));
-
   @override
   Widget build(BuildContext context) {
     final p = _plans[_plan];
     final price = _yearly ? p.year : p.month;
-    final per = _yearly ? '/year' : '/month';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('🏆', textAlign: TextAlign.center, style: tx(36, Colors.white)),
-        const SizedBox(height: 8),
-        Text(
-          'Choose Your Plan',
-          textAlign: TextAlign.center,
-          style: tx(24, Colors.white, weight: black),
+        const SheetHeader(
+          'Choose your plan',
+          sub: 'Every feature is on both. Pick the one that fits your size.',
         ),
-        const SizedBox(height: 4),
-        _small(
-          'Every feature on both plans. Pick the one that fits your size.',
-          size: 14,
+        GlideBar(
+          options: const ['Monthly', 'Yearly, 2 months free'],
+          picked: _yearly ? 1 : 0,
+          onPick: (i) => setState(() => _yearly = i == 1),
         ),
-        const SizedBox(height: 20),
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
-            child: _switch(
-              const ['Monthly', 'Annual · 2 months free'],
-              _yearly ? 1 : 0,
-              (i) => _yearly = i == 1,
-              11,
+        const SizedBox(height: 16),
+        for (final (i, plan) in _plans.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _option(
+              i,
+              plan.name,
+              plan.cap,
+              plan.note,
+              _yearly ? plan.year : plan.month,
+              plan.colour,
             ),
           ),
-        ),
-        const SizedBox(height: 20),
-        _switch([for (final p in _plans) p.name], _plan, (i) => _plan = i, 12),
-        const SizedBox(height: 20),
-        WebCard(
-          padding: const EdgeInsets.all(20),
-          colour: p.colour.withValues(alpha: .05),
-          border: p.colour.withValues(alpha: .4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p.name,
-                          style: tx(20, Colors.white, weight: black),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(p.cap, style: tx(12, Tw.gray400, weight: bold)),
-                        const SizedBox(height: 2),
-                        Text(p.note, style: tx(12, Tw.gray500)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text.rich(
-                        TextSpan(
-                          text: price,
-                          children: [
-                            TextSpan(
-                              text: per,
-                              style: tx(14, Tw.gray500, weight: bold),
-                            ),
-                          ],
-                        ),
-                        style: tx(30, Colors.white, weight: black),
-                      ),
-                      Text(
-                        _yearly ? 'billed once a year' : 'billed monthly',
-                        style: tx(10, Tw.gray500),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              for (final f in _features)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Row(
-                    children: [
-                      Text('✓', style: tx(14, Tw.emerald400)),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(f, style: tx(14, Tw.gray300))),
-                    ],
-                  ),
-                ),
-            ],
+        const SizedBox(height: 10),
+        for (final f in _features)
+          Padding(
+            padding: const EdgeInsets.only(top: 10, left: 4),
+            child: Row(
+              children: [
+                Icon(Icons.check_rounded, size: 19, color: Tw.emerald400),
+                const SizedBox(width: 12),
+                Expanded(child: Text(f, style: tx(14.5, Tw.gray300))),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 20),
-        WebButton(
-          'GET ${p.name.toUpperCase()} — $price${per.toUpperCase()} →',
+        const SizedBox(height: 24),
+        AppButton(
+          'Get ${p.name} for $price',
           onTap: () => launchUrl(
             Uri.parse('${AppConfig.siteUrl}/academy-profile'),
             mode: LaunchMode.externalApplication,
           ),
           fill: Tw.indigo600,
-          size: 14,
-          weight: black,
-          tracking: wider,
           wide: true,
-          padding: const EdgeInsets.symmetric(vertical: 16),
         ),
         const SizedBox(height: 12),
-        _small('Opens athleteiqhq.com to pay'),
-        const SizedBox(height: 4),
-        _small('Secured by Razorpay · UPI, Cards, Netbanking, EMI'),
-        const SizedBox(height: 12),
-        WebButton(
-          'More than 250 athletes? Talk to us about Institution',
+        Text(
+          'You pay on athleteiqhq.com, through Razorpay. UPI, cards, netbanking and EMI all work.',
+          textAlign: TextAlign.center,
+          style: tx(13, Tw.gray500, height: 1.5),
+        ),
+        const SizedBox(height: 8),
+        AppButton(
+          'More than 250 athletes? Talk to us',
           onTap: () => launchUrl(
             Uri.parse('${AppConfig.siteUrl}/contact'),
             mode: LaunchMode.externalApplication,
           ),
           colour: Tw.indigo400,
-          size: 11,
           wide: true,
-          padding: const EdgeInsets.symmetric(vertical: 10),
-        ),
-        WebButton(
-          'Maybe later',
-          onTap: () => Navigator.of(context).pop(),
-          colour: Tw.gray500,
-          weight: FontWeight.w400,
-          wide: true,
-          padding: const EdgeInsets.symmetric(vertical: 12),
         ),
       ],
+    );
+  }
+
+  Widget _option(
+    int i,
+    String name,
+    String cap,
+    String note,
+    String price,
+    Color colour,
+  ) {
+    final on = i == _plan;
+    return Semantics(
+      container: true,
+      button: true,
+      selected: on,
+      child: PressScale(
+        scale: .98,
+        haptic: HapticFeedback.selectionClick,
+        onTap: () => setState(() => _plan = i),
+        child: AnimatedContainer(
+          duration: Duration(milliseconds: stillness(context) ? 0 : 240),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: on ? colour.withValues(alpha: .1) : Tw.gray850,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: on ? colour : Colors.transparent,
+              width: 2,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: tx(18, Tw.ink, weight: bold)),
+                    Text(
+                      cap,
+                      style: tx(14, Tw.gray300, weight: FontWeight.w500),
+                    ),
+                    Text(note, style: tx(13, Tw.gray500, height: 1.4)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    price,
+                    style: tx(21, Tw.ink, weight: bold, tracking: tight),
+                  ),
+                  Text(
+                    _yearly ? 'a year' : 'a month',
+                    style: tx(13, Tw.gray500),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

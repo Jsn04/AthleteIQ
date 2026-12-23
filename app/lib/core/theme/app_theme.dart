@@ -1,48 +1,50 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../web/tw.dart';
-import '../web/web_motion.dart' show PageSwitch;
+import '../ui/reveal.dart' show PageGlide;
+import '../ui/tw.dart';
 
-/// The site's colours for the few things Material draws itself: the date and
-/// time pickers, menus and buttons inside MindLab. Everything else is built
-/// from `core/web`.
-ThemeData appTheme() {
+/// Our colours for the few things Material draws itself: the date and time
+/// pickers, menus, and the buttons inside MindLab. Everything else is built
+/// from `core/ui`.
+ThemeData appTheme(Look look) {
   final scheme =
       ColorScheme.fromSeed(
         seedColor: Tw.indigo500,
-        brightness: Brightness.dark,
+        brightness: look.brightness,
       ).copyWith(
         primary: Tw.indigo500,
         onPrimary: Colors.white,
         primaryContainer: Tw.indigo600,
         onPrimaryContainer: Colors.white,
         error: Tw.red500,
-        surface: Tw.gray900,
-        onSurface: Tw.gray200,
-        onSurfaceVariant: Tw.gray400,
-        surfaceContainerLowest: Tw.gray900,
-        surfaceContainerLow: Tw.gray800,
-        surfaceContainer: Tw.gray800,
-        surfaceContainerHigh: Tw.gray800,
-        surfaceContainerHighest: Tw.gray700,
-        outline: Tw.gray600,
-        outlineVariant: Tw.gray700,
+        surface: look.page,
+        onSurface: look.strong,
+        onSurfaceVariant: look.muted,
+        surfaceContainerLowest: look.page,
+        surfaceContainerLow: look.card,
+        surfaceContainer: look.card,
+        surfaceContainerHigh: look.card,
+        surfaceContainerHighest: look.raised,
+        outline: look.edge,
+        outlineVariant: look.line,
       );
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme);
-  final corner = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(12),
+  final base = ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    fontFamily: 'Inter',
   );
   return base.copyWith(
-    scaffoldBackgroundColor: Tw.gray900,
+    scaffoldBackgroundColor: look.page,
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: Colors.transparent,
     textTheme: base.textTheme.apply(
-      fontFamily: tx(14, Tw.gray200).fontFamily,
-      bodyColor: Tw.gray200,
-      displayColor: Colors.white,
+      bodyColor: look.strong,
+      displayColor: look.ink,
     ),
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: PageSwitch(),
-        TargetPlatform.iOS: PageSwitch(),
+        TargetPlatform.android: PageGlide(),
+        TargetPlatform.iOS: PageGlide(),
       },
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -50,18 +52,15 @@ ThemeData appTheme() {
         minimumSize: const Size.fromHeight(52),
         backgroundColor: Tw.indigo600,
         foregroundColor: Colors.white,
-        shape: corner,
-        textStyle: tx(16, Colors.white, weight: bold),
+        shape: const StadiumBorder(),
+        textStyle: tx(16, Colors.white, weight: semibold),
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Tw.gray800,
+      backgroundColor: look.card,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Tw.gray700),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
     ),
-    dividerTheme: const DividerThemeData(color: Tw.gray700, thickness: 1),
+    dividerTheme: DividerThemeData(color: look.line, thickness: 1),
   );
 }

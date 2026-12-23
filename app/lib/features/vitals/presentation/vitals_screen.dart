@@ -10,9 +10,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/utils/json.dart';
-import '../../../core/web/nav.dart';
-import '../../../core/web/web_form.dart';
-import '../../../core/web/web_kit.dart';
+import '../../../core/ui/nav.dart';
+import '../../../core/ui/form.dart';
+import '../../../core/ui/kit.dart';
+import '../../../core/ui/stage.dart';
 import '../../../core/widgets/motion.dart' show stillness;
 import '../../auth/application/auth_providers.dart';
 import '../domain/pulse.dart';
@@ -49,7 +50,7 @@ import '../domain/pulse.dart';
 
 enum _Phase { intro, scanning, processing, results, error }
 
-/// Heart rate and HRV from a fingertip on the camera: `/vitals`.
+/// Heart rate and HRV from a fingertip on the camera.
 class VitalsScreen extends ConsumerStatefulWidget {
   const VitalsScreen({super.key});
 
@@ -201,7 +202,7 @@ class _VitalsScreenState extends ConsumerState<VitalsScreen>
         await _stop();
       }
       _fail(
-        'Camera access denied. Please allow camera permission and try again.',
+        'AthleteIQ needs the camera for this. Allow it in your phone settings and try again.',
       );
     }
   }
@@ -304,314 +305,257 @@ class _VitalsScreenState extends ConsumerState<VitalsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final body = switch (_phase) {
-      _Phase.intro => _intro(),
-      _Phase.scanning => _scanning(),
-      _Phase.processing => _processing(),
-      _Phase.results => _results(_reading!),
-      _Phase.error => _failed(),
+    final (body, bottom) = switch (_phase) {
+      _Phase.intro => (
+        _intro(),
+        AppButton(
+          'Start scan',
+          icon: Icons.play_arrow_rounded,
+          onTap: () {
+            if (requireAccess(ref)) _start();
+          },
+          fill: Tw.rose600,
+          wide: true,
+        ),
+      ),
+      _Phase.scanning => (_scanning(), null),
+      _Phase.processing => (_processing(), null),
+      _Phase.results => (
+        _results(_reading!),
+        AppButton(
+          'Go to check-in',
+          onTap: _checkIn,
+          fill: Tw.indigo600,
+          wide: true,
+        ),
+      ),
+      _Phase.error => (
+        _failed(),
+        AppButton(
+          'Try again',
+          onTap: () => setState(() => _phase = _Phase.intro),
+          fill: Tw.rose600,
+          wide: true,
+        ),
+      ),
     };
-    final size = MediaQuery.sizeOf(context);
-    final inset = MediaQuery.viewPaddingOf(context);
-    return WebPage(
-      pacer: _phase != _Phase.scanning,
-      children: [
-        ConstrainedBox(
-          key: ValueKey(_phase),
-          constraints: BoxConstraints(
-            minHeight: math.max(0, size.height - inset.vertical - 32 - 76),
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 384),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: body,
+    return AppPage(
+      title: 'Vitals',
+      pacer: false,
+      bottom: bottom == null
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: bottom,
               ),
             ),
+      children: [
+        AnimatedSwitcher(
+          duration: Duration(milliseconds: stillness(context) ? 0 : 320),
+          child: Column(
+            key: ValueKey(_phase),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: body,
           ),
         ),
       ],
     );
   }
 
-  Widget _centred(String text, TextStyle style) =>
-      Text(text, textAlign: TextAlign.center, style: style);
+  Widget _headline(String title, String text, {Color? ink}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        title,
+        textAlign: TextAlign.center,
+        style: tx(22, Colors.white, weight: bold, tracking: tight, height: 1.3),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        text,
+        textAlign: TextAlign.center,
+        style: tx(14.5, ink ?? Stage.muted, height: 1.5),
+      ),
+    ],
+  );
 
-  Widget _outline(String label, VoidCallback onTap, {double size = 12}) =>
-      WebButton(
-        label,
-        onTap: onTap,
-        border: Tw.gray700,
-        colour: size > 12 ? Tw.gray400 : Tw.gray500,
-        size: size,
-        wide: true,
-        padding: const EdgeInsets.symmetric(vertical: 12),
-      );
+  Widget _stage(List<Widget> children) => Stage(
+    light: const Color(0xFFFB7185),
+    centre: const Offset(.5, .32),
+    padding: const EdgeInsets.fromLTRB(22, 36, 22, 28),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
 
   List<Widget> _intro() => [
-    Center(
-      child: Container(
-        width: 80,
-        height: 80,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Tw.rose500.withValues(alpha: .1),
-          border: Border.all(color: Tw.rose500.withValues(alpha: .2)),
+    _stage([
+      const Center(
+        child: _Rings(
+          beating: true,
+          child: Icon(Icons.favorite_rounded, size: 50, color: Tw.rose500),
         ),
-        child: Text('❤️', style: tx(36, Colors.white)),
       ),
-    ),
-    const SizedBox(height: 24),
-    _centred('Vitals Scan', tx(24, Colors.white, weight: black)),
-    const SizedBox(height: 8),
-    _centred(
-      'Measure your heart rate & recovery in just $scanSeconds seconds',
-      tx(14, Tw.gray500),
-    ),
-    const SizedBox(height: 32),
-    WebCard(
-      padding: const EdgeInsets.all(20),
+      const SizedBox(height: 28),
+      _headline(
+        'Your pulse in $scanSeconds seconds',
+        'Resting heart rate and recovery, read by the back camera.',
+      ),
+    ]),
+    const SizedBox(height: 12),
+    AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Label('How it works', size: 12, colour: Tw.gray400),
-          for (final (icon, text) in const [
+          for (final (i, (icon, title, text)) in const [
             (
-              '👆',
-              'Place your fingertip gently over the rear camera and flash',
+              Icons.touch_app_outlined,
+              'Cover the camera and flash',
+              'Rest one fingertip over both, gently.',
             ),
             (
-              '📷',
-              'Hold still for $scanSeconds seconds — the camera reads your pulse through your skin',
+              Icons.front_hand_outlined,
+              'Hold still',
+              'Keep it there for the full $scanSeconds seconds.',
             ),
-            ('📊', 'Get your Heart Rate + HRV (recovery score) instantly'),
-          ])
+            (
+              Icons.monitor_heart_outlined,
+              'Read your numbers',
+              'They sit beside your check-in.',
+            ),
+          ].indexed) ...[
+            if (i > 0) Divider(height: 1, color: Tw.gray700),
             Padding(
-              padding: const EdgeInsets.only(top: 16),
+              padding: const EdgeInsets.symmetric(vertical: 14),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(icon, style: tx(18, Colors.white)),
-                  const SizedBox(width: 12),
+                  Icon(icon, size: 24, color: Tw.rose400),
+                  const SizedBox(width: 16),
                   Expanded(
-                    child: Text(
-                      text,
-                      style: tx(14, Colors.white, weight: bold),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: tx(15, Tw.ink, weight: semibold)),
+                        Text(text, style: tx(13.5, Tw.gray500, height: 1.4)),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
+          ],
         ],
       ),
-    ),
-    const SizedBox(height: 24),
-    WebButton(
-      'Start Scan',
-      onTap: () {
-        if (requireAccess(ref)) _start();
-      },
-      fill: Tw.rose600,
-      size: 18,
-      weight: black,
-      wide: true,
-      padding: const EdgeInsets.symmetric(vertical: 16),
-    ),
-    const SizedBox(height: 16),
-    Row(
-      children: [
-        Expanded(child: _outline('← Check-in', _checkIn)),
-        const SizedBox(width: 8),
-        Expanded(child: _outline('Dashboard', () => goHome(context))),
-      ],
     ),
   ];
 
   List<Widget> _scanning() => [
-    Center(
-      child: _Rings(
-        beating: _finger,
-        child: _finger && _live != null
-            ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text('$_live', style: tx(36, Tw.rose400, weight: black)),
-                  Text(
-                    'BPM',
-                    style: tx(
-                      10,
-                      Tw.rose400.withValues(alpha: .6),
-                      weight: bold,
-                    ),
-                  ),
-                ],
-              )
-            : Center(
-                child: _centred(
-                  _finger ? 'Detecting...' : 'Place finger',
-                  tx(12, Tw.gray500, weight: bold),
+    _stage([
+      Center(
+        child: _Rings(
+          beating: _finger,
+          child: _finger && _live != null
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text('$_live', style: score(58, Colors.white)),
+                    Text('bpm', style: tx(13, Stage.muted, weight: semibold)),
+                  ],
+                )
+              : Icon(
+                  _finger ? Icons.favorite_rounded : Icons.fingerprint_rounded,
+                  size: 50,
+                  color: _finger ? Tw.rose500 : Stage.faint,
                 ),
-              ),
-      ),
-    ),
-    const SizedBox(height: 32),
-    Center(
-      child: Tag(
-        _finger ? '●  Finger detected — scanning' : '●  Place finger on camera',
-        colour: _finger ? Tw.emerald400 : Tw.amber400,
-        size: 12,
-        weight: black,
-        tracking: wider,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      ),
-    ),
-    const SizedBox(height: 16),
-    Center(
-      child: Text.rich(
-        TextSpan(
-          text: '$_left',
-          children: [TextSpan(text: 's', style: tx(18, Tw.gray500))],
-        ),
-        style: tx(48, Colors.white, weight: black),
-      ),
-    ),
-    const SizedBox(height: 4),
-    ClipRRect(
-      borderRadius: BorderRadius.circular(99),
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: 1 - _left / scanSeconds),
-        duration: const Duration(seconds: 1),
-        builder: (_, v, _) => LinearProgressIndicator(
-          value: v,
-          minHeight: 8,
-          color: Tw.rose500,
-          backgroundColor: Tw.gray800,
         ),
       ),
-    ),
-    const SizedBox(height: 16),
-    SizedBox(
-      height: 20,
-      child: !_finger
-          ? null
-          : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+      const SizedBox(height: 28),
+      _headline(
+        _finger ? 'Reading your pulse' : 'Cover the camera',
+        _finger
+            ? 'Keep still and press gently.'
+            : 'Rest a fingertip over the back camera and flash.',
+        ink: _finger ? null : const Color(0xFFFBBF24),
+      ),
+      const SizedBox(height: 24),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(99),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: 1 - _left / scanSeconds),
+          duration: const Duration(seconds: 1),
+          builder: (_, v, _) => LinearProgressIndicator(
+            value: v,
+            minHeight: 8,
+            color: Tw.rose500,
+            backgroundColor: Stage.track,
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              '$_left seconds left',
+              style: tx(14, Colors.white, weight: semibold),
+            ),
+          ),
+          Semantics(
+            label: 'Signal ${(_signal * 100).round()} percent',
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('SIGNAL', style: tx(10, Tw.gray500, weight: bold)),
-                const SizedBox(width: 8),
                 for (var i = 0; i < 5; i++)
-                  Container(
-                    width: 8,
-                    height: 8.0 + i * 3,
-                    margin: const EdgeInsets.only(right: 2),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    width: 6,
+                    height: 7.0 + i * 3,
+                    margin: const EdgeInsets.only(left: 4),
                     decoration: BoxDecoration(
-                      color: _signal >= (i + 1) / 5
-                          ? Tw.emerald400
-                          : Tw.gray700,
-                      borderRadius: BorderRadius.circular(2),
+                      color: _finger && _signal >= (i + 1) / 5
+                          ? Tw.emerald500
+                          : Stage.track,
+                      borderRadius: BorderRadius.circular(3),
                     ),
                   ),
               ],
             ),
-    ),
-    const SizedBox(height: 24),
-    _centred('Keep your finger still and press gently', tx(12, Tw.gray500)),
+          ),
+        ],
+      ),
+    ]),
   ];
 
   List<Widget> _processing() => [
-    const Center(child: Spinner(colour: Tw.rose500, size: 64)),
-    const SizedBox(height: 24),
-    _centred('Analyzing Signal', tx(20, Colors.white, weight: black)),
-    const SizedBox(height: 8),
-    _centred(
-      'Processing ${_samples.length} data points...',
-      tx(14, Tw.gray500),
-    ),
+    _stage([
+      const SizedBox(height: 40),
+      const Center(child: Spinner(colour: Tw.rose500, size: 64)),
+      const SizedBox(height: 36),
+      _headline('Working it out', 'Looking for each beat in the scan.'),
+      const SizedBox(height: 40),
+    ]),
   ];
-
-  Widget _measure({
-    required String label,
-    String? aside,
-    required String word,
-    required Color wordColour,
-    required String value,
-    required String unit,
-    required Color colour,
-    String? note,
-  }) => WebCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  text: label.toUpperCase(),
-                  children: [
-                    if (aside != null)
-                      TextSpan(
-                        text: ' $aside',
-                        style: tx(9, Tw.gray500, weight: bold),
-                      ),
-                  ],
-                ),
-                style: tx(10, Tw.gray500, weight: black, tracking: widest),
-              ),
-            ),
-            Tag(
-              word,
-              colour: wordColour,
-              fill: Tw.gray900,
-              border: Tw.gray700,
-              radius: 8,
-              weight: black,
-              tracking: wider,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text.rich(
-          TextSpan(
-            text: value,
-            children: [
-              TextSpan(
-                text: '  $unit',
-                style: tx(14, Tw.gray500, weight: bold),
-              ),
-            ],
-          ),
-          style: tx(48, colour, weight: black),
-        ),
-        if (note != null) ...[
-          const SizedBox(height: 8),
-          Text(note, style: tx(10, Tw.gray500)),
-        ],
-      ],
-    ),
-  );
 
   List<Widget> _results(Reading r) {
     final heart = r.heartRate;
     final (zone, zoneInk) = heart < 50
         ? ('Athletic', Tw.blue400)
         : heart < 60
-        ? ('Low Normal', Tw.cyan400)
+        ? ('Low normal', Tw.cyan400)
         : heart <= 100
         ? ('Normal', Tw.emerald400)
         : heart <= 120
-        ? ('Elevated', Tw.amber400)
+        ? ('Raised', Tw.amber400)
         : ('High', Tw.rose400);
     final (rest, restInk) = switch (r.hrv) {
-      null => ('—', Tw.gray500),
-      >= 50 => ('Excellent Recovery', Tw.emerald400),
-      >= 30 => ('Good Recovery', Tw.blue400),
+      null => ('Not measured', Tw.gray500),
+      >= 50 => ('Excellent recovery', Tw.emerald400),
+      >= 30 => ('Good recovery', Tw.blue400),
       >= 20 => ('Moderate', Tw.amber400),
-      _ => ('Low — Fatigued', Tw.rose400),
+      _ => ('Low, you may be tired', Tw.rose400),
     };
     final (quality, qualityInk) = r.quality >= .8
         ? ('Excellent', Tw.emerald400)
@@ -620,216 +564,158 @@ class _VitalsScreenState extends ConsumerState<VitalsScreen>
         : r.quality >= .4
         ? ('Fair', Tw.amber400)
         : ('Low', Tw.rose400);
+    final sure = r.accuracy;
     return [
-      _centred('✅', tx(36, Colors.white)),
-      const SizedBox(height: 12),
-      _centred(
-        _doneBefore ? "Today's Vitals" : 'Scan Complete',
-        tx(24, Colors.white, weight: black),
-      ),
-      const SizedBox(height: 4),
-      _centred(
-        _doneBefore
-            ? 'Already submitted today'
-            : _unsaved
-            ? 'This reading has not been saved yet'
-            : _saving
-            ? 'Saving to your profile...'
-            : 'Your vitals have been recorded',
-        tx(12, _unsaved ? Tw.amber400 : Tw.gray500),
-      ),
-      const SizedBox(height: 24),
-      _measure(
-        label: 'Heart Rate',
-        word: zone,
-        wordColour: zoneInk,
-        value: '$heart',
-        unit: 'BPM',
-        colour: Tw.rose400,
-      ),
-      const SizedBox(height: 12),
-      _measure(
-        label: 'HRV',
-        aside: '(Recovery Index)',
-        word: rest,
-        wordColour: restInk,
-        value: r.hrv?.toString().replaceFirst(RegExp(r'\.0$'), '') ?? '—',
-        unit: r.hrv == null ? '' : 'ms',
-        colour: Tw.indigo400,
-        note: r.hrv == null
-            ? 'HRV could not be measured this scan. Try holding steadier next time.'
-            : 'Higher HRV = better recovery. Tracks how ready your body is for training.',
-      ),
-      const SizedBox(height: 12),
-      if (r.accuracy case final sure?) ...[
-        _accuracy(sure),
-        const SizedBox(height: 12),
-      ],
-      WebCard(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Row(
+      _stage([
+        Center(
+          child: Dial(
+            // 40 to 180 beats fill the ring.
+            value: (heart - 40) / 1.4,
+            colour: const Color(0xFFFB7185),
+            size: 188,
+            stroke: 13,
+            track: Stage.track,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const Expanded(child: Label('Signal Quality')),
-                Text(
-                  '$quality (${(r.quality * 100).round()}%)',
-                  style: tx(14, qualityInk, weight: black),
-                ),
+                Figure(heart, style: score(76, Colors.white)),
+                Text('bpm', style: tx(14, Stage.muted, weight: semibold)),
               ],
             ),
-            const SizedBox(height: 8),
-            GrowBar(
-              value: r.quality,
-              colour: r.quality >= .8
-                  ? Tw.emerald500
-                  : r.quality >= .6
-                  ? Tw.blue500
-                  : Tw.amber500,
-              track: Tw.gray700,
-            ),
-          ],
+          ),
         ),
-      ),
-      const SizedBox(height: 24),
+        const SizedBox(height: 22),
+        _headline(
+          _doneBefore ? "Today's reading" : 'Scan complete',
+          _doneBefore
+              ? 'You have already done this today.'
+              : _unsaved
+              ? 'This reading has not been saved yet.'
+              : _saving
+              ? 'Saving to your profile'
+              : 'Saved. Your coach can see it.',
+          ink: _unsaved ? const Color(0xFFFBBF24) : null,
+        ),
+      ]),
+      const SizedBox(height: 12),
       if (_unsaved) ...[
-        WebButton(
+        AppButton(
           'Save again',
           onTap: () => _save(r),
           busy: _saving,
           fill: Tw.rose600,
-          size: 14,
-          weight: black,
           wide: true,
-          padding: const EdgeInsets.symmetric(vertical: 12),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
       ],
-      Row(
+      PairGrid(
         children: [
-          Expanded(
-            flex: 3,
-            child: WebButton(
-              'Continue to Check-in →',
-              onTap: _checkIn,
-              fill: Tw.blue600,
-              size: 14,
-              weight: black,
-              wide: true,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-            ),
+          StatCard(
+            label: 'Heart rate',
+            value: heart,
+            colour: zoneInk,
+            sub: zone,
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 2,
-            child: _outline('Dashboard', () => goHome(context), size: 14),
+          StatCard(
+            label: 'HRV, in ms',
+            value: r.hrv?.toString().replaceFirst(RegExp(r'\.0$'), '') ?? '–',
+            colour: restInk,
+            sub: rest,
+            info: r.hrv == null
+                ? 'Hold a little steadier next time and it should come through.'
+                : 'The small differences between beats. Higher usually means better rested.',
           ),
         ],
+      ),
+      const SizedBox(height: 12),
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _meter('Signal', quality, r.quality, qualityInk),
+            if (sure != null) ...[
+              const SizedBox(height: 18),
+              _meter(
+                'Estimated accuracy',
+                '$sure%',
+                sure / 100,
+                sure >= 80
+                    ? Tw.emerald400
+                    : sure >= 60
+                    ? Tw.blue400
+                    : sure >= 45
+                    ? Tw.amber400
+                    : Tw.rose400,
+              ),
+            ],
+            const SizedBox(height: 14),
+            Text(
+              '${(sure ?? 100) < 60 ? 'Try again somewhere darker with steady pressure for a better reading. ' : ''}A phone camera is a guide, not a medical device.',
+              style: tx(13, Tw.gray500, height: 1.5),
+            ),
+          ],
+        ),
       ),
     ];
   }
 
-  Widget _accuracy(int sure) {
-    final (word, ink, fill) = sure >= 80
-        ? ('High', Tw.emerald400, Tw.emerald500)
-        : sure >= 60
-        ? ('Moderate', Tw.blue400, Tw.blue500)
-        : sure >= 45
-        ? ('Fair', Tw.amber400, Tw.amber500)
-        : ('Low', Tw.rose400, Tw.rose500);
-    return WebCard(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _meter(String label, String word, double value, Color ink) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
         children: [
-          Row(
-            children: [
-              const Expanded(child: Label('Estimated Accuracy')),
-              Text(word, style: tx(14, ink, weight: black)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text.rich(
-            TextSpan(
-              text: '$sure',
-              children: [
-                TextSpan(
-                  text: '  %',
-                  style: tx(14, Tw.gray500, weight: bold),
-                ),
-              ],
-            ),
-            style: tx(36, ink, weight: black),
-          ),
-          const SizedBox(height: 8),
-          GrowBar(
-            value: sure / 100,
-            colour: fill,
-            track: Tw.gray700,
-            height: 8,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Based on signal strength, data quality, and scan completeness.${sure < 60 ? ' Try again in a darker environment with steady finger pressure.' : ''}',
-            style: tx(10, Tw.gray500),
-          ),
+          Expanded(child: Text(label, style: tx(14, Tw.gray400))),
+          Text(word, style: tx(14, ink, weight: semibold)),
         ],
       ),
-    );
-  }
+      const SizedBox(height: 8),
+      GrowBar(value: value, colour: ink),
+    ],
+  );
 
   List<Widget> _failed() => [
-    _centred('⚠️', tx(36, Colors.white)),
-    const SizedBox(height: 16),
-    _centred('Scan Failed', tx(20, Colors.white, weight: black)),
-    const SizedBox(height: 8),
-    _centred(_error, tx(14, Tw.gray400, height: relaxed)),
-    const SizedBox(height: 24),
-    WebCard(
-      padding: const EdgeInsets.all(16),
+    _stage([
+      const Center(
+        child: Icon(
+          Icons.heart_broken_outlined,
+          size: 60,
+          color: Color(0xFFFBBF24),
+        ),
+      ),
+      const SizedBox(height: 22),
+      _headline("That one didn't work", _error),
+    ]),
+    const SizedBox(height: 12),
+    AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Label('Tips for a good scan', size: 12),
+          const Label('For a good scan', size: 12),
           const SizedBox(height: 4),
           for (final tip in const [
-            'Cover both the camera lens AND flash completely',
-            'Press gently — too hard blocks blood flow',
-            'Stay completely still during the scan',
-            'Avoid scanning in bright sunlight',
+            'Cover the lens and the flash completely',
+            'Press gently, too hard stops the blood',
+            'Stay still, and rest your hand on something',
+            'Keep out of bright sunlight',
           ])
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('✓', style: tx(12, Tw.emerald400)),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(tip, style: tx(12, Tw.gray400))),
+                  Icon(Icons.check_rounded, size: 19, color: Tw.emerald400),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(tip, style: tx(14, Tw.gray300, height: 1.4)),
+                  ),
                 ],
               ),
             ),
         ],
       ),
     ),
-    const SizedBox(height: 24),
-    WebButton(
-      'Try Again',
-      onTap: () => setState(() => _phase = _Phase.intro),
-      fill: Tw.rose600,
-      size: 14,
-      weight: black,
-      wide: true,
-      padding: const EdgeInsets.symmetric(vertical: 16),
-    ),
-    const SizedBox(height: 12),
-    WebButton(
-      'Skip and go to Check-in',
-      onTap: _checkIn,
-      colour: Tw.gray500,
-      wide: true,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-    ),
+    const SizedBox(height: 16),
+    QuietButton('Skip to check-in', onTap: _checkIn),
   ];
 }
 
@@ -891,7 +777,7 @@ class _RingsState extends State<_Rings> with SingleTickerProviderStateMixin {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: widget.beating ? colour : Tw.gray700,
+                    color: widget.beating ? colour : Stage.track,
                     width: 2,
                   ),
                 ),
@@ -910,19 +796,19 @@ class _RingsState extends State<_Rings> with SingleTickerProviderStateMixin {
       clipBehavior: Clip.none,
       children: [
         _ring(0, 0, Tw.rose500),
-        _ring(8, .2, Tw.rose400),
+        _ring(8, .2, const Color(0xFFFB7185)),
         Positioned.fill(
           child: Container(
             margin: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: widget.beating
-                  ? Tw.rose500.withValues(alpha: .2)
-                  : Tw.gray800,
+                  ? Tw.rose500.withValues(alpha: .16)
+                  : const Color(0x14FFFFFF),
               border: Border.all(
                 color: widget.beating
                     ? Tw.rose500.withValues(alpha: .5)
-                    : Tw.gray700,
+                    : Stage.track,
                 width: 2,
               ),
             ),

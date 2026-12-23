@@ -2,25 +2,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/metrics.dart';
+import '../../../core/ui/form.dart';
+import '../../../core/ui/kit.dart';
+import '../../../core/ui/live_motion.dart';
+import '../../../core/ui/nav.dart';
+import '../../../core/ui/polling.dart';
+import '../../../core/ui/stage.dart';
+import '../../../core/ui/trend_chart.dart';
 import '../../../core/utils/format.dart';
-import '../../../core/web/nav.dart';
-import '../../../core/web/polling.dart';
-import '../../../core/web/trend_chart.dart';
-import '../../../core/web/web_form.dart';
-import '../../../core/web/web_kit.dart';
+import '../../../core/widgets/motion.dart' show PressScale;
 import '../../athlete/application/athlete_providers.dart';
 import '../../athlete/presentation/weekly_report_screen.dart';
 import '../../athlete/presentation/widgets/athlete_cards.dart';
+import '../../athlete/presentation/widgets/member_cards.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../checkin/presentation/widgets/chips.dart' show DropIn;
 import '../../gym/presentation/widgets/gym_log_modal.dart';
 import '../../gym/presentation/widgets/gym_parts.dart';
 import '../../sessions/presentation/bulk_log_modal.dart';
 import '../application/squad_providers.dart';
-import 'widgets/athlete_parts.dart';
 import 'widgets/injury_modal.dart';
 
-/// Everything the coach knows about one athlete: `/athlete/:name`.
+/// Everything the coach knows about one athlete, in four parts.
 class AthleteProfileScreen extends ConsumerStatefulWidget {
   const AthleteProfileScreen({super.key, required this.name});
 
@@ -31,13 +34,14 @@ class AthleteProfileScreen extends ConsumerStatefulWidget {
       _AthleteProfileScreenState();
 }
 
-const _ranges = {'7D': 7, '14D': 14, '30D': 30, 'All': 999};
+const _ranges = {'7 days': 7, '14 days': 14, '30 days': 30, 'All': 999};
 
 class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
     with Polling {
-  String _range = '7D';
+  int _part = 0;
+  String _range = '7 days';
   bool _model = false;
-  bool _clearing = false;
+  bool _all = false;
 
   String get _name => widget.name;
 
@@ -52,8 +56,7 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
   /// Has the server work its answers out again, rather than repeat them.
   Future<void> _refresh() async {
     final me = ref.read(sessionProvider);
-    if (me == null || _clearing) return;
-    setState(() => _clearing = true);
+    if (me == null) return;
     await ref
         .read(squadRepositoryProvider)
         .forget(me.academyId, _name)
@@ -61,7 +64,6 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
     if (!mounted) return;
     poll();
     await ref.read(historyProvider(_name).future).then((_) {}, onError: (_) {});
-    if (mounted) setState(() => _clearing = false);
   }
 
   Future<void> _logSession(bool gym) async {
@@ -95,24 +97,12 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
     final loaded = ref.watch(historyProvider(_name));
     final insight = ref.watch(insightProvider(_name)).value;
     final risk = ref.watch(riskProvider(_name)).value;
+    final record = ref.watch(recordProvider(_name)).value;
     final injuries = ref.watch(injuriesProvider(_name)).value ?? const [];
     final attendance =
         ref.watch(attendanceLogProvider(_name)).value ?? const [];
 
-    if (!loaded.hasValue) {
-      return WebPage(
-        about: _name,
-        onRefresh: _refresh,
-        children: [
-          if (loaded.hasError && !loaded.isLoading)
-            LoadFailed(onRetry: _refresh)
-          else
-            const PageSkeleton(),
-        ],
-      );
-    }
-
-    final all = loaded.value!;
+    final all = loaded.value ?? const <Json>[];
     // A gym's sessions share the table with its members' own check-ins.
     final history = [
       for (final c in all)
@@ -124,322 +114,342 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
               if (c['logged_by'] == 'trainer') c,
           ]
         : ref.watch(trainingLogsProvider(_name)).value ?? const [];
-    final shown = chartRows(history.take(_ranges[_range]!));
-    final hrv = (insight?['deviations'] as Map?)?['hrv'];
+    final sport = '${record?['sport'] ?? ''}';
 
-    return WebPage(
+    return AppPage(
+      title: _name,
+      sub: [
+        gym || sport.isEmpty ? (gym ? 'Member' : 'Athlete') : sport,
+        if (record?['age'] != null) '${record!['age']} years',
+        if (loaded.hasValue)
+          '${history.length} check-in${history.length == 1 ? '' : 's'}',
+      ].join('  ·  '),
       about: _name,
       onRefresh: _refresh,
       children: [
-        _header(gym, history.length, insight, injuries),
-        const Gap(32),
-        PairGrid(children: _headline(gym, insight, risk, logs, history.length)),
-        const Gap(16),
-        if (risk?['ml_risk_score'] != null) _experimental(risk!),
-        const Gap(16),
-        if (hrv is Map) ...[
-          _Vitals(insight!['deviations'] as Map),
-          const Gap(32),
-        ],
-        if (insight != null) ...[_Baseline(insight), const Gap(32)],
-        _trends(shown),
-        const Gap(24),
-        _recovery(insight),
-        const Gap(24),
-        InjuryPrediction(risk, signals: true),
-        const Gap(24),
-        WebCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Label('Recent Wellness Metrics', size: 12),
-              const SizedBox(height: 24),
-              if (shown.isEmpty)
-                const _Quiet('No data to display.', height: 200)
-              else
-                TrendChart(
-                  rows: shown,
-                  height: 240,
-                  series: const [
-                    Series('Energy', 'energy', Tw.blue500),
-                    Series('Sleep', 'sleep', Tw.indigo500),
-                    Series('Soreness', 'soreness', Tw.rose500),
-                    Series('Mood', 'mood', Tw.amber500),
-                  ],
-                ),
-            ],
+        if (!loaded.hasValue)
+          loaded.hasError && !loaded.isLoading
+              ? LoadFailed(onRetry: _refresh)
+              : const PageSkeleton()
+        else ...[
+          _hero(gym, insight, risk, logs, history.length),
+          const Gap(12),
+          _actions(gym),
+          const Gap(18),
+          GlideBar(
+            options: const ['Now', 'Trends', 'History', 'Injuries'],
+            picked: _part,
+            onPick: (i) => setState(() => _part = i),
           ),
-        ),
-        const Gap(24),
-        _Sessions(logs, gym: gym),
-        const Gap(40),
-        _Logs(history),
-        const Gap(40),
-        _Attendance(attendance),
-        const Gap(40),
-        _injuries(injuries),
+          const Gap(14),
+          ...switch (_part) {
+            0 => _now(insight, risk),
+            1 => _trends(history),
+            2 => _past(gym, logs, history, attendance),
+            _ => _hurt(injuries),
+          },
+        ],
       ],
     );
   }
 
-  Widget _header(bool gym, int entries, Json? insight, List<Json> injuries) {
-    final active = injuries.where((i) => i['status'] == 'active').length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Semantics(
-              container: true,
-              button: true,
-              label: 'Back',
-              excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(context).maybePop(),
-                child: SizedBox(
-                  height: 44,
-                  child: Row(
-                    children: [
-                      Text('←', style: tx(20, Tw.gray400)),
-                      const SizedBox(width: 8),
-                      Text('BACK', style: tx(14, Tw.gray400, weight: bold)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 24),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  RisingTitle(
-                    _name,
-                    style: tx(30, Colors.white, weight: black, tracking: tight),
-                  ),
-                  const SizedBox(height: 4),
-                  Label(
-                    '${gym ? 'Member Training Profile' : 'Athlete Performance Profile'} · $entries Entries',
-                    weight: bold,
-                    tracking: 0,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (insight != null) RiskBadge('${insight['risk'] ?? ''}'),
-            if (active > 0)
-              Tag(
-                '🩹 $active Active ${active == 1 ? 'Injury' : 'Injuries'}',
-                colour: Tw.rose400,
-                size: 12,
-                weight: black,
-                tracking: 0,
-                upper: false,
-              ),
-            WebButton(
-              '📊 Weekly Report',
-              onTap: () => showWeeklyReport(context, _name),
-              fill: Tw.indigo600,
-            ),
-            WebButton('🩹 Injury Log', onTap: _logInjury, fill: Tw.rose600),
-            WebButton(
-              gym ? '+ Log Gym Session' : '+ Log Session',
-              onTap: () => _logSession(gym),
-              fill: Tw.emerald600,
-            ),
-            WebButton(
-              _clearing ? 'Refreshing...' : 'Refresh Data',
-              onTap: _refresh,
-              busy: _clearing,
-              fill: Tw.gray800,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  List<Widget> _headline(
+  Widget _hero(
     bool gym,
     Json? insight,
     Json? risk,
     List<Json> logs,
     int entries,
   ) {
-    final score = (insight?['metrics'] as Map?)?['readiness'];
-    final cards = headlineCards(
-      insight == null || score == null ? insight : {...insight, 'score': score},
-      risk,
-      entries,
+    final value =
+        ((insight?['metrics'] as Map?)?['readiness'] ?? insight?['score'])
+            as num?;
+    final level = '${insight?['risk'] ?? ''}';
+    final danger = risk?['injury_risk_score'] as num?;
+    final acwr = risk?['acwr'] as num?;
+    final minutes = gym ? weekMinutes(logs) : 0;
+    final word = switch (Tw.riskKey(level)) {
+      _ when value == null => 'No score yet',
+      'green' => 'Ready to train',
+      'yellow' => 'Go a little easier',
+      'red' => 'Needs recovery',
+      _ => 'Readiness today',
+    };
+    return Stage(
+      light: value == null ? const Color(0xFF818CF8) : Stage.risk(level),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Dial(
+                value: value,
+                colour: Stage.risk(level),
+                size: 118,
+                stroke: 10,
+                track: Stage.track,
+                child: Figure(value ?? '–', style: score(48, Colors.white)),
+              ),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Readiness', style: tx(13, Stage.muted)),
+                    const SizedBox(height: 3),
+                    Text(
+                      word,
+                      style: tx(
+                        21,
+                        Colors.white,
+                        weight: bold,
+                        tracking: tight,
+                        height: 1.25,
+                      ),
+                    ),
+                    if (value == null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        entries == 0
+                            ? 'Waiting for a first check-in'
+                            : 'Working it out',
+                        style: tx(13.5, Stage.muted, height: 1.4),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              _figure(
+                'Injury risk',
+                danger ?? '–',
+                Stage.risk(risk?['risk_level'] as String?),
+              ),
+              gym
+                  ? _figure('Minutes this week', minutes, Colors.white)
+                  : _figure(
+                      'Training load',
+                      acwr == null || acwr <= 0 ? '–' : acwr.toStringAsFixed(2),
+                      Colors.white,
+                    ),
+              _figure('Active days', entries, Colors.white),
+            ],
+          ),
+        ],
+      ),
     );
-    cards[1] = StatCard(
-      label: 'Injury Risk',
-      value: risk?['injury_risk_score'] == null
-          ? '—'
-          : '${risk!['injury_risk_score']}/100',
-      colour: Tw.riskKey(risk?['risk_level'] as String?) == 'red'
-          ? Tw.rose400
-          : Tw.amber400,
-    );
-    if (gym) cards[2] = weekCard(logs, 'this member');
-    return cards;
+  }
+
+  Widget _figure(String label, Object value, Color ink) => Expanded(
+    child: Column(
+      children: [
+        Figure(value, style: score(30, ink)),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: tx(12, Stage.muted),
+        ),
+      ],
+    ),
+  );
+
+  Widget _actions(bool gym) => Row(
+    children: [
+      for (final (i, (icon, label, colour, tap)) in [
+        (
+          gym ? Icons.fitness_center_rounded : Icons.timer_outlined,
+          'Log session',
+          Tw.emerald500,
+          () => _logSession(gym),
+        ),
+        (Icons.healing_rounded, 'Log injury', Tw.rose500, _logInjury),
+        (
+          Icons.assessment_outlined,
+          'Weekly report',
+          Tw.indigo500,
+          () => showWeeklyReport(context, _name),
+        ),
+      ].indexed) ...[
+        if (i > 0) const SizedBox(width: 10),
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: label,
+            excludeSemantics: true,
+            child: PressScale(
+              scale: .95,
+              onTap: tap,
+              child: AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 14,
+                ),
+                child: Column(
+                  children: [
+                    Icon(icon, size: 24, color: colour),
+                    const SizedBox(height: 8),
+                    FittedBox(
+                      child: Text(
+                        label,
+                        style: tx(13, Tw.gray200, weight: semibold),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
+
+  // ── now ───────────────────────────────────────────────────────────────
+
+  List<Widget> _now(Json? insight, Json? risk) {
+    final text = said(insight?['insight']) ?? said(insight?['athlete_message']);
+    final off = insight?['deviations'];
+    return [
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Label(
+              'What stands out',
+              size: 12,
+              icon: Icons.insights_rounded,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              text ?? 'A few more check-ins and this fills in.',
+              style: tx(
+                14.5,
+                text == null ? Tw.gray500 : Tw.gray300,
+                height: 1.55,
+              ),
+            ),
+          ],
+        ),
+      ),
+      const Gap(12),
+      InjuryPrediction(risk, signals: true),
+      const Gap(12),
+      if (off is Map && off['hrv'] is Map) ...[_Vitals(off), const Gap(12)],
+      if (insight != null) ...[_Baseline(insight), const Gap(12)],
+      if (risk?['ml_risk_score'] != null) _experimental(risk!),
+    ];
   }
 
   /// Off by default and grey, so nobody takes it for the score above it.
   Widget _experimental(Json risk) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Semantics(
-        container: true,
-        button: true,
         expanded: _model,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: QuietButton(
+          _model ? 'Hide the test model' : 'Show the test model',
+          icon: Icons.science_outlined,
           onTap: () => setState(() => _model = !_model),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedRotation(
-                  turns: _model ? .25 : 0,
-                  duration: const Duration(milliseconds: 150),
-                  child: Text('›', style: tx(12, Tw.gray500, weight: bold)),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '${_model ? 'Hide' : 'Show'} experimental ML model',
-                  style: tx(12, Tw.gray500, weight: bold),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
       if (_model)
         DropIn(
-          child: WebCard(
-            dashed: true,
-            colour: Tw.gray800.withValues(alpha: .5),
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Expanded(child: Label('AI Model Risk')),
-                    Tag(
-                      'Experimental',
-                      colour: Tw.gray500,
-                      fill: Colors.transparent,
-                      border: Tw.gray600,
-                      radius: 4,
-                      size: 9,
-                      tracking: 0,
-                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${risk['ml_risk_score']}/100',
-                  style: tx(30, Tw.gray300, weight: black),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Probability of injury within 7 days, from a machine-learning model trained on workload patterns (ACWR, monotony, load spikes, wellness). Trained on simulated data only, not yet validated on real outcomes. Not a substitute for the Injury Risk score above.',
-                  style: tx(12, Tw.gray500, height: relaxed),
-                ),
-              ],
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: AppCard(
+              dashed: true,
+              colour: Colors.transparent,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(child: Label('Machine-learning risk')),
+                      Tag('Experimental', colour: Tw.gray500, fill: Tw.gray850),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${risk['ml_risk_score']}/100',
+                    style: score(34, Tw.gray300),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'The chance of an injury in the next 7 days, from a model trained on simulated data. It has not been tested on real injuries, so go by the injury risk above.',
+                    style: tx(13, Tw.gray500, height: 1.5),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
     ],
   );
 
-  Widget _trends(List<Json> rows) => WebCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'WELLNESS TRENDS',
-                style: tx(18, Colors.white, weight: black, tracking: tight),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: Tw.gray900,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  for (final r in _ranges.keys)
-                    Semantics(
-                      selected: r == _range,
-                      child: WebButton(
-                        r,
-                        onTap: () => setState(() => _range = r),
-                        size: 10,
-                        weight: black,
-                        radius: 4,
-                        fill: r == _range ? Tw.blue600 : Colors.transparent,
-                        colour: r == _range ? Colors.white : Tw.gray500,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 8,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+  // ── trends ────────────────────────────────────────────────────────────
+
+  List<Widget> _trends(List<Json> history) {
+    if (history.isEmpty) {
+      return const [
+        _Nothing(
+          Icons.show_chart_rounded,
+          'The lines start with their first check-in.',
         ),
-        const SizedBox(height: 24),
-        if (rows.isEmpty)
-          const _Quiet('No wellness data yet for this range.', height: 300)
-        else
-          TrendChart(
-            key: ValueKey(_range),
-            rows: [
-              for (final r in rows) {...r, 'readiness': _readiness(r)},
-            ],
-            height: 300,
-            legend: false,
-            series: [
-              const Series(
-                'Readiness Score',
-                'readiness',
-                Tw.blue500,
-                width: 3,
-                dots: false,
-                filled: true,
+      ];
+    }
+    final taken = history.take(_ranges[_range]!).toList();
+    final rows = [
+      for (final r in chartRows(taken)) {...r, 'readiness': _readiness(r)},
+    ];
+    Widget chart(String title, List<Series> series, {bool legend = true}) =>
+        AppCard(
+          padding: const EdgeInsets.fromLTRB(14, 18, 14, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Label(title, size: 12),
               ),
-              Series(
-                'Energy',
-                'energy',
-                Tw.blue500.withValues(alpha: .38),
-                width: 1,
-                dots: false,
+              const SizedBox(height: 18),
+              TrendChart(
+                key: ValueKey('$title $_range'),
+                rows: rows,
+                height: 230,
+                dots: rows.length <= 14,
+                legend: legend,
+                series: series,
               ),
             ],
           ),
-      ],
-    ),
-  );
+        );
+    return [
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final r in _ranges.keys)
+            Choice(r, on: r == _range, onTap: () => setState(() => _range = r)),
+        ],
+      ),
+      const Gap(14),
+      chart('Overall wellness', const [
+        Series('Wellness', 'readiness', Tw.indigo500, width: 3, filled: true),
+      ], legend: false),
+      const Gap(12),
+      chart('What went into it', [
+        for (final m in Metric.all) Series(m.label, m.key, m.track),
+      ]),
+      const Gap(12),
+      AveragesCard(taken, days: taken.length),
+    ];
+  }
 
   num? _readiness(Json r) {
     final v = [r['energy'], r['sleep'], r['soreness'], r['mood']];
@@ -448,126 +458,101 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
     return double.parse(((e + s + (10 - so) + m) / 4).toStringAsFixed(1));
   }
 
-  Widget _recovery(Json? insight) {
-    final text = said(insight?['insight']) ?? said(insight?['athlete_message']);
-    return WebCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Label('🤖 Recovery Insight', colour: Tw.blue400, tracking: 0),
-          const SizedBox(height: 12),
-          Text(
-            text == null ? 'Gathering wellness patterns...' : '"$text"',
-            style: tx(
-              14,
-              text == null ? Tw.gray500 : Tw.gray200,
-              italic: true,
-              height: relaxed,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // ── history ───────────────────────────────────────────────────────────
 
-  Widget _injuries(List<Json> injuries) => WebCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+  List<Widget> _past(
+    bool gym,
+    List<Json> logs,
+    List<Json> history,
+    List<Json> attendance,
+  ) => [
+    const SectionLabel('Sessions'),
+    const Gap(12),
+    if (logs.isEmpty)
+      const _Nothing(Icons.timer_outlined, 'No sessions logged yet.')
+    else if (gym)
+      SessionHistory(logs, most: 10)
+    else
+      _Sessions(logs),
+    const Gap(26),
+    const SectionLabel('Attendance'),
+    const Gap(12),
+    if (attendance.isEmpty)
+      const _Nothing(
+        Icons.event_available_outlined,
+        'Nobody has marked it yet.',
+      )
+    else
+      _Attendance(attendance),
+    const Gap(26),
+    const SectionLabel('Check-ins'),
+    const Gap(12),
+    if (history.isEmpty)
+      const _Nothing(Icons.bolt_rounded, 'No check-ins yet.')
+    else
+      RecentCheckins(history, most: _all ? history.length : 7),
+    if (!_all && history.length > 7) ...[
+      const Gap(12),
+      QuietButton(
+        'Show all ${history.length}',
+        onTap: () => setState(() => _all = true),
+      ),
+    ],
+  ];
+
+  // ── injuries ──────────────────────────────────────────────────────────
+
+  List<Widget> _hurt(List<Json> injuries) => [
+    if (injuries.isEmpty)
+      Empty(
+        icon: Icons.verified_user_outlined,
+        colour: Tw.emerald500,
+        title: 'No injuries on record',
+        text:
+            'Log one here and it counts towards their risk until you clear it.',
+        action: 'Log an injury',
+        onTap: _logInjury,
+      )
+    else
+      InjuryHistory(
+        injuries,
+        action: (i) => Wrap(
+          spacing: 8,
           children: [
-            const Expanded(child: Label('🩹 Injury History', size: 12)),
-            WebButton(
-              '+ Log Injury',
-              onTap: _logInjury,
-              fill: Tw.rose600,
-              weight: black,
-            ),
+            for (final s in const ['active', 'recovering', 'cleared'])
+              AppButton(
+                capital(s),
+                selected: i['status'] == s,
+                onTap: i['status'] == s ? () {} : () => _setStatus(i, s),
+                fill: i['status'] == s ? statusFill(s) : Tw.gray850,
+              ),
           ],
         ),
-        const SizedBox(height: 4),
-        if (injuries.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
-            child: _Quiet('No injuries logged yet.', italic: false),
-          ),
-        for (final i in injuries)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: WebCard.inset(
-              colour: Tw.gray900,
-              border: Tw.gray700,
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${i['body_part']} — ${i['injury_type']}',
-                    style: tx(14, Colors.white, weight: black),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${i['date_occurred'] ?? ''}',
-                    style: tx(12, Tw.gray500),
-                  ),
-                  if ('${i['notes'] ?? ''}'.trim().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        '"${i['notes']}"',
-                        style: tx(12, Tw.gray400, italic: true),
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Tag(
-                        '${i['severity'] ?? ''}',
-                        colour: severityColour(i['severity']),
-                        size: 12,
-                        weight: black,
-                        tracking: 0,
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 140,
-                        child: WebSelect(
-                          value: '${i['status'] ?? 'active'}',
-                          name: 'Injury status',
-                          options: const ['active', 'recovering', 'cleared'],
-                          label: capital,
-                          fill: Tw.gray800,
-                          border: Tw.gray700,
-                          onChanged: (s) => _setStatus(i, s),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
+      ),
+  ];
 }
 
-class _Quiet extends StatelessWidget {
-  const _Quiet(this.text, {this.height = 48, this.italic = true});
+Color statusFill(String s) => switch (s) {
+  'active' => Tw.rose600,
+  'recovering' => Tw.amber600,
+  _ => Tw.emerald600,
+};
 
+/// A part of the page with nothing in it yet.
+class _Nothing extends StatelessWidget {
+  const _Nothing(this.icon, this.text);
+
+  final IconData icon;
   final String text;
-  final double height;
-  final bool italic;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    child: Center(
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: tx(14, Tw.gray500, italic: italic),
-      ),
+  Widget build(BuildContext context) => AppCard(
+    child: Row(
+      children: [
+        Icon(icon, size: 22, color: Tw.gray500),
+        const SizedBox(width: 14),
+        Expanded(child: Text(text, style: tx(14.5, Tw.gray400, height: 1.4))),
+      ],
     ),
   );
 }
@@ -583,18 +568,18 @@ class _Vitals extends StatelessWidget {
     return PairGrid(
       children: [
         StatCard(
-          label: 'Heart Rate',
-          value: heart is Map ? '${heart['value']}' : '—',
-          sub: heart is Map ? heart['status'] as String? : null,
+          label: 'Resting pulse',
+          value: heart is Map ? '${heart['value']}' : '–',
+          sub: heart is Map ? capital(heart['status']) : null,
           colour: Tw.rose400,
-          info: 'Resting heart rate measured via phone camera PPG. Lower resting HR generally indicates better cardiovascular fitness.',
+          info: 'Beats a minute, read by the phone camera. Fitter athletes tend to have a lower one.',
         ),
         StatCard(
           label: 'HRV',
           value: '${hrv['value']}',
-          sub: hrv['status'] as String?,
+          sub: capital(hrv['status']),
           colour: Tw.indigo400,
-          info: 'Heart Rate Variability (RMSSD). It measures beat-to-beat variation. Higher HRV means better recovery and readiness to train.',
+          info: 'The small differences between heartbeats, in milliseconds. Higher usually means better rested.',
         ),
       ],
     );
@@ -611,353 +596,198 @@ class _Baseline extends StatelessWidget {
   Widget build(BuildContext context) {
     final on = insight['baseline_active'] == true;
     final days = (insight['baseline_days'] as num?)?.toInt() ?? 0;
-    return WebCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                'BASELINE INTELLIGENCE',
-                style: tx(14, Colors.white, weight: black, tracking: tight),
-              ),
-              const SizedBox(width: 12),
-              Tag(
-                on ? 'Active' : 'Building',
-                colour: on ? Tw.emerald400 : Tw.gray400,
-                fill: on ? null : Tw.gray700.withValues(alpha: .5),
-                border: on ? null : Tw.gray600,
-                radius: 8,
-                tracking: 0,
-                upper: false,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (on) ..._ready(days) else ..._building(days),
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _building(int days) => [
-    Text(
-      'Personal baseline requires 14 days of check-in data',
-      style: tx(14, Tw.gray400),
-    ),
-    const SizedBox(height: 12),
-    Row(
-      children: [
-        Expanded(
-          child: GrowBar(
-            value: (days / 14).clamp(0, .95),
-            colour: Tw.indigo500,
-            track: Tw.gray700,
-            height: 8,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Text('$days/14 days', style: tx(12, Tw.gray400, weight: bold)),
-      ],
-    ),
-    const SizedBox(height: 8),
-    Text(
-      'Using generic thresholds until baseline is ready. Scores will become more personalized after ${(14 - days).clamp(0, 14)} more days.',
-      style: tx(10, Tw.gray500),
-    ),
-  ];
-
-  List<Widget> _ready(int days) {
     final off = insight['deviations'];
     final trust = insight['confidence'];
-    return [
-      Text(
-        'Personal baseline built from $days days of data',
-        style: tx(12, Tw.gray400),
-      ),
-      const SizedBox(height: 16),
-      if (off is Map)
-        PairGrid(
-          gap: 12,
-          children: [
-            for (final (label, key, fill, _) in answers)
-              if (off[key] case final Map d) _deviation(label, d, fill),
-          ],
-        ),
-      if (trust is Map && trust['enough_data'] == true) ...[
-        const SizedBox(height: 20),
-        _trust(trust, days),
-      ],
-    ];
-  }
-
-  Widget _deviation(String label, Map d, Color fill) {
-    final (icon, word, ink) = switch (d['status']) {
-      'below' => ('↓', 'below normal', Tw.amber400),
-      'low' => ('↘', 'slightly low', Tw.amber400),
-      'normal' => ('↔', 'normal', Tw.emerald400),
-      'above' => ('↑', 'above normal', Tw.blue400),
-      _ => ('↔', 'above normal', Tw.emerald400),
-    };
-    return WebCard.inset(
+    return AppCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(child: Label(label, weight: bold, tracking: 0)),
-              Text('${d['value']}/10', style: tx(12, ink, weight: black)),
-            ],
+          Label(
+            on ? 'Against their own normal' : 'Learning their normal',
+            size: 12,
+            icon: Icons.person_search_outlined,
           ),
-          const SizedBox(height: 6),
-          GrowBar(value: ((d['value'] as num?) ?? 0) / 10, colour: fill),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text('$icon $word', style: tx(10, ink, weight: bold)),
-              Text('(avg ${d['mean'] ?? '—'})', style: tx(9, Tw.gray500)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _trust(Map trust, int days) {
-    final score = (trust['score'] as num?) ?? 0;
-    final (fill, ink) = score >= 85
-        ? (Tw.emerald500, Tw.emerald400)
-        : score >= 70
-        ? (Tw.blue500, Tw.blue400)
-        : (Tw.amber500, Tw.amber400);
-    final flags = trust['flags'];
-    return WebCard.inset(
-      colour: fill.withValues(alpha: .05),
-      border: fill.withValues(alpha: .2),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Data Trust',
-                  style: tx(12, Tw.gray300, weight: black),
-                ),
-              ),
-              Text(
-                [
-                  '$score%',
-                  if (trust['label'] != null) trust['label'],
-                ].join(' · '),
-                style: tx(14, ink, weight: black),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          GrowBar(value: score / 100, colour: fill),
           const SizedBox(height: 8),
           Text(
-            'Check-in consistency: $days/14 days',
-            style: tx(10, Tw.gray500),
+            on ? 'From $days days of check-ins.' : 'After 14 days of check-ins they are compared with themselves instead of everybody else.',
+            style: tx(14, Tw.gray500, height: 1.5),
           ),
-          if (flags is List)
-            for (final f in flags)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text('⚠ $f', style: tx(10, Tw.amber400)),
-              ),
+          if (!on) ...[
+            const SizedBox(height: 16),
+            GrowBar(value: (days / 14).clamp(0, .95), colour: Tw.indigo500),
+            const SizedBox(height: 8),
+            Text('$days of 14 days', style: tx(13, Tw.gray400)),
+          ] else ...[
+            const SizedBox(height: 6),
+            if (off is Map)
+              for (final m in Metric.all)
+                if (off[m.key] case final Map d) _deviation(m, d),
+            if (trust is Map && trust['enough_data'] == true) ..._trust(trust),
+          ],
         ],
       ),
     );
+  }
+
+  Widget _deviation(Metric m, Map d) {
+    final (icon, word, ink) = switch (d['status']) {
+      'below' => (Icons.south_rounded, 'Below normal', Tw.amber400),
+      'low' => (Icons.south_east_rounded, 'Slightly low', Tw.amber400),
+      'above' => (Icons.north_rounded, 'Above normal', Tw.blue400),
+      _ => (Icons.drag_handle_rounded, 'Normal', Tw.emerald400),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Row(
+        children: [
+          MetricIcon(m),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(m.label, style: tx(14.5, Tw.ink, weight: semibold)),
+                Text(
+                  'Usually ${d['mean'] ?? '–'}',
+                  style: tx(13, Tw.gray500, height: 1.35),
+                ),
+              ],
+            ),
+          ),
+          Icon(icon, size: 16, color: ink),
+          const SizedBox(width: 5),
+          Text(word, style: tx(13, ink, weight: semibold)),
+          SizedBox(
+            width: 38,
+            child: Text(
+              '${d['value'] ?? '–'}',
+              textAlign: TextAlign.right,
+              style: score(24, Tw.ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Iterable<Widget> _trust(Map trust) sync* {
+    final value = (trust['score'] as num?) ?? 0;
+    final (fill, ink) = value >= 85
+        ? (Tw.emerald500, Tw.emerald400)
+        : value >= 70
+        ? (Tw.blue500, Tw.blue400)
+        : (Tw.amber500, Tw.amber400);
+    yield Divider(height: 37, color: Tw.gray700);
+    yield Row(
+      children: [
+        Expanded(
+          child: Text(
+            'How far to trust it',
+            style: tx(14.5, Tw.ink, weight: semibold),
+          ),
+        ),
+        Text(
+          ['$value%', if (trust['label'] != null) trust['label']].join('  '),
+          style: tx(14, ink, weight: semibold),
+        ),
+      ],
+    );
+    yield const SizedBox(height: 10);
+    yield GrowBar(value: value / 100, colour: fill);
+    if (trust['flags'] case final List flags) {
+      for (final f in flags) {
+        yield Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.info_outline_rounded, size: 17, color: Tw.amber400),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('$f', style: tx(13, Tw.gray400, height: 1.45)),
+              ),
+            ],
+          ),
+        );
+      }
+    }
   }
 }
 
+/// A sports academy's sessions, by how hard and how long.
 class _Sessions extends StatelessWidget {
-  const _Sessions(this.logs, {required this.gym});
+  const _Sessions(this.logs);
 
   final List<Json> logs;
-  final bool gym;
 
   @override
-  Widget build(BuildContext context) => WebCard(
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          gym ? 'RECENT GYM SESSIONS' : 'RECENT TRAINING SESSIONS',
-          style: tx(14, Colors.white, weight: black, tracking: tight),
-        ),
-        const SizedBox(height: 8),
-        if (logs.isEmpty) const _Quiet('No logs on record.', height: 96),
-        for (final log in logs.take(10))
-          Padding(padding: const EdgeInsets.only(top: 16), child: _one(log)),
+        for (final (i, l) in logs.take(10).indexed) ...[
+          if (i > 0) Divider(height: 1, color: Tw.gray700),
+          _one(l),
+        ],
       ],
     ),
   );
 
   Widget _one(Json log) {
-    final note = '${(gym ? log['notes'] : log['coach_notes']) ?? ''}'.trim();
-    final minutes = gym ? log['session_duration'] : log['duration'];
-    return WebCard.inset(
-      border: Tw.gray700,
-      padding: const EdgeInsets.all(16),
-      child: Column(
+    final note = '${log['coach_notes'] ?? ''}'.trim();
+    final colour = switch (log['intensity']) {
+      'High' => Tw.rose500,
+      'Medium' => Tw.amber500,
+      _ => Tw.emerald500,
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Label(
-                  '${log['intensity'] ?? '—'} Intensity',
-                  colour: Tw.blue400,
-                  tracking: 0,
-                ),
-              ),
-              Label(Fmt.fullDate(rowTime(log)), weight: bold, tracking: 0),
-            ],
+          Container(
+            width: 4,
+            height: 40,
+            decoration: BoxDecoration(
+              color: colour,
+              borderRadius: BorderRadius.circular(4),
+            ),
           ),
-          const SizedBox(height: 8),
-          if (gym) ...[
-            Text(
-              '${log['workout_type'] ?? 'Session'}',
-              style: tx(14, Colors.white, weight: black),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              [
-                minutes == null ? '—' : '$minutes mins',
-                if (log['progression'] != null) '${log['progression']} weight',
-              ].join(' · '),
-              style: tx(12, Tw.gray400, weight: bold),
-            ),
-            if (parts(log).isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: BodyParts(log),
-              ),
-            if (log['goal_progress'] != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Label(
-                  '${log['goal_progress']}',
-                  colour: goalColour(log['goal_progress']),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${log['intensity'] ?? 'Unrated'} effort',
+                  style: tx(15, Tw.ink, weight: semibold, height: 1.35),
                 ),
-              ),
-          ] else ...[
-            Text(
-              'RPE: ${log['rpe'] ?? '—'}/10',
-              style: tx(12, Tw.gray400, weight: bold),
+                Text(
+                  '${Fmt.fullDate(rowTime(log))}  ·  RPE ${log['rpe'] ?? '–'}',
+                  style: tx(13, Tw.gray500, height: 1.45),
+                ),
+                if (note.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(note, style: tx(13.5, Tw.gray400, height: 1.5)),
+                  ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${minutes ?? '—'} mins',
-              style: tx(14, Colors.white, weight: black),
+          ),
+          const SizedBox(width: 12),
+          Text.rich(
+            TextSpan(
+              text: '${log['duration'] ?? '–'}',
+              children: [
+                TextSpan(text: ' min', style: tx(13, Tw.gray500, height: 1)),
+              ],
             ),
-          ],
-          if (note.isNotEmpty) ...[
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Divider(height: 1, color: Tw.gray700),
-            ),
-            Text(
-              '"$note"',
-              style: tx(11, Tw.gray500, italic: true, height: relaxed),
-            ),
-          ],
+            style: score(26, Tw.ink),
+          ),
         ],
       ),
     );
   }
-}
-
-class _Logs extends StatelessWidget {
-  const _Logs(this.rows);
-
-  final List<Json> rows;
-
-  @override
-  Widget build(BuildContext context) => WebCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Label('All Wellness Logs', size: 12),
-        const SizedBox(height: 16),
-        if (rows.isEmpty) const _Quiet('No check-ins recorded yet.'),
-        for (final row in rows)
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 48,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Label(
-                      Fmt.date(rowTime(row)),
-                      weight: bold,
-                      tracking: 0,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: WebCard.inset(
-                    colour: Tw.gray900,
-                    border: Tw.gray700,
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            for (final (label, key, _, ink) in answers)
-                              Expanded(
-                                child: Column(
-                                  children: [
-                                    Text(
-                                      '${row[key] ?? '—'}',
-                                      style: tx(16, ink, weight: black),
-                                    ),
-                                    Label(
-                                      label,
-                                      size: 8,
-                                      weight: bold,
-                                      tracking: 0,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                        if ('${row['notes'] ?? ''}'.trim().isNotEmpty) ...[
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 10),
-                            child: Divider(height: 1, color: Tw.gray800),
-                          ),
-                          Text(
-                            '"${row['notes']}"',
-                            style: tx(12, Tw.gray400, italic: true),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    ),
-  );
 }
 
 class _Attendance extends StatelessWidget {
@@ -968,25 +798,29 @@ class _Attendance extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final here = days.where((d) => d['status'] == 'present').length;
-    return WebCard(
+    final share = here / days.length;
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Label('📅 Attendance (Last 30 Days)', size: 12),
-          if (days.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                '${(here / days.length * 100).round()}% attendance rate',
-                style: tx(12, Tw.emerald400, weight: black),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$here of ${days.length} sessions',
+                  style: tx(15, Tw.ink, weight: semibold),
+                ),
               ),
-            ),
+              Text(
+                '${(share * 100).round()}%',
+                style: score(28, Tw.emerald400),
+              ),
+            ],
+          ),
           const SizedBox(height: 16),
-          if (days.isEmpty)
-            const _Quiet('No attendance logged yet.', italic: false),
           Wrap(
             spacing: 8,
-            runSpacing: 8,
+            runSpacing: 10,
             children: [for (final d in days) _day(d)],
           ),
         ],
@@ -996,24 +830,32 @@ class _Attendance extends StatelessWidget {
 
   Widget _day(Json d) {
     final here = d['status'] == 'present';
-    final fill = here ? Tw.emerald500 : Tw.rose500;
     return Semantics(
       label: '${Fmt.date(d['date'])}, ${here ? 'present' : 'absent'}',
       excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: fill.withValues(alpha: .1),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: fill.withValues(alpha: .2)),
-        ),
+      child: SizedBox(
+        width: 44,
         child: Column(
           children: [
-            Text(
-              here ? '✓' : '✗',
-              style: tx(12, here ? Tw.emerald400 : Tw.rose400, weight: black),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: here ? Tw.emerald500 : Tw.rose500.withValues(alpha: .16),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                here ? Icons.check_rounded : Icons.close_rounded,
+                size: 18,
+                color: here ? Colors.white : Tw.rose400,
+              ),
             ),
-            Text(Fmt.date(d['date']), style: tx(9, Tw.gray500)),
+            const SizedBox(height: 5),
+            Text(
+              Fmt.date(d['date']),
+              maxLines: 1,
+              style: tx(11, Tw.gray500, height: 1.2),
+            ),
           ],
         ),
       ),

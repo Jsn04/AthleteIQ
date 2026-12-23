@@ -26,6 +26,17 @@ const kSports = [
   'Other',
 ];
 
+/// What somebody joins a gym for. The website keeps these in the same field
+/// as a sport.
+const gymGoals = [
+  'Weight Loss',
+  'Muscle Gain',
+  'Endurance',
+  'General Fitness',
+  'Athletic Performance',
+  'Rehab',
+];
+
 /// Session types a coach logs against a squad.
 const kSessionTypes = [
   'Technical',

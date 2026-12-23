@@ -20,12 +20,12 @@ class Fmt {
 
   static String date(Object? value) {
     final d = _parse(value);
-    return d == null ? '—' : _day.format(d);
+    return d == null ? '–' : _day.format(d);
   }
 
   static String fullDate(Object? value) {
     final d = _parse(value);
-    return d == null ? '—' : _dayYear.format(d);
+    return d == null ? '–' : _dayYear.format(d);
   }
 
   static String weekday(Object? value) {
@@ -41,7 +41,7 @@ class Fmt {
   /// "Today", "Yesterday", "3 days ago", then a date.
   static String ago(Object? value) {
     final d = _parse(value);
-    if (d == null) return '—';
+    if (d == null) return '–';
     final days = DateTime.now()
         .difference(DateTime(d.year, d.month, d.day))
         .inDays;

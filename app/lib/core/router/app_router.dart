@@ -3,22 +3,20 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/academy/presentation/academy_profile_screen.dart';
-import '../../features/athlete/presentation/athlete_dashboard_screen.dart';
-import '../../features/athlete/presentation/parent_view_screen.dart';
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/data/session.dart';
-import '../../features/auth/presentation/landing_screen.dart';
 import '../../features/auth/presentation/role_screen.dart';
+import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/checkin/presentation/checkin_screen.dart';
-import '../../features/gym/presentation/gym_member_screen.dart';
-import '../../features/gym/presentation/gym_trainer_screen.dart';
 import '../../features/gym/presentation/training_log_screen.dart';
+import '../../features/home/presentation/home_screen.dart';
 import '../../features/messages/presentation/messages_screen.dart';
 import '../../features/mindlab/presentation/mindlab_screen.dart';
+import '../../features/profile/presentation/edit_profile_screen.dart';
+import '../../features/profile/presentation/join_screen.dart';
 import '../../features/sessions/presentation/session_planner_screen.dart';
 import '../../features/squad/presentation/athlete_list_screen.dart';
 import '../../features/squad/presentation/athlete_profile_screen.dart';
-import '../../features/squad/presentation/coach_dashboard_screen.dart';
 import '../../features/squad/presentation/sport_screen.dart';
 import '../../features/vitals/presentation/vitals_screen.dart';
 import '../widgets/splash_screen.dart';
@@ -48,15 +46,15 @@ String? redirectFor({
     return at == AppRoutes.landing ? null : AppRoutes.landing;
   }
   if (session.needsRole) {
-    return at == AppRoutes.role || at == AppRoutes.academy
-        ? null
-        : AppRoutes.role;
+    const open = {AppRoutes.role, AppRoutes.academy, AppRoutes.join};
+    return open.contains(at) ? null : AppRoutes.role;
   }
   if (at == AppRoutes.splash ||
       at == AppRoutes.landing ||
       at == AppRoutes.role) {
     return AppRoutes.home;
   }
+  if (at == AppRoutes.editProfile && !session.isAthlete) return AppRoutes.home;
   final staff =
       _staffOnly.contains(at) ||
       at.startsWith('/athlete/') ||
@@ -84,9 +82,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     ),
     routes: [
       page(AppRoutes.splash, (_) => const SplashScreen()),
-      page(AppRoutes.landing, (_) => const LandingScreen()),
+      page(AppRoutes.landing, (_) => const WelcomeScreen()),
       page(AppRoutes.role, (_) => const RoleScreen()),
-      page(AppRoutes.home, (_) => const _Home()),
+      page(AppRoutes.home, (_) => const HomeScreen()),
+      page(AppRoutes.join, (_) => const JoinScreen()),
+      page(AppRoutes.editProfile, (_) => const EditProfileScreen()),
       page(AppRoutes.checkIn, (_) => const CheckInScreen()),
       page(AppRoutes.meditation, (_) => const MindLabScreen()),
       page(AppRoutes.vitals, (_) => const VitalsScreen()),
@@ -102,22 +102,6 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
-
-/// The first page for whoever is signed in.
-class _Home extends ConsumerWidget {
-  const _Home();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(sessionProvider);
-    if (me == null || me.needsRole) return const SplashScreen();
-    if (me.isParent) return const ParentViewScreen();
-    if (me.isCoach) {
-      return me.isGym ? const GymTrainerScreen() : const CoachDashboardScreen();
-    }
-    return me.isGym ? const GymMemberScreen() : const AthleteDashboardScreen();
-  }
-}
 
 /// Runs the redirect again when somebody signs in or out.
 class _SessionListenable extends ChangeNotifier {

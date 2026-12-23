@@ -1,0 +1,51 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../../../core/network/api_client.dart';
+import '../../../core/utils/json.dart';
+
+/// An athlete's own profile: making it, changing it, and its photo.
+class ProfileRepository {
+  ProfileRepository(this._api);
+
+  final ApiClient _api;
+
+  /// A new athlete in an academy that is already signed in on this phone.
+  Future<Json> join(String academyId, Json profile) async {
+    try {
+      final r = await _api.post(
+        '/athletes/join',
+        profile,
+        query: {'academy_id': academyId},
+      );
+      return Json.from(r as Map);
+    } on ApiException catch (e) {
+      // A server from before profiles has no such address.
+      if (e.isMissing || e.statusCode == 405) {
+        throw ApiException(
+          "Your academy's server can't take new profiles yet. Ask your coach to add you.",
+        );
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> save(String academyId, Object id, Json changes) =>
+      _api.patch('/athletes/$id', changes, query: {'academy_id': academyId});
+
+  Future<Uint8List?> photo(String academyId, Object id) async {
+    final r = await _api.get(
+      '/athletes/$id/photo',
+      query: {'academy_id': academyId},
+    );
+    final text = r is Map ? '${r['image'] ?? ''}' : '';
+    return text.isEmpty ? null : base64Decode(text);
+  }
+
+  Future<void> savePhoto(String academyId, Object id, Uint8List jpeg) =>
+      _api.post(
+        '/athletes/$id/photo',
+        {'image': base64Encode(jpeg)},
+        query: {'academy_id': academyId},
+      );
+}

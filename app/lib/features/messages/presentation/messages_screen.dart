@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/web/nav.dart';
-import '../../../core/web/polling.dart';
-import '../../../core/web/web_form.dart';
-import '../../../core/web/web_kit.dart';
+import '../../../core/ui/polling.dart';
+import '../../../core/ui/kit.dart';
+import '../../../core/utils/json.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../profile/presentation/widgets/athlete_avatar.dart';
 import '../../squad/application/squad_providers.dart';
 import '../application/messages_providers.dart';
 import '../data/messages_repository.dart';
@@ -43,7 +43,7 @@ String _ago(String iso) {
   return '${gap.inDays}d';
 }
 
-/// The coach's conversations: `/messages` on the website.
+/// The coach's conversations.
 class MessagesScreen extends ConsumerStatefulWidget {
   const MessagesScreen({super.key});
 
@@ -80,56 +80,36 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> with Polling {
       for (final a in squad) '${a['name']}',
     ], threads.value ?? const []);
 
-    return WebPage(
+    return AppPage(
+      title: 'Inbox',
+      sub: 'Private messages with your $words',
       lazy: true,
       onRefresh: _refresh,
       children: [
-        Column(
-          key: const ValueKey('header'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            RisingTitle(
-              'Messages',
-              style: tx(24, Colors.white, weight: black, tracking: tight),
-            ),
-            const SizedBox(height: 4),
-            Text('Direct messages with your $words', style: tx(14, Tw.gray500)),
-            const SizedBox(height: 16),
-            QuietButton('← Dashboard', onTap: () => goHome(context)),
-          ],
-        ),
-        const Gap(32),
         if ((!roster.hasValue && !roster.hasError) || !threads.hasValue)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 80),
-            child: Center(child: Spinner()),
-          )
+          for (var i = 0; i < 6; i++)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 10),
+              child: Shimmer(height: 74, radius: 22),
+            )
         else if (rows.isEmpty)
-          WebCard(
-            padding: const EdgeInsets.all(48),
-            child: Column(
-              children: [
-                Text(
-                  'No conversations yet',
-                  style: tx(16, Tw.gray400, weight: bold),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Messages from $words will show up here.',
-                  textAlign: TextAlign.center,
-                  style: tx(14, Tw.gray500),
-                ),
-              ],
-            ),
+          Empty(
+            icon: Icons.forum_outlined,
+            title: 'No conversations yet',
+            text: 'Once you have $words, you can message each of them here.',
           )
         else
           for (final t in rows) ...[
             _Row(
               t,
               key: ValueKey(t.athleteName),
+              athlete: [
+                for (final a in squad)
+                  if (a['name'] == t.athleteName) a,
+              ].firstOrNull,
               onTap: () => _open(t.athleteName),
             ),
-            const Gap(8),
+            const Gap(10),
           ],
       ],
     );
@@ -137,70 +117,84 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> with Polling {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.thread, {super.key, required this.onTap});
+  const _Row(
+    this.thread, {
+    super.key,
+    required this.athlete,
+    required this.onTap,
+  });
 
   final Thread thread;
+  final Json? athlete;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => WebCard(
-    padding: const EdgeInsets.all(16),
-    onTap: onTap,
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      thread.athleteName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: tx(14, Colors.white, weight: black),
-                    ),
+  Widget build(BuildContext context) {
+    final fresh = thread.unread > 0;
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Row(
+        children: [
+          AthleteAvatar(athlete, name: thread.athleteName, size: 46),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  thread.athleteName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tx(
+                    15.5,
+                    Tw.ink,
+                    weight: fresh ? bold : semibold,
+                    height: 1.35,
                   ),
-                  if (thread.unread > 0)
-                    Container(
-                      margin: const EdgeInsets.only(left: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Tw.purple600,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        '${thread.unread}',
-                        semanticsLabel: '${thread.unread} unread',
-                        style: tx(10, Colors.white, weight: black),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                thread.lastText.isEmpty
-                    ? 'No messages yet · tap to start'
-                    : '${thread.lastSender == 'coach' ? 'You: ' : ''}${thread.lastText}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: tx(12, Tw.gray500, italic: thread.lastText.isEmpty),
-              ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  thread.lastText.isEmpty
+                      ? 'Say hello'
+                      : '${thread.lastSender == 'coach' ? 'You: ' : ''}${thread.lastText}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tx(
+                    13.5,
+                    fresh ? Tw.gray300 : Tw.gray500,
+                    weight: fresh ? FontWeight.w500 : FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(_ago(thread.lastAt), style: tx(12.5, Tw.gray500)),
+              if (fresh)
+                Container(
+                  margin: const EdgeInsets.only(top: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Tw.indigo600,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    '${thread.unread}',
+                    semanticsLabel: '${thread.unread} unread',
+                    style: tx(12, Colors.white, weight: bold, height: 1.3),
+                  ),
+                ),
             ],
           ),
-        ),
-        if (thread.lastAt.isNotEmpty) ...[
-          const SizedBox(width: 12),
-          Text(
-            _ago(thread.lastAt).toUpperCase(),
-            style: tx(10, Tw.gray500, weight: bold),
-          ),
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

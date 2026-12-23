@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'core/theme/appearance.dart';
 import 'features/notifications/application/push_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Draw under the status and navigation bars: the aurora at the top of
-  // every page is the point, and a grey system bar cuts it off.
+  // Draw under the status and navigation bars: a page's own
+  // colour should reach the edges of the phone.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
@@ -22,5 +23,11 @@ Future<void> main() async {
     // Reminders are a nice-to-have. The app must start without them.
   }
 
-  runApp(const ProviderScope(child: AthleteIQApp()));
+  final look = await Appearance.stored();
+  runApp(
+    ProviderScope(
+      overrides: [appearanceProvider.overrideWith(() => Appearance(look))],
+      child: const AthleteIQApp(),
+    ),
+  );
 }

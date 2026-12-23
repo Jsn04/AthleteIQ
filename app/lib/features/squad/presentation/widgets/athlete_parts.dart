@@ -1,61 +1,17 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/constants/metrics.dart';
+import '../../../../core/ui/kit.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/utils/json.dart';
-import '../../../../core/web/web_kit.dart';
+import '../../../../core/widgets/motion.dart' show PressScale, stillness;
 import '../../application/squad_providers.dart';
 
 /// What a coach sees about one athlete, whichever page it is on.
 
-const answers = [
-  ('Energy', 'energy', Tw.blue500, Tw.blue400),
-  ('Sleep', 'sleep', Tw.indigo500, Tw.indigo400),
-  ('Soreness', 'soreness', Tw.rose500, Tw.rose400),
-  ('Mood', 'mood', Tw.amber500, Tw.amber400),
-];
-
-/// The first letter of a name in a tinted square.
-class Initial extends StatelessWidget {
-  const Initial(
-    this.name, {
-    super.key,
-    this.colour = Tw.blue500,
-    this.ink = Tw.blue400,
-    this.size = 40,
-    this.radius = 12,
-    this.font = 18,
-    this.strength = .1,
-  });
-
-  final String name;
-  final Color colour;
-  final Color ink;
-  final double size;
-  final double radius;
-  final double font;
-  final double strength;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: colour.withValues(alpha: strength),
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: colour.withValues(alpha: strength + .1)),
-      ),
-      child: Text(
-        name.isEmpty ? '?' : name[0].toUpperCase(),
-        style: tx(font, ink, weight: black, height: 1),
-      ),
-    ),
-  );
-}
-
-/// Today's four answers, or a nudge that there are none.
+/// Today's four answers as four short bars, or a word that there are none.
 class TodayAnswers extends StatelessWidget {
   const TodayAnswers(this.checkin, {super.key, required this.name});
 
@@ -66,45 +22,53 @@ class TodayAnswers extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = checkin;
     if (c == null) {
-      return WebCard.inset(
-        dashed: true,
-        border: Tw.gray700,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Text('⏳', style: tx(16, Tw.gray600)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'No check-in today — remind ${Fmt.firstName(name)}.',
-                style: tx(12, Tw.gray500),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return PairGrid(
-      gap: 12,
-      children: [
-        for (final (label, key, fill, _) in answers)
-          WebCard.inset(
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Label(label, weight: bold, tracking: 0)),
-                    Text(
-                      c[key] == null ? '—' : '${c[key]}/10',
-                      style: tx(10, Tw.gray400, weight: bold),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                GrowBar(value: ((c[key] as num?) ?? 0) / 10, colour: fill),
-              ],
+      return Row(
+        children: [
+          Icon(Icons.schedule_rounded, size: 17, color: Tw.gray500),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Waiting for ${Fmt.firstName(name)} to check in',
+              style: tx(13.5, Tw.gray500, height: 1.4),
             ),
           ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        for (final (i, m) in Metric.all.indexed) ...[
+          if (i > 0) const SizedBox(width: 12),
+          Expanded(
+            child: Semantics(
+              label: '${m.label} ${c[m.key] ?? 'not given'}',
+              excludeSemantics: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('${c[m.key] ?? '–'}', style: score(22, Tw.ink)),
+                        const SizedBox(width: 5),
+                        Text(m.label, style: tx(12, Tw.gray500, height: 1.3)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  GrowBar(
+                    value: ((c[m.key] as num?) ?? 0) / 10,
+                    colour: m.track,
+                    height: 5,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -124,10 +88,10 @@ class NoteSignals extends StatelessWidget {
     final injury = a['injury_flag'] == true;
     final mental = a['mental_load_flag'] == true;
     final pills = [
-      if (injury) ('🚩 ${a['injury_detail'] ?? ''}', Tw.rose400),
-      if (mental) ('😟 ${a['mental_load_detail'] ?? ''}', Tw.amber400),
+      if (injury) ('${a['injury_detail'] ?? 'Possible injury'}', Tw.rose400),
+      if (mental) ('${a['mental_load_detail'] ?? 'Under stress'}', Tw.amber400),
       if (a['mismatch'] == true)
-        ('⚠️ ${a['mismatch_detail'] ?? ''}', Tw.orange400),
+        ('${a['mismatch_detail'] ?? 'Words and ratings differ'}', Tw.orange400),
       if (a['sentiment'] == 'negative' && !injury && !mental)
         ('Negative tone', Tw.rose400),
       if (a['motivation'] == 'low') ('Low motivation', Tw.gray400),
@@ -135,9 +99,8 @@ class NoteSignals extends StatelessWidget {
     if (pills.isEmpty) return const SizedBox.shrink();
     final summary = Fmt.prose(a['summary']);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: WebCard.inset(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCard.inset(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -147,16 +110,13 @@ class NoteSignals extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final (text, colour) in pills) SmallTag(text, colour),
+                for (final (text, colour) in pills) Tag(text, colour: colour),
               ],
             ),
             if (summary.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  summary,
-                  style: tx(12, Tw.gray400, height: relaxed),
-                ),
+                child: Text(summary, style: tx(13, Tw.gray400, height: 1.5)),
               ),
           ],
         ),
@@ -165,7 +125,7 @@ class NoteSignals extends StatelessWidget {
   }
 }
 
-/// `text-[10px] font-bold px-2 py-0.5 rounded-lg`.
+/// A fact about a session, in a pill.
 class SmallTag extends StatelessWidget {
   const SmallTag(this.text, this.colour, {super.key, this.plain = false});
 
@@ -176,16 +136,8 @@ class SmallTag extends StatelessWidget {
   final bool plain;
 
   @override
-  Widget build(BuildContext context) => Tag(
-    text,
-    colour: colour,
-    fill: plain ? Tw.gray900 : null,
-    border: plain ? Tw.gray700 : null,
-    radius: 8,
-    upper: false,
-    tracking: 0,
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-  );
+  Widget build(BuildContext context) =>
+      Tag(text, colour: colour, fill: plain ? Tw.gray850 : null);
 }
 
 /// Present or absent, marked with one tap.
@@ -199,13 +151,14 @@ class AttendanceRow extends ConsumerStatefulWidget {
 }
 
 class _AttendanceRowState extends ConsumerState<AttendanceRow> {
-  bool _saving = false;
+  /// Shown at once, before the server has answered.
+  String? _saving;
   bool _failed = false;
 
   Future<void> _mark(String status) async {
-    if (_saving) return;
+    if (_saving != null) return;
     setState(() {
-      _saving = true;
+      _saving = status;
       _failed = false;
     });
     try {
@@ -213,72 +166,94 @@ class _AttendanceRowState extends ConsumerState<AttendanceRow> {
     } catch (_) {
       _failed = true;
     }
-    if (mounted) setState(() => _saving = false);
+    if (mounted) setState(() => _saving = null);
   }
 
   @override
   Widget build(BuildContext context) {
-    final status = ref.watch(
-      attendanceProvider.select((a) => a.value?[norm(widget.name)]),
-    );
-    final here = status == 'present';
+    final status =
+        _saving ??
+        ref.watch(
+          attendanceProvider.select((a) => a.value?[norm(widget.name)]),
+        );
     return GestureDetector(
       // A miss beside a small button should not open the athlete's page.
       behavior: HitTestBehavior.opaque,
       onTap: () {},
-      child: Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Label('Attendance:', weight: bold),
-          _button('✓ Present', 'present', status, Tw.emerald500, Tw.emerald400),
-          _button('✗ Absent', 'absent', status, Tw.rose500, Tw.rose400),
-          if (_saving)
-            Text('saving...', style: tx(10, Tw.gray500))
-          else if (_failed)
-            Text('not saved, try again', style: tx(10, Tw.rose400))
-          else if (here || status == 'absent')
-            Label(
-              here ? '✓ Marked Present' : '✗ Marked Absent',
-              colour: here ? Tw.emerald400 : Tw.rose400,
+          Row(
+            children: [
+              Expanded(
+                child: _button(
+                  'Present',
+                  'present',
+                  Icons.check_rounded,
+                  status,
+                  Tw.emerald600,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _button(
+                  'Absent',
+                  'absent',
+                  Icons.close_rounded,
+                  status,
+                  Tw.rose600,
+                ),
+              ),
+            ],
+          ),
+          if (_failed)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                'That did not save. Try again.',
+                style: tx(12.5, Tw.rose400),
+              ),
             ),
         ],
       ),
     );
   }
 
-  /// The pill is as small as the site's; the part that takes the tap is not.
   Widget _button(
     String label,
     String value,
+    IconData icon,
     String? status,
     Color fill,
-    Color ink,
   ) {
     final on = status == value;
+    final ink = on ? Colors.white : Tw.gray400;
     return Semantics(
       container: true,
       button: true,
       selected: on,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      label: label,
+      excludeSemantics: true,
+      onTap: () => _mark(value),
+      child: PressScale(
+        scale: .96,
+        haptic: HapticFeedback.lightImpact,
         onTap: () => _mark(value),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: on ? fill.withValues(alpha: .2) : null,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: on ? fill.withValues(alpha: .4) : Tw.gray700,
-              ),
-            ),
-            child: Text(
-              label,
-              style: tx(10, on ? ink : Tw.gray500, weight: black),
-            ),
+        child: AnimatedContainer(
+          duration: Duration(milliseconds: stillness(context) ? 0 : 240),
+          curve: Curves.easeOutCubic,
+          height: 42,
+          decoration: BoxDecoration(
+            color: on ? fill : Tw.gray850,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: ink),
+              const SizedBox(width: 6),
+              Text(label, style: tx(14, ink, weight: semibold, height: 1.2)),
+            ],
           ),
         ),
       ),
@@ -296,10 +271,6 @@ class ShortBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: width,
-    child: GrowBar(
-      value: value.clamp(0, .95),
-      colour: Tw.indigo500,
-      track: Tw.gray700,
-    ),
+    child: GrowBar(value: value.clamp(0, .95), colour: Tw.indigo500),
   );
 }

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/utils/format.dart';
-import '../../../core/web/web_kit.dart';
+import '../../../core/ui/kit.dart';
 import '../../../core/widgets/motion.dart' show stillness;
 import '../../auth/application/auth_providers.dart';
 import '../../auth/data/session.dart';
@@ -58,7 +58,7 @@ _Talk _talk(Session me, String about) {
       'How do I log a session?',
       'What does ACWR mean?',
     ].take(4).toList(),
-    note: 'AI answer from the data on your dashboard.',
+    note: "AI answer from your squad's check-ins and sessions.",
   );
 }
 
@@ -160,23 +160,19 @@ class _PacerChatState extends ConsumerState<PacerChat> {
       12,
       12,
     ),
-    decoration: const BoxDecoration(
-      color: Tw.navy,
+    decoration: BoxDecoration(
       border: Border(bottom: BorderSide(color: Tw.gray700)),
     ),
     child: Row(
       children: [
-        const _Face(40),
+        const _Face(44),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Pacer',
-                style: tx(16, Colors.white, weight: black, height: 1.25),
-              ),
-              Text(talk.sub, style: tx(12, Tw.gray400)),
+              Text('Pacer', style: tx(18, Tw.ink, weight: bold, height: 1.25)),
+              Text(talk.sub, style: tx(13, Tw.gray500)),
             ],
           ),
         ),
@@ -195,7 +191,7 @@ class _PacerChatState extends ConsumerState<PacerChat> {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(0, 10, 12, 4),
-          child: Text(label, style: tx(12, Tw.indigo300, weight: bold)),
+          child: Text(label, style: tx(13.5, Tw.indigo400, weight: semibold)),
         ),
       ),
     );
@@ -207,17 +203,17 @@ class _PacerChatState extends ConsumerState<PacerChat> {
         return Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(
-            '✓ Sent to your ${me.staffWord}. The reply comes in Messages.',
-            style: tx(12, Tw.emerald400, weight: bold),
+            'Sent to your ${me.staffWord}. The reply comes in Messages.',
+            style: tx(13, Tw.emerald400, weight: semibold),
           ),
         );
       }
       return link(
         line.sending
-            ? 'Sending...'
+            ? 'Sending'
             : line.sendFailed
             ? "That didn't send. Try again"
-            : 'Send this question to my ${me.staffWord} →',
+            : 'Send this question to my ${me.staffWord}',
         () => ref.read(pacerProvider.notifier).sendToCoach(i),
       );
     }
@@ -227,12 +223,12 @@ class _PacerChatState extends ConsumerState<PacerChat> {
         padding: const EdgeInsets.only(top: 8),
         child: Text(
           "Your child's coach is the best person to ask.",
-          style: tx(12, Tw.gray400),
+          style: tx(13, Tw.gray400),
         ),
       );
     }
     return link(
-      'Email AthleteIQ support →',
+      'Email AthleteIQ support',
       () => launchUrl(
         Uri.parse(
           'mailto:$_support?subject=${Uri.encodeComponent('A question about AthleteIQ')}'
@@ -252,7 +248,7 @@ class _PacerChatState extends ConsumerState<PacerChat> {
               ? 0
               : MediaQuery.viewPaddingOf(context).bottom),
     ),
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: Tw.gray900,
       border: Border(top: BorderSide(color: Tw.gray700)),
     ),
@@ -267,17 +263,11 @@ class _PacerChatState extends ConsumerState<PacerChat> {
               runSpacing: 8,
               children: [
                 for (final c in talk.chips)
-                  WebButton(
+                  AppButton(
                     c,
                     onTap: () => _ask(c),
-                    fill: Tw.indigo500.withValues(alpha: .1),
-                    border: Tw.indigo500.withValues(alpha: .3),
-                    colour: Tw.indigo200,
-                    radius: 99,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
-                    ),
+                    fill: Tw.indigo500.withValues(alpha: .12),
+                    colour: Tw.indigo300,
                   ),
               ],
             ),
@@ -285,24 +275,24 @@ class _PacerChatState extends ConsumerState<PacerChat> {
         Row(
           children: [
             Expanded(
-              child: WebInput(
+              child: AppInput(
                 controller: _text,
-                hint: 'Ask Pacer...',
-                fill: Tw.gray800,
+                hint: 'Ask Pacer',
                 maxLength: 500,
                 capitals: TextCapitalization.sentences,
                 onSubmitted: _ask,
               ),
             ),
             const SizedBox(width: 8),
-            WebButton(
-              'Ask',
+            RoundIcon(
+              Icons.arrow_upward_rounded,
+              label: 'Ask',
+              size: 50,
               onTap: _text.text.trim().isEmpty || chat.thinking
-                  ? null
+                  ? () {}
                   : () => _ask(_text.text),
-              fill: Tw.indigo600,
-              size: 14,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              colour: _text.text.trim().isEmpty ? Tw.gray500 : Colors.white,
+              fill: _text.text.trim().isEmpty ? Tw.gray850 : Tw.indigo600,
             ),
           ],
         ),
@@ -399,7 +389,7 @@ class _BubbleState extends State<_Bubble> with SingleTickerProviderStateMixin {
           ],
         ),
         semanticsLabel: widget.text,
-        style: tx(14, Tw.gray100, height: relaxed),
+        style: tx(15, Tw.gray100, height: 1.5),
       );
     },
   );
@@ -415,14 +405,14 @@ class _BubbleState extends State<_Bubble> with SingleTickerProviderStateMixin {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: mine ? Tw.indigo600 : Tw.gray800,
-          border: mine ? null : Border.all(color: Tw.gray700),
-          borderRadius: BorderRadius.circular(16).copyWith(
+          border: mine || !Look.isDark ? null : Border.all(color: Tw.gray700),
+          borderRadius: BorderRadius.circular(20).copyWith(
             bottomRight: mine ? const Radius.circular(6) : null,
             bottomLeft: mine ? null : const Radius.circular(6),
           ),
         ),
         child: mine
-            ? Text(widget.text, style: tx(14, Colors.white, height: relaxed))
+            ? Text(widget.text, style: tx(15, Colors.white, height: 1.5))
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -433,7 +423,7 @@ class _BubbleState extends State<_Bubble> with SingleTickerProviderStateMixin {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         widget.note!,
-                        style: tx(11, Tw.gray400, height: 1.375),
+                        style: tx(12, Tw.gray500, height: 1.4),
                       ),
                     ),
                   ?widget.action,
@@ -542,7 +532,7 @@ class _ThinkingState extends State<_Thinking>
           child: Container(
             width: 6,
             height: 6,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: Tw.indigo300,
               shape: BoxShape.circle,
             ),

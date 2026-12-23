@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_client.dart';
-import '../../../core/router/app_routes.dart';
-import '../../../core/web/nav.dart';
-import '../../../core/web/web_form.dart';
-import '../../../core/web/web_kit.dart';
+import '../../../core/ui/nav.dart';
+import '../../../core/ui/form.dart';
+import '../../../core/ui/kit.dart';
+import '../../../core/ui/live_motion.dart';
+import '../../../core/ui/stage.dart';
+import '../../../core/utils/whatsapp.dart';
 import '../../athlete/application/athlete_providers.dart';
 import '../../athlete/presentation/widgets/athlete_cards.dart';
 import '../../auth/application/auth_providers.dart';
@@ -15,8 +16,8 @@ import '../../squad/application/squad_providers.dart';
 import 'plan_output.dart';
 
 /// How many of the squad should rest, ease off or push today, by the
-/// website's own cut-offs. Athletes whose score is not known are left out of
-/// the average; the site counts a failed answer as nought.
+/// same cut-offs as the website. Athletes whose score is not known are left
+/// out of the average.
 class SquadReadiness {
   SquadReadiness(this.total, Iterable<Json?> insights) {
     var sum = 0;
@@ -41,13 +42,14 @@ class SquadReadiness {
   int known = 0, average = 0, rest = 0, modified = 0, push = 0;
 
   List<Widget> get tags => [
-    if (rest > 0) SquadTag('🔴 $rest rest', Tw.red400),
-    if (modified > 0) SquadTag('🟡 $modified modified', Tw.yellow400),
-    if (push > 0) SquadTag('🟢 $push push', Tw.green400),
+    if (rest > 0) Tag('$rest rest', colour: Tw.rose400, dot: true),
+    if (modified > 0)
+      Tag('$modified go easier', colour: Tw.amber400, dot: true),
+    if (push > 0) Tag('$push can push', colour: Tw.emerald400, dot: true),
   ];
 }
 
-/// An AI session for the squad, or for one gym member: `/session-planner`.
+/// An AI session for the squad, or for one gym member.
 class SessionPlannerScreen extends ConsumerStatefulWidget {
   const SessionPlannerScreen({super.key});
 
@@ -81,7 +83,7 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
     final me = ref.read(sessionProvider);
     if (me == null || _focus == null || !requireAccess(ref)) return;
     if (me.isGym && _member == _none) {
-      setState(() => _error = 'Select a member to plan for.');
+      setState(() => _error = 'Pick a member to plan for.');
       return;
     }
     setState(() {
@@ -106,15 +108,16 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
       });
       final plan = r['plan'];
       if (r['status'] == 'trial_expired') {
-        _error = 'Your 14-day free trial has expired. Contact us to upgrade.';
+        _error = 'Your trial has ended. Pick a plan under Academy to carry on.';
       } else if (plan is Json) {
         _plan = plan;
       } else {
         _error =
-            said(r['message']) ?? 'Something went wrong. Please try again.';
+            said(r['message']) ?? "The plan didn't come through. Try again.";
       }
     } on ApiException {
-      _error = 'Failed to generate session plan. Please try again.';
+      _error =
+          "The plan didn't come through. Check your connection and try again.";
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -126,131 +129,151 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
     final gym = me.isGym;
     final roster = ref.watch(rosterProvider);
     final squad = ref.watch(squadProvider);
-    if (!roster.hasValue) {
-      return WebPage(
-        padding: 24,
-        children: [
-          if (roster.hasError)
-            LoadFailed(onRetry: () async => ref.invalidate(rosterProvider))
-          else
-            const PageSkeleton(),
-        ],
-      );
-    }
     final insights = [
       if (!gym)
         for (final a in squad) ref.watch(insightProvider('${a['name']}')),
     ];
     final ready = SquadReadiness(squad.length, insights.map((i) => i.value));
     final waiting = insights.any((i) => i.isLoading && !i.hasValue);
+    final plan = _plan;
 
-    return WebPage(
-      padding: 24,
-      children: [
-        _header(gym, me.coachSport, squad.length),
-        const Gap(32),
-        if (gym)
-          _who([for (final m in squad) '${m['name']}'])
-        else
-          _banner(ready, waiting),
-        const Gap(24),
-        if (_plan case final plan?)
-          PlanOutput(
-            plan,
-            squad: gym ? null : ready,
-            onReset: () => setState(() {
-              _plan = null;
-              _error = null;
-            }),
-          )
-        else
-          _form(gym),
-      ],
+    void restart() => setState(() {
+      _plan = null;
+      _error = null;
+    });
+
+    return PopScope(
+      canPop: plan == null,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) restart();
+      },
+      child: AppPage(
+        // A finished plan opens at its top.
+        key: ValueKey(plan == null),
+        title: plan == null ? 'Plan a session' : 'Your plan',
+        sub: gym
+            ? 'Built for one person'
+            : 'Built around how the squad is today',
+        pacer: plan != null,
+        bottom: !roster.hasValue
+            ? null
+            : SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  child: plan == null
+                      ? AppButton(
+                          _busy
+                              ? 'Building your plan'
+                              : _focus == null
+                              ? 'Pick a focus first'
+                              : 'Build the plan',
+                          icon: Icons.auto_awesome_rounded,
+                          onTap: _focus == null ? null : _generate,
+                          busy: _busy,
+                          fill: Tw.indigo600,
+                          wide: true,
+                        )
+                      : Row(
+                          children: [
+                            Expanded(
+                              child: AppButton(
+                                'New plan',
+                                onTap: restart,
+                                fill: Tw.gray850,
+                                wide: true,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: AppButton(
+                                'WhatsApp',
+                                icon: Icons.send_rounded,
+                                onTap: () => openWhatsApp(planMessage(plan)),
+                                fill: Tw.green600,
+                                wide: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+        children: [
+          if (!roster.hasValue)
+            roster.hasError
+                ? LoadFailed(onRetry: () => ref.invalidate(rosterProvider))
+                : const PageSkeleton()
+          else if (plan != null)
+            ...planParts(plan, squad: gym ? null : ready)
+          else ...[
+            if (gym)
+              _who([for (final m in squad) '${m['name']}'])
+            else
+              _banner(ready, waiting),
+            const Gap(26),
+            ..._form(gym),
+          ],
+        ],
+      ),
     );
   }
 
-  Widget _header(bool gym, String sport, int count) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Wrap(
-        spacing: 12,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
+  Widget _banner(SquadReadiness ready, bool waiting) {
+    final level = ready.known == 0
+        ? ''
+        : ready.average >= 70
+        ? 'green'
+        : ready.average >= 50
+        ? 'yellow'
+        : 'red';
+    return Stage(
+      light: Stage.risk(level),
+      padding: const EdgeInsets.all(20),
+      child: Row(
         children: [
-          RisingTitle(
-            'Session Planner',
-            style: tx(30, Colors.white, weight: black, tracking: tight),
+          Dial(
+            key: ValueKey(waiting),
+            value: ready.known == 0 ? null : ready.average,
+            colour: Stage.risk(level),
+            size: 92,
+            stroke: 8,
+            track: Stage.track,
+            child: Figure(
+              ready.known == 0 ? '–' : ready.average,
+              style: score(36, Colors.white),
+            ),
           ),
-          if (sport.isNotEmpty)
-            Tag(
-              '$sport only',
-              colour: Tw.blue400,
-              size: 12,
-              weight: black,
-              tracking: wider,
-            ),
-        ],
-      ),
-      const SizedBox(height: 4),
-      Text(
-        gym
-            ? 'AI-generated 1-to-1 workout plans · $count members'
-            : 'AI-generated session plans · $count athletes',
-        style: tx(14, Tw.gray400),
-      ),
-      const SizedBox(height: 16),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          if (gym)
-            QuietButton(
-              '📒 Training Log',
-              onTap: () => context.push(AppRoutes.trainingLog),
-            ),
-          QuietButton('← Dashboard', onTap: () => goHome(context)),
-        ],
-      ),
-    ],
-  );
-
-  Widget _banner(SquadReadiness ready, bool waiting) => WebCard(
-    padding: const EdgeInsets.all(16),
-    child: Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text.rich(
-          TextSpan(
-            text: 'Squad avg readiness today:  ',
-            children: [
-              TextSpan(
-                text: ready.known == 0
-                    ? (waiting ? '...' : '—')
-                    : '${ready.average}/100',
-                style: tx(
-                  18,
-                  ready.known == 0
-                      ? Tw.gray500
-                      : ready.average >= 70
-                      ? Tw.green400
-                      : ready.average >= 50
-                      ? Tw.yellow400
-                      : Tw.red400,
-                  weight: black,
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Squad readiness',
+                  style: tx(17, Colors.white, weight: bold),
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                if (waiting && ready.known == 0)
+                  Text('Reading the squad', style: tx(14, Stage.muted))
+                else if (ready.known == 0)
+                  Text(
+                    'No check-ins to go on yet',
+                    style: tx(14, Stage.muted, height: 1.4),
+                  )
+                else if (ready.tags.isEmpty)
+                  Text(
+                    'Everybody is cleared to train',
+                    style: tx(14, Stage.muted, height: 1.4),
+                  )
+                else
+                  Wrap(spacing: 6, runSpacing: 6, children: ready.tags),
+              ],
+            ),
           ),
-          style: tx(14, Tw.gray400),
-        ),
-        ...ready.tags,
-        if (ready.tags.isEmpty && ready.known > 0 && !waiting)
-          const SquadTag('✅ Full squad cleared', Tw.green400),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   Widget _who(List<String> names) {
     Widget pick(
@@ -258,35 +281,34 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
       String empty,
       Iterable<String> from,
       ValueChanged<String> on,
-    ) => WebSelect(
+    ) => AppSelect(
       value: value,
       name: 'Member',
       options: [_none, ...from],
       label: (n) => n == _none ? empty : n,
       onChanged: (n) => setState(() => on(n)),
     );
-    return WebCard(
-      padding: const EdgeInsets.all(20),
+    return Named(
+      'Who is training?',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _title('Who are you training?', size: 12, must: true),
-          pick(_member, '— Select a member —', names, (n) {
+          pick(_member, 'Pick a member', names, (n) {
             _member = n;
             _extras.remove(n);
             _error = null;
           }),
           if (_member != _none) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             for (var i = 0; i < _extras.length; i++)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 10),
                 child: Row(
                   children: [
                     Expanded(
                       child: pick(
                         _extras[i],
-                        '— Select member —',
+                        'Pick a member',
                         names.where(
                           (n) =>
                               n != _member &&
@@ -295,21 +317,17 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
                         (n) => _extras[i] = n,
                       ),
                     ),
+                    const SizedBox(width: 8),
                     CloseX(onTap: () => setState(() => _extras.removeAt(i))),
                   ],
                 ),
               ),
             if (_extras.length < 3)
-              WebButton(
-                '+ Add another member',
+              AppButton(
+                'Add another member',
+                icon: Icons.add_rounded,
                 onTap: () => setState(() => _extras.add(_none)),
-                colour: Tw.purple400,
-                border: Tw.purple500.withValues(alpha: .3),
-                radius: 8,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
+                colour: Tw.indigo400,
               ),
           ],
         ],
@@ -317,130 +335,94 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
     );
   }
 
-  Widget _title(
-    String text, {
-    double size = 14,
-    bool must = false,
-    bool optional = false,
-  }) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: Text.rich(
-      TextSpan(
-        text: text.toUpperCase(),
-        children: [
-          if (must)
-            TextSpan(
-              text: ' *',
-              style: tx(size, Tw.red400, weight: black),
-            ),
-          if (optional)
-            TextSpan(text: ' (optional)', style: tx(size, Tw.gray500)),
-        ],
-      ),
-      semanticsLabel: text,
-      style: tx(
-        size,
-        size < 14 ? Tw.gray400 : Tw.gray300,
-        weight: black,
-        tracking: widest,
-      ),
+  Widget _single(
+    String title,
+    List<String> options,
+    int picked,
+    ValueChanged<int> onPick,
+  ) => Named(
+    title,
+    child: GlidePills(
+      options: options,
+      picked: picked,
+      onPick: (i) => setState(() => onPick(i)),
     ),
   );
 
-  Widget _chips(Iterable<(String, bool, VoidCallback)> all) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final (label, on, tap) in all)
-        Pill(label, on: on, solid: true, onTap: () => setState(tap)),
-    ],
-  );
+  static const _lengths = [45, 60, 75, 90];
+  static const _matches = {
+    'no_match': 'No match',
+    'match_3plus': 'In 3 days or more',
+    'match_tomorrow': 'Tomorrow',
+    'match_today': 'Today',
+  };
 
-  Widget _form(bool gym) => WebCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _title('Session Focus', must: true),
-        _chips([
-          for (final f
-              in gym
-                  ? const [
-                      'Strength',
-                      'Hypertrophy',
-                      'Cardio',
-                      'HIIT',
-                      'Flexibility',
-                      'Recovery',
-                    ]
-                  : const [
-                      'Fitness',
-                      'Skill',
-                      'Tactical',
-                      'Match Prep',
-                      'Recovery',
-                    ])
-            (f, f == _focus, () => _focus = f),
-        ]),
-        const SizedBox(height: 28),
-        _title('Duration'),
-        _chips([
-          for (final d in const [45, 60, 75, 90])
-            ('$d min', d == _minutes, () => _minutes = d),
-        ]),
-        const SizedBox(height: 28),
-        if (gym) ...[
-          _title('Target Muscle Groups', optional: true),
-          _chips([
-            for (final m in GymOptions.muscles)
-              (
-                m,
-                _muscles.contains(m),
-                () =>
-                    _muscles.contains(m) ? _muscles.remove(m) : _muscles.add(m),
-              ),
-          ]),
-        ] else ...[
-          _title('Anything specific to work on?', optional: true),
-          WebInput(
+  List<Widget> _form(bool gym) {
+    final focuses = gym
+        ? const [
+            'Strength',
+            'Hypertrophy',
+            'Cardio',
+            'HIIT',
+            'Flexibility',
+            'Recovery',
+          ]
+        : const ['Fitness', 'Skill', 'Tactical', 'Match Prep', 'Recovery'];
+    return [
+      _single(
+        'Focus',
+        focuses,
+        _focus == null ? -1 : focuses.indexOf(_focus!),
+        (i) => _focus = focuses[i],
+      ),
+      const Gap(24),
+      _single(
+        'How long',
+        [for (final d in _lengths) '$d min'],
+        _lengths.indexOf(_minutes),
+        (i) => _minutes = _lengths[i],
+      ),
+      const Gap(24),
+      if (gym)
+        Named(
+          'Muscle groups',
+          optional: true,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in GymOptions.muscles)
+                Choice(
+                  m,
+                  on: _muscles.contains(m),
+                  onTap: () => setState(
+                    () => _muscles.contains(m)
+                        ? _muscles.remove(m)
+                        : _muscles.add(m),
+                  ),
+                ),
+            ],
+          ),
+        )
+      else ...[
+        _single(
+          'Is there a match coming?',
+          _matches.values.toList(),
+          _matches.keys.toList().indexOf(_match),
+          (i) => _match = _matches.keys.elementAt(i),
+        ),
+        const Gap(24),
+        Named(
+          'Anything to work on',
+          optional: true,
+          child: AppInput(
             controller: _area,
-            hint: 'e.g. backhand clears, set pieces, net play, finishing...',
-            focus: Tw.purple500,
+            hint: 'Net play, set pieces, finishing',
             capitals: TextCapitalization.sentences,
           ),
-          const SizedBox(height: 28),
-          _title('Match coming up?'),
-          _chips([
-            for (final (label, value) in const [
-              ('No match', 'no_match'),
-              ('Match in 3+ days', 'match_3plus'),
-              ('Match tomorrow', 'match_tomorrow'),
-              ('Match today', 'match_today'),
-            ])
-              (label, value == _match, () => _match = value),
-          ]),
-        ],
-        const SizedBox(height: 28),
-        if (_error != null) ...[WebError(_error!), const SizedBox(height: 28)],
-        WebButton(
-          _busy ? '⏳ Building your session plan...' : '✨ Generate Session Plan',
-          onTap: _focus == null ? null : _generate,
-          busy: _busy,
-          fill: Tw.purple600,
-          size: 16,
-          weight: black,
-          wide: true,
-          padding: const EdgeInsets.symmetric(vertical: 16),
         ),
-        if (_focus == null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              'Select a session focus to continue',
-              textAlign: TextAlign.center,
-              style: tx(12, Tw.gray500),
-            ),
-          ),
       ],
-    ),
-  );
+      if (_error != null) ...[const Gap(20), FormError(_error!)],
+    ];
+  }
 }

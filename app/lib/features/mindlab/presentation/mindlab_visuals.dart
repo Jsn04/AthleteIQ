@@ -204,6 +204,7 @@ class BoxBreathPainter extends CustomPainter {
           text: TextSpan(
             text: _names[i],
             style: TextStyle(
+              fontFamily: 'Inter',
               fontSize: 11,
               fontWeight: i == side ? FontWeight.w800 : FontWeight.w500,
               color: i == side ? color : MindColors.muted,

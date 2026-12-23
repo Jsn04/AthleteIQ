@@ -2,12 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/web/nav.dart';
-import '../../../core/web/web_kit.dart';
+import '../../../core/ui/kit.dart';
+import '../../../core/ui/stage.dart';
 import '../../auth/application/auth_providers.dart';
 import 'upgrade_modal.dart';
 
-/// The academy, its plan and its trial: `/academy-profile` on the website.
+/// The academy, its plan and its trial.
 class AcademyProfileScreen extends ConsumerWidget {
   const AcademyProfileScreen({super.key});
 
@@ -15,224 +15,118 @@ class AcademyProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(sessionProvider);
     if (me == null) return const SizedBox.shrink();
-    final name = me.academyName.isEmpty ? 'Unknown Academy' : me.academyName;
+    final name = me.academyName.isEmpty ? 'Your academy' : me.academyName;
     final paid = me.plan == 'paid';
     final left = me.trialTimeLeft;
     final running = left != null && !left.isNegative;
     final over = !paid && !running;
     final days = running ? (left.inMinutes / (24 * 60)).ceil() : 0;
     final ends = DateTime.tryParse(me.trialEndsAt ?? '')?.toLocal();
-    final tint = over ? Tw.red500 : Tw.indigo500;
+    final since = running ? 1 - days / 14 : 1.0;
 
-    Widget box(String title, Widget child, {Color? tone}) => WebCard.inset(
-      colour: tone?.withValues(alpha: .1) ?? Tw.gray900,
-      border: tone?.withValues(alpha: .2) ?? Tw.gray700,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Label(title, weight: bold),
-          const SizedBox(height: 8),
-          Align(alignment: Alignment.centerLeft, child: child),
-        ],
-      ),
-    );
-
-    return WebPage(
-      padding: 24,
+    return AppPage(
+      title: 'Academy',
+      sub: 'Your details and plan',
       pacer: !me.needsRole,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  WebLogo(height: 32, onTap: () => goHome(context)),
-                  const SizedBox(height: 16),
-                  RisingTitle(
-                    'Academy Profile',
-                    style: tx(30, Colors.white, weight: black, tracking: tight),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Your academy details and plan',
-                    style: tx(14, Tw.gray500),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            QuietButton(
-              me.needsRole ? '← Back' : '← Dashboard',
-              onTap: () => goHome(context),
-            ),
-          ],
-        ),
-        const Gap(32),
-        WebCard(
+        Stage(
+          light: over ? const Color(0xFFFB7185) : const Color(0xFF818CF8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Tw.indigo500.withValues(alpha: .1),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Tw.indigo500.withValues(alpha: .2),
-                      ),
-                    ),
-                    child: Text(
-                      name[0].toUpperCase(),
-                      style: tx(24, Tw.indigo400, weight: black),
-                    ),
-                  ),
+                  Avatar(name, size: 60),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name, style: tx(20, Colors.white, weight: black)),
-                        const SizedBox(height: 2),
-                        const Label('Academy', size: 12, weight: bold),
-                      ],
+                    child: Text(
+                      name,
+                      style: tx(
+                        21,
+                        Colors.white,
+                        weight: bold,
+                        tracking: tight,
+                        height: 1.25,
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 24),
-              box(
-                'Current Plan',
-                Tag(
-                  paid ? '✅ Pro' : 'Free Trial',
-                  colour: paid ? Tw.emerald400 : Tw.indigo400,
-                  size: 14,
-                  weight: black,
-                  tracking: wider,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      paid
+                          ? 'Pro plan'
+                          : over
+                          ? 'Your trial has ended'
+                          : '$days day${days == 1 ? '' : 's'} left in your trial',
+                      style: tx(16, Colors.white, weight: semibold),
+                    ),
                   ),
-                ),
+                  if (paid)
+                    const Icon(
+                      Icons.verified_rounded,
+                      color: Color(0xFF34D399),
+                    ),
+                ],
               ),
-              const SizedBox(height: 12),
               if (!paid) ...[
-                box(
-                  'Trial Status',
-                  over
-                      ? Text(
-                          '❌ Trial Expired',
-                          style: tx(14, Tw.red400, weight: black),
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '$days day${days == 1 ? '' : 's'} remaining',
-                              style: tx(
-                                14,
-                                days <= 3 ? Tw.amber400 : Colors.white,
-                                weight: black,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Expires ${DateFormat('d MMMM yyyy').format(ends!)}',
-                              style: tx(12, Tw.gray500),
-                            ),
-                          ],
-                        ),
-                  tone: over
-                      ? Tw.red500
+                const SizedBox(height: 12),
+                GrowBar(
+                  value: since.clamp(.02, 1).toDouble(),
+                  colour: over
+                      ? Tw.rose500
                       : days <= 3
                       ? Tw.amber500
-                      : null,
+                      : Tw.indigo500,
+                  track: Stage.track,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
               ],
-              box(
-                'Features',
-                Column(
-                  children: [
-                    for (final (feature, always) in const [
-                      ('Athlete Management', true),
-                      ('Wellness Check-ins', false),
-                      ('AI Insights', false),
-                      ('Session Planner', false),
-                      ('Mental Performance', false),
-                      ('Parent Portal', true),
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                feature,
-                                style: tx(
-                                  14,
-                                  always || !over ? Colors.white : Tw.gray500,
-                                  weight: bold,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              always || !over ? '✅' : '🔒',
-                              style: tx(12, Colors.white),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+              Text(
+                paid
+                    ? 'Everything is open to your academy.'
+                    : over
+                    ? 'Your data is safe. Pick a plan to carry on coaching.'
+                    : 'Ends on ${DateFormat('d MMMM yyyy').format(ends!)}. Everything is open until then.',
+                style: tx(14, Stage.muted, height: 1.5),
+              ),
+              const SizedBox(height: 20),
+              AppButton(
+                paid ? 'Change plan' : 'See plans',
+                onTap: () => showUpgrade(context),
+                fill: Tw.indigo600,
+                wide: true,
               ),
             ],
           ),
         ),
-        const Gap(16),
-        WebCard(
-          colour: tint.withValues(alpha: .1),
-          border: tint.withValues(alpha: .2),
-          child: Column(
-            children: [
-              Text(
-                paid
-                    ? 'Upgrade Your Plan'
-                    : over
-                    ? 'Your trial has ended'
-                    : 'Upgrade to Pro',
-                style: tx(18, Colors.white, weight: black),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                paid
-                    ? 'Move to a higher plan for more features and priority support.'
-                    : over
-                    ? 'Your data is safe. Contact us to continue coaching.'
-                    : 'Unlock unlimited access for your academy.',
-                textAlign: TextAlign.center,
-                style: tx(14, Tw.gray400),
-              ),
-              const SizedBox(height: 16),
-              WebButton(
-                'View Plans & Upgrade →',
-                onTap: () => showUpgrade(context),
-                fill: Tw.indigo600,
-                size: 14,
-                weight: black,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
+        const Gap(22),
+        Group(
+          title: 'What you can use',
+          children: [
+            for (final (feature, icon, always) in const [
+              ('Athletes and attendance', Icons.groups_outlined, true),
+              ('Daily check-ins', Icons.bolt_rounded, false),
+              ('Readiness and injury risk', Icons.insights_rounded, false),
+              ('Session planner', Icons.event_note_outlined, false),
+              ('MindLab', Icons.self_improvement_rounded, false),
+              ('Parent view', Icons.favorite_border_rounded, true),
+            ])
+              RowTile(
+                feature,
+                icon: icon,
+                trailing: Icon(
+                  always || !over
+                      ? Icons.check_circle_rounded
+                      : Icons.lock_outline_rounded,
+                  size: 20,
+                  color: always || !over ? Tw.emerald500 : Tw.gray500,
                 ),
               ),
-            ],
-          ),
+          ],
         ),
       ],
     );

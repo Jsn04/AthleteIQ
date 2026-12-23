@@ -1,7 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/web/web_kit.dart';
+import '../../../../core/ui/form.dart';
 import '../../../../core/widgets/motion.dart' show stillness;
 
 /// Small on/off choices. [picked] holds the chosen ones.
@@ -23,21 +22,7 @@ class ToggleChips extends StatelessWidget {
     runSpacing: 8,
     children: [
       for (final o in options)
-        Semantics(
-          selected: picked.contains(o),
-          child: WebButton(
-            o,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onToggle(o);
-            },
-            fill: picked.contains(o) ? Tw.blue600 : const Color(0x99111827),
-            border: picked.contains(o) ? Tw.blue500 : Tw.gray700,
-            colour: picked.contains(o) ? Colors.white : Tw.gray300,
-            radius: 99,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          ),
-        ),
+        Choice(o, on: picked.contains(o), onTap: () => onToggle(o)),
     ],
   );
 }

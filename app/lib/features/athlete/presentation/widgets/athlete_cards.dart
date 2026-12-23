@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/metrics.dart';
 import '../../../../core/utils/format.dart';
-import '../../../../core/web/web_kit.dart';
+import '../../../../core/ui/kit.dart';
 import '../../application/athlete_providers.dart';
 
 /// What the athlete, coach and parent pages all say about one athlete.
@@ -28,7 +28,7 @@ String averageOf(List<Json> rows, String key) {
     for (final r in rows)
       if (r[key] is num) r[key] as num,
   ];
-  if (vals.isEmpty) return '—';
+  if (vals.isEmpty) return '–';
   return (vals.reduce((a, b) => a + b) / vals.length).toStringAsFixed(1);
 }
 
@@ -39,7 +39,7 @@ String? said(Object? text) {
 }
 
 const acwrInfo =
-    'Acute:Chronic Workload Ratio. It compares your last 7 days of training load to your 28-day average, to flag injury risk from sudden spikes.';
+    'The last 7 days of training against the last 28, known as ACWR. A sudden jump is when injuries tend to happen.';
 
 Color acwrColour(num? v) => switch (v) {
   null || 0 => Tw.blue400,
@@ -50,11 +50,11 @@ Color acwrColour(num? v) => switch (v) {
 };
 
 String acwrWord(num? v) => switch (v) {
-  null || 0 => 'Building baseline, needs sessions from earlier weeks',
-  > 1.5 => 'High risk',
-  > 1.3 => 'Caution',
-  < 0.8 => 'Undertraining',
-  _ => 'Optimal',
+  null || 0 => 'Needs a few weeks of sessions',
+  > 1.5 => 'Climbing too fast',
+  > 1.3 => 'Climbing quickly',
+  < 0.8 => 'Lighter than usual',
+  _ => 'In a good range',
 };
 
 /// Readiness, injury risk, training load ratio and days active.
@@ -64,23 +64,25 @@ List<Widget> headlineCards(Json? insight, Json? risk, int days) {
   final acwr = risk?['acwr'] as num?;
   return [
     StatCard(
-      label: 'Avg Readiness',
-      value: score == null ? '—' : '$score/100',
+      label: 'Readiness',
+      value: score ?? '–',
       colour: Tw.emerald400,
+      sub: 'Out of 100',
     ),
     StatCard(
-      label: 'Injury Risk',
-      value: danger == null ? '—' : '$danger/100',
+      label: 'Injury risk',
+      value: danger ?? '–',
       colour: Tw.risk(risk?['risk_level'] as String?),
+      sub: 'Out of 100, lower is better',
     ),
     StatCard(
-      label: 'ACWR',
-      value: acwr == null || acwr <= 0 ? '—' : acwr.toStringAsFixed(2),
+      label: 'Training load',
+      value: acwr == null || acwr <= 0 ? '–' : acwr.toStringAsFixed(2),
       colour: acwrColour(acwr),
-      subtitle: acwrWord(acwr),
+      sub: acwrWord(acwr),
       info: acwrInfo,
     ),
-    StatCard(label: 'Active Days', value: days, colour: Colors.white),
+    StatCard(label: 'Active days', value: days, sub: 'With a check-in'),
   ];
 }
 
@@ -88,7 +90,7 @@ class InjuryPrediction extends StatelessWidget {
   const InjuryPrediction(
     this.risk, {
     super.key,
-    this.title = '🛡️ Injury Prediction',
+    this.title = 'Injury risk',
     this.signals = false,
   });
 
@@ -101,66 +103,70 @@ class InjuryPrediction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final level = risk?['risk_level'] as String?;
-    final score = risk?['injury_risk_score'] as num?;
+    final value = risk?['injury_risk_score'] as num?;
     final verdict = said(risk?['verdict']);
-    return WebCard(
-      border: Tw.riskKey(level) == 'red'
-          ? Tw.rose500.withValues(alpha: .3)
-          : Tw.gray700,
+    final word = switch (Tw.riskKey(level)) {
+      'green' => 'Low',
+      'yellow' => 'Moderate',
+      'red' => 'High',
+      _ => 'Not known yet',
+    };
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Label(title),
-          const SizedBox(height: 12),
+          Label(title, size: 12, icon: Icons.health_and_safety_outlined),
+          const SizedBox(height: 14),
           if (risk == null)
-            Text(
-              'Analyzing training load...',
-              style: tx(14, Tw.gray500, italic: true),
-            )
+            Text('Looking at the training load', style: tx(14, Tw.gray500))
           else ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
                   child: Text(
-                    level == null || level.isEmpty ? '—' : level.toUpperCase(),
-                    style: tx(24, Tw.risk(level), weight: black),
+                    word,
+                    style: tx(
+                      24,
+                      Tw.risk(level, none: Tw.gray400),
+                      weight: bold,
+                      tracking: tight,
+                      height: 1.15,
+                    ),
                   ),
                 ),
-                if (score != null)
-                  Text(
-                    'SCORE: $score/100',
-                    style: tx(10, Tw.gray500, weight: bold),
+                if (value != null)
+                  Text.rich(
+                    TextSpan(
+                      text: '$value',
+                      children: [
+                        TextSpan(
+                          text: ' /100',
+                          style: tx(13, Tw.gray500, height: 1),
+                        ),
+                      ],
+                    ),
+                    style: score(30, Tw.ink),
                   ),
               ],
             ),
-            if (score != null)
+            if (value != null)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: GrowBar(
-                  value: score / 100,
-                  colour: Tw.riskFill(level),
-                  track: Tw.gray900,
-                ),
+                padding: const EdgeInsets.only(top: 12),
+                child: GrowBar(value: value / 100, colour: Tw.riskFill(level)),
               ),
             if (verdict != null)
               Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Text(
-                  verdict,
-                  style: tx(12, Tw.gray400, height: relaxed),
-                ),
+                padding: const EdgeInsets.only(top: 14),
+                child: Text(verdict, style: tx(14, Tw.gray400, height: 1.55)),
               ),
             if (risk!['deception_flag'] == true)
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
                 child: Tag(
-                  '⚠️ Deception Warning',
+                  "Effort and energy don't match",
                   colour: Tw.orange400,
-                  radius: 4,
-                  tracking: 0,
-                  upper: false,
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  icon: Icons.warning_amber_rounded,
                 ),
               ),
             if (signals && risk!['signals'] is List) ..._reasons(),
@@ -175,25 +181,29 @@ class InjuryPrediction extends StatelessWidget {
         .where((s) => s.isNotEmpty);
     if (all.isEmpty) return;
     yield const Padding(
-      padding: EdgeInsets.only(top: 16),
-      child: Label('Risk Signals', tracking: 0),
+      padding: EdgeInsets.only(top: 18, bottom: 4),
+      child: Label('What it is based on'),
     );
     for (final s in all) {
+      // Against their own normal, not everybody's.
       final personal = s.startsWith('Baseline alert');
-      yield Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(top: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: personal
-              ? Tw.indigo500.withValues(alpha: .1)
-              : Tw.gray700.withValues(alpha: .5),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: personal ? Tw.indigo500.withValues(alpha: .2) : Tw.gray700,
-          ),
+      yield Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(
+                personal ? Icons.person_rounded : Icons.trending_up_rounded,
+                size: 17,
+                color: personal ? Tw.indigo400 : Tw.gray500,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(s, style: tx(13.5, Tw.gray300, height: 1.45))),
+          ],
         ),
-        child: Text(s, style: tx(12, personal ? Tw.indigo300 : Tw.gray400)),
       );
     }
   }
@@ -225,17 +235,14 @@ class InjuryHistory extends StatelessWidget {
   final Widget Function(Json injury)? action;
 
   @override
-  Widget build(BuildContext context) => WebCard(
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Label('🩹 Injury History', size: 12),
-        const SizedBox(height: 4),
-        for (final i in injuries)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: InjuryTile(i, action: action?.call(i)),
-          ),
+        for (final (n, i) in injuries.indexed) ...[
+          if (n > 0) Divider(height: 1, color: Tw.gray700),
+          InjuryTile(i, action: action?.call(i)),
+        ],
       ],
     ),
   );
@@ -250,50 +257,48 @@ class InjuryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final notes = '${injury['notes'] ?? ''}'.trim();
-    return WebCard.inset(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${injury['body_part'] ?? ''}',
-                      style: tx(14, Colors.white, weight: black),
-                    ),
-                    Label(
-                      '${injury['injury_type'] ?? ''}',
-                      weight: bold,
-                      tracking: wider,
-                    ),
-                  ],
+                child: Text(
+                  '${injury['body_part'] ?? ''}'
+                  '${'${injury['injury_type'] ?? ''}'.isEmpty ? '' : ', ${'${injury['injury_type']}'.toLowerCase()}'}',
+                  style: tx(15, Tw.ink, weight: semibold, height: 1.35),
                 ),
               ),
-              Tag(
-                '${injury['severity'] ?? ''}',
-                colour: severityColour(injury['severity']),
-                weight: black,
-                tracking: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              ),
+              const SizedBox(width: 10),
+              StatusTag(injury['status']),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            '${injury['date_occurred'] ?? ''}',
-            style: tx(10, Tw.gray500, weight: bold),
+          const SizedBox(height: 4),
+          Text.rich(
+            TextSpan(
+              text: capital(injury['severity']),
+              style: tx(
+                13,
+                severityColour(injury['severity']),
+                weight: semibold,
+              ),
+              children: [
+                TextSpan(
+                  text: '  ·  ${Fmt.fullDate(injury['date_occurred'])}',
+                  style: tx(13, Tw.gray500),
+                ),
+              ],
+            ),
           ),
           if (notes.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text('"$notes"', style: tx(12, Tw.gray400, italic: true)),
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(notes, style: tx(13.5, Tw.gray400, height: 1.5)),
             ),
-          const SizedBox(height: 8),
-          Row(children: [StatusTag(injury['status']), const Spacer(), ?action]),
+          if (action != null)
+            Padding(padding: const EdgeInsets.only(top: 10), child: action),
         ],
       ),
     );
@@ -301,22 +306,13 @@ class InjuryTile extends StatelessWidget {
 }
 
 class StatusTag extends StatelessWidget {
-  const StatusTag(this.status, {super.key, this.size = 10});
+  const StatusTag(this.status, {super.key});
 
   final Object? status;
-  final double size;
 
   @override
-  Widget build(BuildContext context) => Tag(
-    capital(status),
-    colour: statusColour(status),
-    border: Colors.transparent,
-    radius: 8,
-    size: size,
-    upper: false,
-    tracking: 0,
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-  );
+  Widget build(BuildContext context) =>
+      Tag(capital(status), colour: statusColour(status));
 }
 
 /// The server could not be reached and there is nothing older to show.
@@ -326,30 +322,12 @@ class LoadFailed extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => WebCard(
-    padding: const EdgeInsets.all(32),
-    child: Column(
-      children: [
-        Text(
-          "Couldn't load this page",
-          textAlign: TextAlign.center,
-          style: tx(20, Colors.white, weight: black),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Check your connection and try again. The first load of the day can take a minute.',
-          textAlign: TextAlign.center,
-          style: tx(14, Tw.gray400),
-        ),
-        const SizedBox(height: 20),
-        WebButton(
-          'Try Again',
-          onTap: onRetry,
-          fill: Tw.indigo600,
-          size: 14,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => Empty(
+    icon: Icons.cloud_off_rounded,
+    colour: Tw.amber500,
+    title: "Couldn't load this page",
+    text: 'Check your connection and try again. The first load of the day can take a minute.',
+    action: 'Try again',
+    onTap: onRetry,
   );
 }

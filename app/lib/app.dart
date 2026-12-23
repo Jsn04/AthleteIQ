@@ -7,6 +7,8 @@ import 'core/network/offline_banner.dart';
 import 'core/router/app_router.dart';
 import 'core/router/app_routes.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/appearance.dart';
+import 'core/ui/tw.dart';
 import 'features/academy/presentation/upgrade_modal.dart';
 import 'features/auth/application/auth_providers.dart';
 import 'features/checkin/application/checkin_providers.dart';
@@ -45,21 +47,36 @@ class _AthleteIQAppState extends ConsumerState<AthleteIQApp> {
     ref.watch(flushQueueProvider);
     ref.watch(pushRegistrationProvider);
 
+    // The look is settled here, before anything below reads a colour.
+    final brightness = switch (ref.watch(appearanceProvider)) {
+      ThemeMode.light => Brightness.light,
+      ThemeMode.dark => Brightness.dark,
+      ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+    };
+    if (brightness != Look.on.brightness) {
+      Look.use(brightness);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) rebuildAll(this.context as Element);
+      });
+    }
+    final icons = Look.isDark ? Brightness.light : Brightness.dark;
+
     return MaterialApp.router(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
-      // Dark only, like the website, so it does not follow the phone.
-      theme: appTheme(),
+      theme: appTheme(Look.on),
+      themeAnimationDuration: Duration.zero,
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) {
         final mq = MediaQuery.of(context);
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
+          value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.light,
-            statusBarBrightness: Brightness.dark,
+            statusBarIconBrightness: icons,
+            statusBarBrightness: Look.on.brightness,
             systemNavigationBarColor: Colors.transparent,
-            systemNavigationBarIconBrightness: Brightness.light,
+            systemNavigationBarIconBrightness: icons,
+            systemNavigationBarContrastEnforced: false,
           ),
           child: MediaQuery(
             // Respect the phone's text size, within what the layouts handle.

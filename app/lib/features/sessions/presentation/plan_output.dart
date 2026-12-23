@@ -1,30 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/json.dart';
-import '../../../core/utils/whatsapp.dart';
-import '../../../core/web/nav.dart';
-import '../../../core/web/web_kit.dart';
+import '../../../core/ui/kit.dart';
+import '../../../core/ui/stage.dart';
 import '../../athlete/presentation/widgets/athlete_cards.dart' show said;
 import 'session_planner_screen.dart' show SquadReadiness;
 
 List<Json> _list(Object? v) => v is List ? v.whereType<Json>().toList() : [];
 
-({String dot, String word, Color fill, Color ink}) _flag(Object? flag) =>
-    switch (flag) {
-      'REST' => (
-        dot: '🔴',
-        word: 'Rest Today',
-        fill: Tw.red500,
-        ink: Tw.red400,
-      ),
-      'PUSH' => (
-        dot: '🟢',
-        word: 'Push Today',
-        fill: Tw.green500,
-        ink: Tw.green400,
-      ),
-      _ => (dot: '🟡', word: 'Modified', fill: Tw.yellow500, ink: Tw.yellow400),
-    };
+({String dot, String word, Color ink}) _flag(Object? flag) => switch (flag) {
+  'REST' => (dot: '🔴', word: 'Rest', ink: Tw.rose400),
+  'PUSH' => (dot: '🟢', word: 'Push', ink: Tw.emerald400),
+  _ => (dot: '🟡', word: 'Go easier', ink: Tw.amber400),
+};
 
 /// The plan as the website words it for WhatsApp.
 String planMessage(Json plan) {
@@ -52,156 +40,129 @@ String planMessage(Json plan) {
   return '$m';
 }
 
-class SquadTag extends StatelessWidget {
-  const SquadTag(this.text, this.colour, {super.key, this.fill, this.border});
-
-  final String text;
-  final Color colour;
-  final Color? fill;
-  final Color? border;
-
-  @override
-  Widget build(BuildContext context) => Tag(
-    text,
-    colour: colour,
-    fill: fill,
-    border: border,
-    size: 12,
-    radius: 8,
-    tracking: 0,
-    upper: false,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-  );
+/// The finished session, one card at a time: what it is, its blocks and
+/// drills, and who does something different. [squad] is null for a gym, where
+/// the plan is for one person.
+List<Widget> planParts(Json plan, {SquadReadiness? squad}) {
+  final changes = _list(plan['modifications']);
+  final blocks = _list(plan['blocks']);
+  return [
+    _Summary(plan, squad, blocks),
+    const Gap(12),
+    for (final (i, b) in blocks.indexed) ...[_Block(b, i), const Gap(12)],
+    if (changes.isNotEmpty) ...[
+      const Gap(14),
+      const SectionLabel('Who does something different'),
+      const Gap(12),
+      _Changes(changes),
+    ],
+  ];
 }
 
-/// The finished session: blocks, drills, and who does something different.
-class PlanOutput extends StatelessWidget {
-  const PlanOutput(this.plan, {super.key, this.squad, required this.onReset});
+const _blockColours = [Tw.orange500, Tw.blue500, Tw.purple500, Tw.emerald500];
+
+class _Summary extends StatelessWidget {
+  const _Summary(this.plan, this.squad, this.blocks);
 
   final Json plan;
-
-  /// Null for a gym, where the plan is for one person.
   final SquadReadiness? squad;
-  final VoidCallback onReset;
+  final List<Json> blocks;
 
   @override
   Widget build(BuildContext context) {
-    final changes = _list(plan['modifications']);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _header(),
-        const SizedBox(height: 24),
-        for (final (i, b) in _list(plan['blocks']).indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: _block(b, i),
-          ),
-        const SizedBox(height: 8),
-        if (changes.isNotEmpty) ...[
-          _changes(changes),
-          const SizedBox(height: 24),
-        ],
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _button('← New Session', onReset),
-            _button(
-              '📲 Share on WhatsApp',
-              () => openWhatsApp(planMessage(plan)),
-              fill: Tw.green600,
-            ),
-            _button('← Dashboard', () => goHome(context)),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _button(String label, VoidCallback onTap, {Color? fill}) => WebButton(
-    label,
-    onTap: onTap,
-    fill: fill ?? Colors.transparent,
-    colour: fill == null ? Tw.gray400 : Colors.white,
-    border: fill == null ? Tw.gray600 : null,
-    size: 14,
-    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-  );
-
-  Widget _header() {
     final level = '${plan['intensity_level'] ?? ''}';
     final ink = switch (level) {
-      'Recovery' || 'Low' => Tw.green400,
-      'Medium' || 'Moderate' => Tw.yellow400,
-      'High' => Tw.red400,
-      _ => null,
+      'Recovery' || 'Low' => Stage.risk('green'),
+      'Medium' || 'Moderate' => Stage.risk('yellow'),
+      'High' => Stage.risk('red'),
+      _ => Stage.risk(null),
     };
-    return WebCard(
-      padding: const EdgeInsets.all(20),
+    final minutes = [
+      for (final b in blocks) (num.tryParse('${b['duration_min']}') ?? 0),
+    ];
+    final total = minutes.fold<num>(0, (a, b) => a + b);
+    return Stage(
+      light: ink,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             '${plan['session_title'] ?? 'Your session'}',
-            style: tx(20, Colors.white, weight: black),
+            style: tx(
+              23,
+              Colors.white,
+              weight: bold,
+              tracking: tight,
+              height: 1.25,
+            ),
           ),
           if (said(plan['coach_note']) case final note?)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                '💬 $note',
-                style: tx(14, Tw.gray400, height: relaxed),
-              ),
+              child: Text(note, style: tx(14.5, Stage.muted, height: 1.55)),
             ),
-          if (level.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Tag(
-                level,
-                colour: ink ?? Tw.gray400,
-                fill: ink?.withValues(alpha: .2) ?? Tw.gray700,
-                border: ink?.withValues(alpha: .3) ?? Tw.gray600,
-                size: 12,
-                weight: black,
-                radius: 12,
-                tracking: 0,
-                upper: false,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (total > 0)
+                Tag(
+                  '$total min',
+                  colour: Colors.white,
+                  fill: const Color(0x1FFFFFFF),
+                  icon: Icons.schedule_rounded,
                 ),
-              ),
-            ),
-          if (said(plan['warning']) case final warning?)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(top: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Tw.yellow500.withValues(alpha: .1),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Tw.yellow500.withValues(alpha: .2)),
-              ),
-              child: Text(
-                '⚠️ $warning',
-                style: tx(12, Tw.yellow400, weight: bold),
-              ),
-            ),
-          if (squad case final s?)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              if (level.isNotEmpty)
+                Tag('$level intensity', colour: ink, dot: true),
+              if (squad case final s?)
+                Tag(
+                  '${s.total} athletes',
+                  colour: Colors.white,
+                  fill: const Color(0x1FFFFFFF),
+                  icon: Icons.groups_rounded,
+                ),
+            ],
+          ),
+          if (total > 0) ...[
+            const SizedBox(height: 18),
+            // How the time is shared out.
+            ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Row(
                 children: [
-                  SquadTag(
-                    '👥 ${s.total} athletes',
-                    Tw.gray300,
-                    fill: Tw.gray700.withValues(alpha: .6),
-                    border: Tw.gray600.withValues(alpha: .5),
+                  for (final (i, m) in minutes.indexed)
+                    if (m > 0)
+                      Expanded(
+                        flex: m.ceil(),
+                        child: Container(
+                          height: 9,
+                          margin: EdgeInsets.only(left: i == 0 ? 0 : 3),
+                          color: _blockColours[i % 4],
+                        ),
+                      ),
+                ],
+              ),
+            ),
+          ],
+          if (said(plan['warning']) case final warning?)
+            Padding(
+              padding: const EdgeInsets.only(top: 18),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 19,
+                    color: Stage.risk('yellow'),
                   ),
-                  ...s.tags,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      warning,
+                      style: tx(14, Stage.risk('yellow'), height: 1.45),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -209,138 +170,153 @@ class PlanOutput extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _block(Json b, int i) {
-    final colour = const [
-      Tw.orange500,
-      Tw.blue500,
-      Tw.purple500,
-      Tw.green500,
-    ][i % 4];
-    return WebCard(
-      padding: const EdgeInsets.all(20),
-      colour: colour.withValues(alpha: .05),
-      border: colour.withValues(alpha: .3),
+class _Block extends StatelessWidget {
+  const _Block(this.block, this.index);
+
+  final Json block;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = block;
+    final colour = _blockColours[index % 4];
+    final drills = _list(b['drills']);
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colour.withValues(alpha: .16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text('${index + 1}', style: score(20, colour)),
+              ),
+              const SizedBox(width: 13),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${b['name'] ?? ''}'.toUpperCase(),
-                      style: tx(
-                        14,
-                        Colors.white,
-                        weight: black,
-                        tracking: wider,
-                      ),
-                    ),
-                    if (said(b['objective']) case final why?)
-                      Text(why, style: tx(12, Tw.gray400)),
-                  ],
+                child: Text(
+                  '${b['name'] ?? ''}',
+                  style: tx(17, Tw.ink, weight: bold, height: 1.3),
                 ),
               ),
               const SizedBox(width: 8),
-              SquadTag(
+              Text(
                 '${b['duration_min']} min',
-                Tw.gray300,
-                fill: Tw.gray800,
-                border: Tw.gray700,
+                style: tx(14, Tw.gray400, weight: semibold),
               ),
             ],
           ),
-          for (final d in _list(b['drills']))
-            Padding(padding: const EdgeInsets.only(top: 12), child: _drill(d)),
+          if (said(b['objective']) case final why?)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(why, style: tx(14, Tw.gray500, height: 1.5)),
+            ),
+          for (final d in drills) ...[
+            Divider(height: 33, color: Tw.gray700),
+            _drill(d),
+          ],
         ],
       ),
     );
   }
 
-  Widget _drill(Json d) => WebCard.inset(
-    colour: Tw.gray700.withValues(alpha: .4),
-    border: Tw.gray600.withValues(alpha: .4),
-    padding: const EdgeInsets.all(16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${d['name'] ?? ''}',
-                style: tx(14, Colors.white, weight: bold),
-              ),
+  Widget _drill(Json d) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${d['name'] ?? ''}',
+              style: tx(15.5, Tw.ink, weight: semibold, height: 1.35),
             ),
-            const SizedBox(width: 8),
-            SquadTag(
-              '⏱ ${d['duration_min']} min',
-              Tw.gray300,
-              fill: Tw.gray700,
-              border: Tw.gray600,
-            ),
-          ],
-        ),
-        if (said(d['setup']) case final setup?)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(setup, style: tx(12, Tw.gray400, height: relaxed)),
           ),
-        if (said(d['coaching_cue']) case final cue?) ...[
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Divider(height: 1, color: Color(0x0DFFFFFF)),
-          ),
-          Text('🎯 $cue', style: tx(12, Tw.purple400, height: relaxed)),
+          const SizedBox(width: 8),
+          Text('${d['duration_min']} min', style: tx(13, Tw.gray500)),
         ],
-      ],
-    ),
+      ),
+      if (said(d['setup']) case final setup?)
+        Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: Text(setup, style: tx(14, Tw.gray400, height: 1.55)),
+        ),
+      if (said(d['coaching_cue']) case final cue?)
+        Padding(
+          padding: const EdgeInsets.only(top: 9),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.campaign_outlined, size: 18, color: Tw.indigo400),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(cue, style: tx(14, Tw.indigo400, height: 1.45)),
+              ),
+            ],
+          ),
+        ),
+    ],
   );
+}
 
-  Widget _changes(List<Json> changes) => WebCard(
-    padding: const EdgeInsets.all(20),
+class _Changes extends StatelessWidget {
+  const _Changes(this.changes);
+
+  final List<Json> changes;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Label('Individual Modifications', size: 14, colour: Colors.white),
-        const SizedBox(height: 4),
-        for (final c in changes)
-          if (_flag(c['flag']) case final f)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: WebCard.inset(
-                colour: f.fill.withValues(alpha: .1),
-                border: f.fill.withValues(alpha: .2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
+        for (final (i, c) in changes.indexed) ...[
+          if (i > 0) Divider(height: 1, color: Tw.gray700),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Avatar('${c['athlete_name'] ?? ''}', size: 40),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${c['athlete_name'] ?? ''}',
+                              style: tx(15, Tw.ink, weight: semibold),
+                            ),
+                          ),
+                          Tag(
+                            _flag(c['flag']).word,
+                            colour: _flag(c['flag']).ink,
+                          ),
+                        ],
+                      ),
+                      if (said(c['modification']) case final what?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
                           child: Text(
-                            '${f.dot} ${c['athlete_name'] ?? ''}',
-                            style: tx(14, Colors.white, weight: bold),
+                            what,
+                            style: tx(14, Tw.gray400, height: 1.5),
                           ),
                         ),
-                        Text(f.word, style: tx(12, f.ink, weight: black)),
-                      ],
-                    ),
-                    if (said(c['modification']) case final what?)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          what,
-                          style: tx(12, Tw.gray400, height: relaxed),
-                        ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
+          ),
+        ],
       ],
     ),
   );

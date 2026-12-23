@@ -12,40 +12,36 @@ import 'package:printing/printing.dart';
 import '../../../core/constants/app_config.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/utils/whatsapp.dart';
-import '../../../core/web/web_form.dart';
-import '../../../core/web/web_kit.dart';
+import '../../../core/ui/form.dart';
+import '../../../core/ui/kit.dart';
+import '../../../core/ui/stage.dart';
 import '../../auth/application/auth_providers.dart';
 import '../application/athlete_providers.dart';
-import 'widgets/athlete_cards.dart' show capital;
+import 'widgets/athlete_cards.dart';
 
 /// The weekly report, over whichever page it was opened from. A coach can
 /// add a note and send it to the parent; a parent only reads it.
 Future<void> showWeeklyReport(BuildContext context, String name) =>
-    showGeneralDialog<void>(
-      context: context,
-      barrierColor: Colors.black.withValues(alpha: .9),
-      transitionDuration: const Duration(milliseconds: 220),
-      transitionBuilder: (_, t, _, child) =>
-          FadeTransition(opacity: t, child: child),
-      pageBuilder: (_, _, _) => WeeklyReport(name: name),
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => WeeklyReport(name: name),
+      ),
     );
 
-const _green = Color(0xFF1D9E75);
-const _amber = Color(0xFFEF9F27);
-const _red = Color(0xFFE24B4A);
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 DateTime? _date(Object? v) => DateTime.tryParse('${v ?? ''}');
 String _on(Object? v, String pattern) {
   final d = _date(v);
-  return d == null ? '—' : DateFormat(pattern).format(d);
+  return d == null ? '–' : DateFormat(pattern).format(d);
 }
 
 String loadWord(num acwr) => switch (acwr) {
   0 => 'Not enough data yet',
-  > 1.5 => 'Too much — rest needed',
-  > 1.3 => 'Getting high — ease off',
-  < 0.8 => 'Too little — increase load',
+  > 1.5 => 'Too much, rest needed',
+  > 1.3 => 'Getting high, ease off',
+  < 0.8 => 'Too little, build it up',
   _ => 'Just right',
 };
 
@@ -81,14 +77,7 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
     final report = ref.watch(weeklyReportProvider(widget.name));
     return report.when(
       skipLoadingOnRefresh: true,
-      loading: () => _centre([
-        const SizedBox.square(
-          dimension: 48,
-          child: CircularProgressIndicator(strokeWidth: 4, color: Tw.blue600),
-        ),
-        const SizedBox(height: 16),
-        Text('Loading report...', style: tx(18, Colors.white, weight: black)),
-      ]),
+      loading: () => _page([const PageSkeleton()]),
       error: (_, _) => _failed(),
       data: (r) {
         if (r.isEmpty) return _failed();
@@ -104,33 +93,26 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
     );
   }
 
-  Widget _centre(List<Widget> children) => Material(
-    type: MaterialType.transparency,
-    child: Center(
-      child: Column(mainAxisSize: MainAxisSize.min, children: children),
-    ),
+  Widget _page(List<Widget> children, {String? sub, Widget? bottom}) => AppPage(
+    title: 'Weekly report',
+    sub: sub ?? widget.name,
+    pacer: false,
+    leading: RoundIcon(Icons.close_rounded, label: 'Close', onTap: _close),
+    bottom: bottom == null
+        ? null
+        : SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: bottom,
+            ),
+          ),
+    children: children,
   );
 
-  Widget _failed() => _centre([
-    Text(
-      'Could not load report. Please try again.',
-      textAlign: TextAlign.center,
-      style: tx(16, Tw.rose400, weight: black),
-    ),
-    const SizedBox(height: 16),
-    WebButton(
-      'Try Again',
-      onTap: () => ref.invalidate(weeklyReportProvider(widget.name)),
-      fill: Tw.indigo600,
-      size: 14,
-    ),
-    const SizedBox(height: 4),
-    WebButton(
-      'Close',
-      onTap: _close,
-      colour: Tw.gray400,
-      size: 14,
-      weight: FontWeight.w400,
+  Widget _failed() => _page([
+    LoadFailed(
+      onRetry: () => ref.invalidate(weeklyReportProvider(widget.name)),
     ),
   ]);
 
@@ -138,120 +120,55 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
 
   Widget _inProgress(Json r) {
     final left = (r['days_remaining'] as num? ?? 0).toInt();
-    Widget line(String label, Object? value, [Color c = Colors.white]) =>
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: tx(12, Tw.gray500))),
-              Text('${value ?? 0}', style: tx(14, c, weight: black)),
-            ],
-          ),
-        );
-    return _centre([
-      Container(
-        margin: const EdgeInsets.all(16),
-        constraints: const BoxConstraints(maxWidth: 384),
-        padding: const EdgeInsets.all(32),
-        decoration: BoxDecoration(
-          color: Tw.gray900,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Tw.gray800),
-        ),
+    return _page([
+      Stage(
+        centre: const Offset(.5, .3),
+        padding: const EdgeInsets.fromLTRB(22, 32, 22, 26),
         child: Column(
           children: [
-            WebRing(
+            Dial(
               value: (7 - left) / 7 * 100,
-              colour: Tw.indigo600,
-              size: 80,
-              child: Text(
-                '${7 - left}/7',
-                style: tx(14, Colors.white, weight: black),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Label(
-              'Week of ${_on(r['week_start'], 'd MMM')}',
-              size: 11,
-              weight: bold,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Week in Progress',
-              style: tx(20, Colors.white, weight: black),
-            ),
-            const SizedBox(height: 4),
-            Text.rich(
-              TextSpan(
-                text: 'The full report for ',
-                children: [
-                  TextSpan(
-                    text: widget.name,
-                    style: tx(14, Colors.white, weight: bold),
-                  ),
-                  const TextSpan(
-                    text: ' will be generated once the week is complete.',
-                  ),
-                ],
-              ),
-              textAlign: TextAlign.center,
-              style: tx(14, Tw.gray400, height: relaxed),
-            ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Tw.gray800.withValues(alpha: .6),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Tw.gray700),
-              ),
+              colour: const Color(0xFF818CF8),
+              size: 148,
+              stroke: 12,
+              track: Stage.track,
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  line('Check-ins logged', r['checkins_so_far']),
-                  line('Sessions logged', r['sessions_so_far']),
-                  line('Days remaining', left, Tw.indigo400),
+                  Text('${7 - left}', style: score(58, Colors.white)),
+                  Text('of 7 days', style: tx(13, Stage.muted)),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Tw.indigo500.withValues(alpha: .1),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Tw.indigo500.withValues(alpha: .2)),
-              ),
-              child: Text.rich(
-                TextSpan(
-                  text: 'Come back on ',
-                  children: [
-                    TextSpan(
-                      text: _on(r['week_end'], 'EEEE d MMMM'),
-                      style: tx(12, Tw.indigo200, weight: black),
-                    ),
-                    const TextSpan(
-                      text: ' for the full report — attendance, training load, injury signals, and next-week plan.',
-                    ),
-                  ],
-                ),
-                textAlign: TextAlign.center,
-                style: tx(12, Tw.indigo300, weight: semibold, height: relaxed),
+            const SizedBox(height: 22),
+            Text(
+              'The week is still running',
+              textAlign: TextAlign.center,
+              style: tx(
+                21,
+                Colors.white,
+                weight: bold,
+                tracking: tight,
+                height: 1.3,
               ),
             ),
-            const SizedBox(height: 24),
-            WebButton(
-              'Got it',
-              onTap: _close,
-              fill: Tw.gray800,
-              size: 14,
-              weight: black,
-              wide: true,
-              padding: const EdgeInsets.symmetric(vertical: 12),
+            const SizedBox(height: 6),
+            Text(
+              "${Fmt.firstName(widget.name)}'s report is ready on ${_on(r['week_end'], 'EEEE d MMMM')}, with attendance, training load, injuries and a plan for next week.",
+              textAlign: TextAlign.center,
+              style: tx(14.5, Stage.muted, height: 1.55),
             ),
           ],
         ),
       ),
-    ]);
+      const Gap(12),
+      PairGrid(
+        children: [
+          StatCard(label: 'Check-ins so far', value: r['checkins_so_far'] ?? 0),
+          StatCard(label: 'Sessions so far', value: r['sessions_so_far'] ?? 0),
+        ],
+      ),
+    ], sub: '${widget.name}  ·  from ${_on(r['week_start'], 'd MMMM')}');
   }
 
   // ── the report ────────────────────────────────────────────────────────
@@ -261,363 +178,232 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
     final coach = me?.isCoach ?? false;
     final phone = coach
         ? '${ref.watch(recordProvider(widget.name)).value?['parent_phone'] ?? ''}'
+              .trim()
         : '';
-    return Scaffold(
-      backgroundColor: Tw.gray900,
-      body: Column(
+    return _page(
+      [
+        if (_link != null) ...[
+          QuietButton(
+            _copied ? 'Copied' : 'Copy the link to the PDF',
+            icon: _copied ? Icons.check_rounded : Icons.link_rounded,
+            onTap: _copy,
+          ),
+          const Gap(12),
+        ],
+        RepaintBoundary(
+          key: _sheet,
+          child: ColoredBox(
+            color: Tw.gray900,
+            child: _body(r, coach, me?.staffWord ?? 'coach'),
+          ),
+        ),
+      ],
+      sub: '${widget.name}  ·  ${_span(r)}',
+      bottom: Row(
         children: [
-          _bar(r, phone.trim()),
           Expanded(
-            child: SingleChildScrollView(
-              child: RepaintBoundary(
-                key: _sheet,
-                child: ColoredBox(
-                  color: Tw.gray900,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
-                    child: _body(r, coach, me?.staffWord ?? 'coach'),
-                  ),
-                ),
-              ),
+            child: AppButton(
+              _printing ? 'Making it' : 'PDF',
+              icon: Icons.ios_share_rounded,
+              onTap: () => _pdf(r),
+              busy: _printing,
+              fill: phone.isEmpty ? Tw.indigo600 : Tw.gray850,
+              wide: true,
             ),
           ),
+          if (phone.isNotEmpty) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: AppButton(
+                'Send to parent',
+                icon: Icons.send_rounded,
+                onTap: () => _whatsApp(r, phone),
+                fill: Tw.green600,
+                wide: true,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _bar(Json r, String phone) => Container(
-    padding: EdgeInsets.fromLTRB(
-      16,
-      12 + MediaQuery.viewPaddingOf(context).top,
-      16,
-      12,
-    ),
-    decoration: const BoxDecoration(
-      color: Tw.gray950,
-      border: Border(bottom: BorderSide(color: Tw.gray800)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          '${widget.name} — Weekly Report',
-          style: tx(14, Colors.white, weight: black),
-        ),
-        Text(
-          r['already_existed'] == true
-              ? 'Generated on ${_on(r['generated_at'], 'EEEE d MMM')}'
-              : 'Just generated',
-          style: tx(10, Tw.gray500),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (phone.isNotEmpty)
-              WebButton(
-                '📲 Send to Parent',
-                onTap: () => _whatsApp(r, phone),
-                fill: Tw.green600,
-                weight: black,
-              ),
-            WebButton(
-              _printing ? '⏳ Generating...' : '⬇ PDF',
-              onTap: _printing ? null : () => _pdf(r),
-              fill: Tw.blue600,
-              weight: black,
-            ),
-            if (_link != null)
-              WebButton(
-                _copied ? '✓ Copied!' : '🔗 Copy Link',
-                onTap: _copy,
-                fill: Tw.indigo600,
-                weight: black,
-              ),
-            WebButton(
-              '✕ Close',
-              onTap: _close,
-              fill: Tw.gray800,
-              weight: black,
-            ),
-          ],
-        ),
-      ],
+  String _span(Json r) =>
+      '${_on(r['week_start'], 'd MMM')} to ${_on(r['week_end'], 'd MMM')}';
+
+  Widget _card(String title, List<Widget> children) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [Label(title, size: 12), ...children],
+      ),
     ),
   );
 
   Widget _body(Json r, bool coach, String staff) {
-    final avg = r['avg_readiness'] as num? ?? 0;
-    final delta = r['delta'] as num? ?? 0;
+    final energy = ((r['avg_readiness'] as num? ?? 0) * 10).round();
+    final delta = ((r['delta'] as num? ?? 0) * 10).round();
     final acwr = r['acwr'] as num? ?? 0;
-    final flags = (r['flags'] as List? ?? const []).whereType<Map>().toList();
-    final hurt = (r['injuries'] as List? ?? const []).whereType<Map>().toList();
-    final steps = (r['next_steps'] as List? ?? const [])
-        .whereType<Map>()
-        .toList();
-    final told = (r['flag_descriptions'] as List? ?? const []);
+    final flags = rowsOf(r['flags']);
+    final hurt = rowsOf(r['injuries']);
+    final steps = rowsOf(r['next_steps']);
+    final told = r['flag_descriptions'] as List? ?? const [];
     final alerts = flags.length + hurt.length;
-    final loadColour = switch (acwr) {
-      > 1.5 => Tw.rose400,
-      > 1.3 => Tw.amber400,
-      < 0.8 => Tw.amber400,
-      _ => Tw.emerald400,
+    final level = energy >= 70
+        ? 'green'
+        : energy >= 50
+        ? 'yellow'
+        : 'red';
+    final load = switch (acwr) {
+      0 => Tw.gray500,
+      > 1.5 => Tw.rose500,
+      > 1.3 || < 0.8 => Tw.amber500,
+      _ => Tw.emerald500,
     };
-    final verdict = delta >= 1
-        ? Tw.emerald400
-        : delta <= -1
-        ? Tw.rose400
-        : null;
-    final first = Fmt.firstName(widget.name);
-
-    Widget small(String t) =>
-        Text(t.toUpperCase(), style: tx(10, Tw.gray500, weight: bold));
-    Widget box(String label, List<Widget> children) => WebCard(
-      radius: 12,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [small(label), const SizedBox(height: 8), ...children],
-      ),
-    );
-    Widget big(Object v, Object of, Color c) => Text.rich(
-      TextSpan(
-        text: '$v',
-        style: tx(30, c, weight: black),
-        children: [
-          TextSpan(
-            text: '/$of',
-            style: tx(14, Tw.gray500, weight: bold),
-          ),
-        ],
-      ),
-    );
-    Widget card(List<Widget> children) => WebCard(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
-      ),
-    );
+    final verdict = '${r['verdict'] ?? ''}';
+    final note = _note.text.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        card([
-          Row(
+        Stage(
+          light: Stage.risk(level),
+          padding: const EdgeInsets.all(20),
+          child: Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Tw.blue600.withValues(alpha: .2),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Tw.blue500.withValues(alpha: .3)),
-                ),
-                child: Text(
-                  Fmt.initials(widget.name),
-                  style: tx(14, Tw.blue400, weight: black),
+              Dial(
+                value: energy,
+                colour: Stage.risk(level),
+                size: 116,
+                stroke: 10,
+                track: Stage.track,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('$energy', style: score(46, Colors.white)),
+                    Text('Energy', style: tx(12, Stage.muted)),
+                  ],
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 20),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       widget.name,
-                      style: tx(18, Colors.white, weight: black, height: 1.25),
+                      style: tx(
+                        19,
+                        Colors.white,
+                        weight: bold,
+                        tracking: tight,
+                        height: 1.25,
+                      ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      '${_on(r['week_start'], 'd MMM')} – ${_on(r['week_end'], 'd MMM yyyy')}',
-                      style: tx(12, Tw.gray500),
-                    ),
+                    Text(_span(r), style: tx(13, Stage.muted)),
+                    if (verdict.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        verdict,
+                        style: tx(
+                          14.5,
+                          Stage.risk(level),
+                          weight: semibold,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                    if (delta != 0)
+                      Text(
+                        '${delta > 0 ? 'Up' : 'Down'} ${delta.abs()} on last week',
+                        style: tx(13, Stage.muted, height: 1.5),
+                      ),
                   ],
                 ),
               ),
             ],
           ),
-          if ('${r['verdict'] ?? ''}'.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Tag(
-                '${r['verdict']}',
-                colour: verdict ?? Tw.gray300,
-                fill: verdict == null ? Tw.gray700 : null,
-                border: verdict == null ? Tw.gray600 : null,
-                size: 12,
-                weight: black,
-                tracking: 0,
-                upper: false,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-              ),
-            ),
-        ]),
-        const SizedBox(height: 16),
+        ),
+        const SizedBox(height: 12),
         PairGrid(
-          gap: 12,
           children: [
-            box('Average energy this week', [
-              big(
-                (avg * 10).round(),
-                100,
-                avg >= 7
-                    ? Tw.emerald400
-                    : avg >= 5
-                    ? Tw.amber400
-                    : Tw.rose400,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${delta >= 0 ? '+' : ''}${(delta * 10).round()} points vs last week',
-                style: tx(
-                  12,
-                  delta >= 0 ? Tw.emerald400 : Tw.rose400,
-                  weight: bold,
-                ),
-              ),
-            ]),
-            box('Sessions attended', [
-              big(
-                r['sessions_present'] ?? 0,
-                r['sessions_total'] ?? 0,
-                Colors.white,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${r['attendance_pct'] ?? 0}% attendance rate',
-                style: tx(12, Tw.gray400, weight: bold),
-              ),
-            ]),
-            box('Training load', [
-              const SizedBox(height: 4),
-              Text(loadWord(acwr), style: tx(18, loadColour, weight: black)),
-              const SizedBox(height: 4),
-              Text('ACWR: $acwr', style: tx(10, Tw.gray500)),
-            ]),
-            box('Alerts this week', [
-              Text(
-                '$alerts',
-                style: tx(
-                  30,
-                  alerts > 0 ? Tw.amber400 : Tw.emerald400,
-                  weight: black,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                alerts == 0 ? 'All clear' : 'See alerts below',
-                style: tx(12, Tw.gray400, weight: bold),
-              ),
-            ]),
+            StatCard(
+              label: 'Attendance',
+              value:
+                  '${r['sessions_present'] ?? 0}/${r['sessions_total'] ?? 0}',
+              sub: '${r['attendance_pct'] ?? 0}% of sessions',
+            ),
+            StatCard(
+              label: 'Things to watch',
+              value: alerts,
+              colour: alerts > 0 ? Tw.amber400 : Tw.emerald400,
+              sub: alerts == 0 ? 'All clear' : 'Listed below',
+            ),
           ],
         ),
-        const SizedBox(height: 16),
-        card([
-          small('How energy changed this week'),
-          const SizedBox(height: 4),
+        _card('Energy through the week', [
+          const SizedBox(height: 16),
           _energy(r),
         ]),
-        const SizedBox(height: 16),
-        card([
-          small('Attendance this week'),
-          const SizedBox(height: 12),
+        _card('Sessions attended', [
+          const SizedBox(height: 16),
           _attendance(r),
-          const SizedBox(height: 12),
-          Text(
-            '${r['sessions_present'] ?? 0} out of ${r['sessions_total'] ?? 0} sessions attended',
-            style: tx(12, Tw.gray500),
-          ),
         ]),
-        const SizedBox(height: 12),
-        card([
-          small('Training load check'),
-          const SizedBox(height: 12),
+        _card('Training load', [
+          const SizedBox(height: 10),
+          Text(
+            loadWord(acwr),
+            style: tx(19, acwrColour(acwr), weight: bold, height: 1.3),
+          ),
+          const SizedBox(height: 14),
+          _LoadScale(acwr.toDouble(), load),
+          const SizedBox(height: 16),
           for (final (label, value) in [
             ("This week's effort", r['acute_load']),
-            ('Monthly average', r['chronic_load']),
+            ('Their monthly average', r['chronic_load']),
           ])
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(top: 6),
               child: Row(
                 children: [
-                  Expanded(child: Text(label, style: tx(12, Tw.gray400))),
+                  Expanded(child: Text(label, style: tx(14, Tw.gray400))),
                   Text(
-                    '${value ?? 0} units',
-                    style: tx(12, Colors.white, weight: bold),
+                    '${value ?? 0}',
+                    style: tx(14, Tw.ink, weight: semibold),
                   ),
                 ],
               ),
             ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(
-                child: GrowBar(
-                  value: acwr / 2,
-                  height: 8,
-                  track: Tw.gray700,
-                  colour: switch (acwr) {
-                    > 1.5 => _red,
-                    > 1.3 => _amber,
-                    < 0.8 => _amber,
-                    _ => _green,
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(loadWord(acwr), style: tx(12, loadColour, weight: black)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text('Safe zone: 0.8 – 1.3 ratio', style: tx(10, Tw.gray500)),
         ]),
-        const SizedBox(height: 16),
-        if (alerts > 0) ...[
-          card([
-            small('Things to watch'),
+        if (alerts > 0)
+          _card('Things to watch', [
             for (final f in flags)
               _alert(
-                Tw.amber400,
-                'Energy dropped sharply on ${_on(f['date'], 'EEEE d MMM')}',
-                'Score fell from ${f['from']} to ${f['to']} — a drop of ${f['drop']} points in one day. ${told.isNotEmpty ? Fmt.prose(told.first) : 'Keep an eye on energy levels next week.'}',
+                Tw.amber500,
+                'Energy dropped on ${_on(f['date'], 'EEEE d MMM')}',
+                'From ${f['from']} to ${f['to']} in a day. ${told.isNotEmpty ? Fmt.prose(told.first) : 'Worth keeping an eye on next week.'}',
               ),
             for (final i in hurt)
               _alert(
-                Tw.rose400,
-                '${i['body_part']} ${i['injury_type']} — still ${i['status']}',
-                '${capital(i['severity'])} severity. Logged on ${i['date_occurred']}. ${capital(staff)} is monitoring during sessions.',
+                Tw.rose500,
+                '${i['body_part']} ${'${i['injury_type']}'.toLowerCase()}, still ${i['status']}',
+                '${capital(i['severity'])}, logged on ${_on(i['date_occurred'], 'd MMMM')}. ${capital(staff)} is watching it in sessions.',
               ),
           ]),
-          const SizedBox(height: 16),
-        ],
-        card([
-          small('What to focus on next week'),
-          const SizedBox(height: 4),
-          Text(
-            '${steps.length} step${steps.length == 1 ? '' : 's'} to help $first improve next week',
-            style: tx(12, Tw.gray500),
-          ),
-          const SizedBox(height: 4),
-          for (final (i, s) in steps.indexed)
-            _step(i, s, i == steps.length - 1),
-        ]),
-        const SizedBox(height: 16),
+        if (steps.isNotEmpty)
+          _card('What to work on next week', [
+            for (final (i, s) in steps.indexed) _step(i, s),
+          ]),
         if (coach)
-          card([
-            small("$staff's personal note (optional)"),
+          _card('A note from you', [
             const SizedBox(height: 12),
-            WebInput(
+            AppInput(
               controller: _note,
-              hint: "Add a personal note for $first's parent...",
+              hint: "Something for ${Fmt.firstName(widget.name)}'s parents",
               lines: 3,
-              focus: Tw.blue500,
               capitals: TextCapitalization.sentences,
             ),
             const SizedBox(height: 12),
@@ -625,44 +411,45 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
               children: [
                 Expanded(
                   child: Text(
-                    'This note will appear at the bottom of the PDF',
-                    style: tx(10, Tw.gray500),
+                    'It goes at the end of the PDF.',
+                    style: tx(13, Tw.gray500),
                   ),
                 ),
                 const SizedBox(width: 12),
-                WebButton(
+                AppButton(
                   _saved
-                      ? '✓ Saved'
+                      ? 'Saved'
                       : _saving
-                      ? 'Saving...'
-                      : 'Save Note',
-                  onTap: _saving ? null : () => _saveNote(r),
-                  fill: Tw.blue600,
-                  weight: black,
+                      ? 'Saving'
+                      : 'Save note',
+                  icon: _saved ? Icons.check_rounded : null,
+                  onTap: () => _saveNote(r),
+                  busy: _saving,
+                  fill: Tw.indigo600,
                 ),
               ],
             ),
           ])
-        else if (_note.text.trim().isNotEmpty)
-          card([
-            small("$staff's Note"),
-            const SizedBox(height: 12),
-            Text(_note.text.trim(), style: tx(14, Tw.gray200, height: relaxed)),
+        else if (note.isNotEmpty)
+          _card('From the $staff', [
+            const SizedBox(height: 10),
+            Text(note, style: tx(15, Tw.gray200, height: 1.55)),
           ]),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         Text(
-          "Generated by AthleteIQ · ${_on(r['generated_at'], 'd MMMM yyyy')}\nThis report is shared with ${widget.name}'s parent/guardian.",
+          "AthleteIQ, ${_on(r['generated_at'], 'd MMMM yyyy')}. Shared with ${widget.name}'s parents.",
           textAlign: TextAlign.center,
-          style: tx(10, Tw.gray500, height: relaxed),
+          style: tx(12.5, Tw.gray500, height: 1.5),
         ),
+        const SizedBox(height: 8),
       ],
     );
   }
 
   Widget _energy(Json r) {
     final points = [
-      for (final s in (r['readiness_scores'] as List? ?? const []))
-        if (s is Map && s['score'] is num)
+      for (final s in rowsOf(r['readiness_scores']))
+        if (s['score'] is num)
           (
             day: switch (_date(s['date'])) {
               final d? => _days[d.weekday - 1],
@@ -672,30 +459,24 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
           ),
     ];
     if (points.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Center(
-          child: Text(
-            'No check-in data for this week yet.',
-            style: tx(12, Tw.gray500),
-          ),
-        ),
+      return Text(
+        'No check-ins this week, so there is nothing to draw.',
+        style: tx(14, Tw.gray500, height: 1.5),
       );
     }
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: 140,
-          width: double.infinity,
-          child: CustomPaint(painter: _EnergyLine(points)),
+          height: 150,
+          child: CustomPaint(painter: _EnergyLine(points, Look.on)),
         ),
         if ('${r['trend_summary'] ?? ''}'.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: 14),
             child: Text(
               Fmt.prose(r['trend_summary']),
-              style: tx(12, Tw.gray400, height: relaxed),
+              style: tx(14, Tw.gray400, height: 1.55),
             ),
           ),
       ],
@@ -705,64 +486,75 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
   Widget _attendance(Json r) {
     final start = _date(r['week_start']);
     final by = r['attendance_by_day'] as Map? ?? const {};
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    if (start == null) return const SizedBox.shrink();
+    return Row(
       children: [
-        for (var i = 0; i < 6 && start != null; i++)
-          Builder(
-            builder: (_) {
-              final day = DateTime(start.year, start.month, start.day + i);
-              final status = by[DateFormat('yyyy-MM-dd').format(day)];
-              final (mark, colour, fill) = switch (status) {
-                'present' => (
-                  '✓',
-                  Tw.emerald400,
-                  Tw.emerald500.withValues(alpha: .2),
-                ),
-                'absent' => ('✗', Tw.rose400, Tw.rose500.withValues(alpha: .2)),
-                _ => ('—', Tw.gray500, Tw.gray700),
-              };
-              return Column(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: fill,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(mark, style: tx(12, colour, weight: black)),
+        for (var i = 0; i < 6; i++)
+          Expanded(
+            child: Builder(
+              builder: (_) {
+                final day = DateTime(start.year, start.month, start.day + i);
+                final status = by[DateFormat('yyyy-MM-dd').format(day)];
+                final (icon, ink, fill) = switch (status) {
+                  'present' => (
+                    Icons.check_rounded,
+                    Colors.white,
+                    Tw.emerald500,
                   ),
-                  const SizedBox(height: 4),
-                  Text(_days[i], style: tx(9, Tw.gray500)),
-                ],
-              );
-            },
+                  'absent' => (
+                    Icons.close_rounded,
+                    Tw.rose400,
+                    Tw.rose500.withValues(alpha: .16),
+                  ),
+                  _ => (Icons.remove_rounded, Tw.gray500, Tw.gray850),
+                };
+                return Semantics(
+                  label: '${_days[i]}, ${status ?? 'no session'}',
+                  excludeSemantics: true,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: fill,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon, size: 19, color: ink),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(_days[i], style: tx(12, Tw.gray500)),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
       ],
     );
   }
 
   Widget _alert(Color dot, String title, String text) => Padding(
-    padding: const EdgeInsets.only(top: 12),
+    padding: const EdgeInsets.only(top: 16),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 8,
-          height: 8,
-          margin: const EdgeInsets.only(top: 6, right: 12),
+          width: 9,
+          height: 9,
+          margin: const EdgeInsets.only(top: 6, right: 13),
           decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
         ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: tx(14, Colors.white, weight: bold)),
-              const SizedBox(height: 4),
-              Text(text, style: tx(12, Tw.gray400, height: relaxed)),
+              Text(
+                title,
+                style: tx(15, Tw.ink, weight: semibold, height: 1.35),
+              ),
+              const SizedBox(height: 3),
+              Text(text, style: tx(14, Tw.gray400, height: 1.5)),
             ],
           ),
         ),
@@ -770,55 +562,43 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
     ),
   );
 
-  Widget _step(int i, Map s, bool last) {
+  Widget _step(int i, Json s) {
     final (colour, label) = switch (s['tag']) {
-      'coach' => (Tw.blue400, 'Coach to action'),
-      'home' => (Tw.emerald400, 'Parent to do at home'),
-      _ => (Tw.amber400, 'Coach + Parent'),
+      'coach' => (Tw.blue400, 'For the coach'),
+      'home' => (Tw.emerald400, 'At home'),
+      _ => (Tw.amber400, 'Both'),
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: Tw.gray700)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 28,
-            height: 28,
+            width: 32,
+            height: 32,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Tw.blue600.withValues(alpha: .2),
+              color: Tw.indigo500.withValues(alpha: .16),
               shape: BoxShape.circle,
-              border: Border.all(color: Tw.blue500.withValues(alpha: .3)),
             ),
-            child: Text('${i + 1}', style: tx(12, Tw.blue400, weight: black)),
+            child: Text('${i + 1}', style: score(17, Tw.indigo400)),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 13),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   Fmt.prose(s['title']),
-                  style: tx(14, Colors.white, weight: black),
+                  style: tx(15, Tw.ink, weight: semibold, height: 1.35),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   Fmt.prose(s['description']),
-                  style: tx(12, Tw.gray400, height: relaxed),
+                  style: tx(14, Tw.gray400, height: 1.5),
                 ),
-                const SizedBox(height: 8),
-                Tag(
-                  label,
-                  colour: colour,
-                  weight: black,
-                  tracking: 0,
-                  upper: false,
-                ),
+                const SizedBox(height: 9),
+                Tag(label, colour: colour),
               ],
             ),
           ),
@@ -870,7 +650,7 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
       final wide = PdfPageFormat.a4.width - margin * 2;
       final tall = PdfPageFormat.a4.height - margin * 2;
       final slice = (image.width * tall / wide).floor();
-      final doc = pw.Document(title: '${widget.name} — Weekly Report');
+      final doc = pw.Document(title: '${widget.name}, weekly report');
       for (var top = 0; top < image.height; top += slice) {
         final h = (image.height - top).clamp(0, slice);
         final rec = ui.PictureRecorder();
@@ -985,32 +765,103 @@ String reportMessage(String name, String academy, Json r, String note) {
   ].join('\n');
 }
 
+/// Where this week's load sits against the usual, with the safe part marked.
+class _LoadScale extends StatelessWidget {
+  const _LoadScale(this.ratio, this.colour);
+
+  final double ratio;
+  final Color colour;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) {
+      double x(double v) => box.maxWidth * (v / 2).clamp(0, 1);
+      return Semantics(
+        label: ratio == 0
+            ? 'No load ratio yet'
+            : 'Load ratio $ratio, the safe range is 0.8 to 1.3',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 22,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 7,
+                    height: 8,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Tw.gray850,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: x(.8),
+                    width: x(1.3) - x(.8),
+                    top: 7,
+                    height: 8,
+                    child: ColoredBox(
+                      color: Tw.emerald500.withValues(alpha: .5),
+                    ),
+                  ),
+                  if (ratio > 0)
+                    Positioned(
+                      left: (x(ratio) - 11).clamp(0, box.maxWidth - 22),
+                      top: 0,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: colour,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${ratio == 0 ? '' : '${ratio.toStringAsFixed(2)} times their usual week. '}Green is the safe range, 0.8 to 1.3.',
+              style: tx(13, Tw.gray500, height: 1.45),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
 class _EnergyLine extends CustomPainter {
-  const _EnergyLine(this.points);
+  const _EnergyLine(this.points, this.look);
 
   final List<({String day, int score})> points;
+  final Look look;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final plot = Rect.fromLTRB(36, 8, size.width - 8, size.height - 22);
+    final plot = Rect.fromLTRB(34, 8, size.width - 8, size.height - 26);
     double y(num v) => plot.bottom - plot.height * v / 100;
     double x(int i) => points.length == 1
         ? plot.center.dx
-        : plot.left + 6 + (plot.width - 12) * i / (points.length - 1);
+        : plot.left + 8 + (plot.width - 16) * i / (points.length - 1);
     void text(String s, Offset at) {
       final p = TextPainter(
-        text: TextSpan(text: s, style: tx(10, Tw.gray500, height: 1)),
+        text: TextSpan(text: s, style: tx(11.5, look.faint, height: 1)),
         textDirection: ui.TextDirection.ltr,
       )..layout();
       p.paint(canvas, at - Offset(p.width / 2, p.height / 2));
     }
 
-    final grid = Paint()..color = Tw.gray700;
-    for (final (v, label) in const [(0, 'Low'), (50, 'Mid'), (100, 'High')]) {
-      for (var d = plot.left; d < plot.right; d += 6) {
-        canvas.drawLine(Offset(d, y(v)), Offset(d + 3, y(v)), grid);
-      }
-      text(label, Offset(16, y(v)));
+    final grid = Paint()..color = look.line;
+    for (final v in const [0, 50, 100]) {
+      canvas.drawLine(Offset(plot.left, y(v)), Offset(plot.right, y(v)), grid);
+      text('$v', Offset(13, y(v)));
     }
     final line = [
       for (final (i, p) in points.indexed) Offset(x(i), y(p.score)),
@@ -1018,26 +869,30 @@ class _EnergyLine extends CustomPainter {
     canvas.drawPath(
       Path()..addPolygon(line, false),
       Paint()
-        ..color = Tw.blue500
+        ..color = Tw.indigo500
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
     for (final (i, p) in points.indexed) {
-      canvas.drawCircle(
-        line[i],
-        4,
-        Paint()
-          ..color = p.score < 50
-              ? _red
-              : p.score < 65
-              ? _amber
-              : _green,
-      );
+      canvas
+        ..drawCircle(line[i], 7, Paint()..color = look.card)
+        ..drawCircle(
+          line[i],
+          4.5,
+          Paint()
+            ..color = p.score < 50
+                ? Tw.rose500
+                : p.score < 65
+                ? Tw.amber500
+                : Tw.emerald500,
+        );
       text(p.day, Offset(line[i].dx, size.height - 8));
     }
   }
 
   @override
-  bool shouldRepaint(_EnergyLine old) => old.points != points;
+  bool shouldRepaint(_EnergyLine old) =>
+      old.points != points || old.look != look;
 }

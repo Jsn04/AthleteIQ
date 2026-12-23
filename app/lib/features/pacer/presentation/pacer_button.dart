@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/web/tw.dart';
+import '../../../core/ui/tw.dart';
 import '../../../core/widgets/motion.dart' show PressScale, stillness;
 import '../../auth/application/auth_providers.dart';
 import 'pacer_chat.dart';
@@ -10,9 +10,12 @@ import 'pixel_skater.dart';
 
 /// Pacer in the bottom corner of every portal page. A tap opens the chat.
 class PacerButton extends ConsumerWidget {
-  const PacerButton({super.key, this.about = ''});
+  const PacerButton({super.key, this.about = '', this.lift});
 
   final String about;
+
+  /// How far up from the bottom, for a page with tabs under it.
+  final double? lift;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,9 +24,11 @@ class PacerButton extends ConsumerWidget {
     // are about to press.
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     if (me == null || me.needsRole || typing) return const SizedBox.shrink();
-    return Positioned(
-      right: 20,
-      bottom: 20 + MediaQuery.viewPaddingOf(context).bottom,
+    return AnimatedPositioned(
+      duration: Duration(milliseconds: stillness(context) ? 0 : 280),
+      curve: Curves.easeOutCubic,
+      right: 18,
+      bottom: lift ?? 18 + MediaQuery.viewPaddingOf(context).bottom,
       // He stays where he is while the page changes behind him.
       child: Hero(
         tag: 'pacer',
@@ -39,8 +44,8 @@ class PacerButton extends ConsumerWidget {
               behavior: HitTestBehavior.opaque,
               onTap: () => _open(context),
               child: SizedBox(
-                width: 60,
-                height: 60,
+                width: 54,
+                height: 54,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [

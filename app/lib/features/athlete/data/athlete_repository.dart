@@ -52,12 +52,6 @@ class AthleteRepository {
         .firstOrNull;
   }
 
-  Future<void> saveRecord(
-    String academyId,
-    Object id,
-    Map<String, dynamic> changes,
-  ) => api.patch('/athletes/$id', changes, query: {'academy_id': academyId});
-
   Future<List<Map<String, dynamic>>> injuries(
     String academyId,
     String name,

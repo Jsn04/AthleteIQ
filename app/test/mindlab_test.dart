@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:athleteiq/core/widgets/immersive.dart';
+import 'package:athleteiq/core/ui/tab_shell.dart';
 import 'package:athleteiq/features/mindlab/application/mindlab_progress.dart';
 import 'package:athleteiq/features/mindlab/data/exercises.dart';
 import 'package:athleteiq/features/mindlab/presentation/mindlab_screen.dart';
@@ -129,7 +129,7 @@ void main() {
   group('MindLab screen', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
-      immersiveMode.value = false;
+      immersive.value = false;
     });
 
     Future<MindProgress> pumpLab(WidgetTester tester) async {
@@ -184,6 +184,8 @@ void main() {
         findsOneWidget,
       );
 
+      await tester.ensureVisible(find.text('Physiological sigh'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Physiological sigh'));
       await tester.pumpAndSettle();
       expect(find.text('Begin'), findsOneWidget);
@@ -192,7 +194,7 @@ void main() {
       expect(find.text('30s · 3 rounds'), findsOneWidget);
       await tester.tap(find.text('Begin'));
       await tester.pump();
-      expect(immersiveMode.value, isTrue);
+      expect(immersive.value, isTrue);
 
       // Through the 3-2-1 into the first breath.
       await tester.pump(const Duration(seconds: 3));
@@ -219,7 +221,7 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.text('Session complete'), findsOneWidget);
-      expect(immersiveMode.value, isFalse);
+      expect(immersive.value, isFalse);
       expect(progress.sessions, hasLength(1));
       expect(progress.sessions.single.exerciseId, 'sigh');
       expect(progress.sessions.single.seconds, 30);
