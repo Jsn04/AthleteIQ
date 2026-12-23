@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
+import '../web/tw.dart';
 import 'api_client.dart';
 import 'network_status.dart';
 
@@ -61,14 +61,16 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner> {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               width: double.infinity,
-              color: good ? AppColors.success : AppColors.danger,
+              color: good ? Tw.green400 : Tw.red500,
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Text(
                 good ? 'BACK ONLINE' : "YOU'RE OFFLINE — CHANGES WILL NOT SAVE",
                 textAlign: TextAlign.center,
-                style: AppType.eyebrow(
-                  color: good ? AppColors.onInk : Colors.white,
-                  size: 10.5,
+                style: tx(
+                  10.5,
+                  good ? Tw.gray900 : Colors.white,
+                  weight: bold,
+                  tracking: widest,
                 ),
               ),
             ),

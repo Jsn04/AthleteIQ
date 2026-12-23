@@ -98,9 +98,13 @@ class MessagesRepository {
     query: {'academy_id': academyId},
   );
 
-  Future<void> markRead(String academyId, String athleteName) => api.post(
+  Future<void> markRead(
+    String academyId,
+    String athleteName, {
+    required String reader,
+  }) => api.post(
     '/messages/read',
-    {'athlete_name': athleteName},
+    {'athlete_name': athleteName, 'reader': reader},
     query: {'academy_id': academyId},
   );
 }

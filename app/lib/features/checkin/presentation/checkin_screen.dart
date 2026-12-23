@@ -1,29 +1,26 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/metrics.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format.dart';
-import '../../../core/widgets/controls.dart';
-import '../../../core/widgets/motion.dart';
-import '../../../core/widgets/ui_kit.dart';
+import '../../../core/web/nav.dart';
+import '../../../core/web/web_kit.dart';
 import '../../athlete/application/athlete_providers.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../auth/data/session.dart';
 import '../application/checkin_providers.dart';
 import '../data/checkin.dart';
 import '../data/checkin_repository.dart';
 import 'done_screen.dart';
-import 'widgets/metric_slider_card.dart';
+import 'widgets/chips.dart';
+import 'widgets/rating_card.dart';
 
-const _blue400 = Color(0xFF60A5FA);
-const _blue600 = Color(0xFF2563EB);
-
-/// The daily check-in, laid out like the website's page: four sliders and
-/// an optional note, then a comparison with yesterday once it is sent.
+/// The daily check-in: `/checkin` on the website.
 class CheckInScreen extends ConsumerStatefulWidget {
   const CheckInScreen({super.key});
 
@@ -32,15 +29,18 @@ class CheckInScreen extends ConsumerStatefulWidget {
 }
 
 class _CheckInScreenState extends ConsumerState<CheckInScreen> {
-  final _values = {for (final m in Metric.all) m.key: 5};
+  /// Days the baseline needs before an athlete is compared with themselves.
+  static const _baselineDays = 14;
+
+  final _form = <String, int>{};
+  final _sore = <String>{};
+  final _reasons = <String>{};
   final _notes = TextEditingController();
-  bool _busy = false;
-  bool _editing = false;
+  bool _sending = false;
   String? _error;
 
-  /// Set once this visit has sent a check-in, so the result shows at once.
-  Map<String, int>? _sent;
-  bool _queued = false;
+  /// Set once it has gone, with the check-in to compare it against.
+  ({SubmitResult result, Map<String, dynamic>? last})? _done;
 
   @override
   void dispose() {
@@ -48,379 +48,454 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    final session = ref.read(sessionProvider);
-    if (session == null || _busy) return;
+  int get _left => Metric.all.length - _form.length;
+  bool get _askWhere => (_form['soreness'] ?? 0) >= 5;
+
+  void _rate(String key, int value) => setState(() {
+    _form[key] = value;
+    _error = null;
+  });
+
+  Future<void> _submit(Session me, CheckinHistory past) async {
+    if (_left > 0 || _sending || !requireAccess(ref)) return;
     FocusScope.of(context).unfocus();
     setState(() {
-      _busy = true;
+      _sending = true;
       _error = null;
     });
+    // The choices travel inside the note, where the coach and the note
+    // analysis already look.
+    final note = [
+      if (_askWhere && _sore.isNotEmpty) 'Sore: ${_sore.join(', ')}.',
+      if (_reasons.isNotEmpty) '${_reasons.join(', ')}.',
+      if (_notes.text.trim().isNotEmpty) _notes.text.trim(),
+    ].join(' ');
     try {
       final result = await ref
           .read(checkinRepositoryProvider)
           .submit(
             Checkin(
-              athleteName: session.athleteName,
-              energy: _values['energy']!,
-              sleep: _values['sleep']!,
-              soreness: _values['soreness']!,
-              mood: _values['mood']!,
-              notes: _notes.text.trim(),
+              athleteName: me.athleteName,
+              energy: _form['energy']!,
+              sleep: _form['sleep']!,
+              soreness: _form['soreness']!,
+              mood: _form['mood']!,
+              notes: note,
               takenAt: DateTime.now(),
             ),
-            session.academyId,
+            me.academyId,
           );
-      ref.invalidate(doneTodayProvider);
-      ref.invalidate(myStatusProvider);
-      // The result wants yesterday's numbers and the coach note, both of
-      // which come with the status. A failure here must not undo a
-      // check-in that has already gone through.
-      try {
-        await ref.read(myStatusProvider.future);
-      } catch (_) {}
+      if (!mounted) return;
       HapticFeedback.mediumImpact();
+      ref
+        ..invalidate(insightProvider(me.athleteName))
+        ..invalidate(riskProvider(me.athleteName));
+      setState(() {
+        _sending = false;
+        _done = (result: result, last: past.today ?? past.before.firstOrNull);
+      });
+      // After the comparison has been taken, so today is not compared with
+      // itself.
+      ref.invalidate(historyProvider(me.athleteName));
+    } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
-        _sent = Map.of(_values);
-        _queued = result == SubmitResult.queued;
-        _editing = false;
+        _sending = false;
+        if (!e.isPaymentRequired) {
+          _error = "Your check-in didn't send. Your answers are still here, so check your connection and try again.";
+        }
       });
-    } on ApiException catch (e) {
-      setState(
-        () => _error = e.isPaymentRequired
-            ? "Your academy's plan has lapsed. Ask your coach to renew."
-            : e.message,
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
-  }
-
-  void _startEditing(Map<String, dynamic> today) {
-    for (final m in Metric.all) {
-      _values[m.key] = ((today[m.key] as num?)?.round() ?? 5).clamp(1, 10);
-    }
-    _notes.text = (today['notes'] ?? '').toString();
-    setState(() {
-      _editing = true;
-      _sent = null;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final session = ref.watch(sessionProvider);
-    final status = ref.watch(myStatusProvider).value;
-    final doneToday = ref.watch(doneTodayProvider);
-    final first = Fmt.firstName(session?.athleteName ?? '');
-    final aiLabel = (session?.isGym ?? false) ? 'AI trainer' : 'AI coach';
+    final me = ref.watch(sessionProvider);
+    if (me == null) return const SizedBox.shrink();
+    final coach = me.staffWord;
+    final tip = _left == 0 ? checkinAdvice(_form, [..._reasons], coach) : '';
 
-    final today = status?.today;
-    final showResult =
-        !_editing &&
-        (_sent != null || (doneToday.value == true && today != null));
-
-    if (showResult) {
-      final shown =
-          _sent ??
-          {
-            for (final m in Metric.all)
-              m.key: ((today![m.key] as num?)?.round() ?? 0),
-          };
-      final message = Fmt.prose(status?.insights['athlete_message']);
-      return AppScaffold(
-        child: CheckinResultView(
-          firstName: first,
-          today: shown,
-          previous: status?.previous,
-          aiMessage: message == 'No data yet' ? '' : message,
-          aiLabel: aiLabel,
-          queued: _queued,
-          onDone: () => context.go(AppRoutes.home),
-          onEdit: today == null || _queued ? null : () => _startEditing(today),
-        ),
+    if (_done case final done?) {
+      return CheckInDone(
+        name: me.athleteName,
+        form: _form,
+        last: done.last,
+        queued: done.result == SubmitResult.queued,
+        tip: tip,
+        coach: coach,
       );
     }
 
-    return AppScaffold(
-      bottomBar: BottomActionBar(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _ErrorBox(message: _error!),
-              ),
-            PrimaryButton(
-              label: 'Submit check-in',
-              busyLabel: 'Submitting…',
-              busy: _busy,
-              colour: _blue600,
-              height: 56,
-              onTap: _submit,
+    // Both only add context, so a failure just leaves it out.
+    final rows = ref.watch(historyProvider(me.athleteName)).value;
+    final vitals = ref.watch(vitalsDoneProvider(me.athleteName)).value;
+    final past = CheckinHistory.of(rows ?? const []);
+    final first = Fmt.firstName(me.athleteName);
+
+    return WebPage(
+      children: [
+        _header(me, first, coach, vitals ?? false),
+        const Gap(24),
+        if (past.today case final today?) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: Tw.amber500.withValues(alpha: .1),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Tw.amber500.withValues(alpha: .3)),
             ),
-          ],
-        ),
-      ),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        children: [
-          _Header(firstName: first, sport: session?.sport ?? ''),
-          const SizedBox(height: 20),
-          LayoutBuilder(
-            builder: (context, c) {
-              final two = c.maxWidth >= 560;
-              final cards = [
-                for (final m in Metric.all)
-                  MetricSliderCard(
-                    metric: m,
-                    value: _values[m.key]!,
-                    onChanged: (v) => setState(() => _values[m.key] = v),
-                  ),
-              ];
-              if (!two) {
-                return Column(
-                  children: [
-                    for (final card in cards) ...[
-                      card,
-                      const SizedBox(height: 10),
-                    ],
-                  ],
-                );
-              }
-              return Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final card in cards)
-                    SizedBox(width: (c.maxWidth - 10) / 2, child: card),
-                ],
-              );
-            },
+            child: Text(
+              'You already checked in today at ${DateFormat('h:mm a').format(rowTime(today)!).toLowerCase()}. Send another only if something has changed.',
+              style: tx(14, Tw.amber200),
+            ),
           ),
-          const SizedBox(height: 4),
-          _NotesCard(controller: _notes),
+          const Gap(16),
         ],
-      ),
+        for (final m in Metric.all) ...[
+          RatingCard(
+            metric: m,
+            value: _form[m.key],
+            past: past,
+            onRate: (v) => _rate(m.key, v),
+            extra: m.key == 'soreness' && _askWhere
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Where? Tap all that apply',
+                        style: tx(12, Tw.gray300, weight: bold),
+                      ),
+                      const SizedBox(height: 8),
+                      ToggleChips(
+                        options: bodyParts,
+                        picked: _sore,
+                        onToggle: (o) => setState(() => _toggle(_sore, o)),
+                      ),
+                    ],
+                  )
+                : null,
+          ),
+          const Gap(16),
+        ],
+        WebCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Anything your $coach should know?',
+                style: tx(16, Colors.white, weight: black),
+              ),
+              const SizedBox(height: 4),
+              Text('Optional', style: tx(12, Tw.gray400)),
+              const SizedBox(height: 12),
+              ToggleChips(
+                options: [
+                  for (final r in checkinReasons)
+                    if (!me.isGym || r != 'Competition soon') r,
+                ],
+                picked: _reasons,
+                onToggle: (o) => setState(() => _toggle(_reasons, o)),
+              ),
+              const SizedBox(height: 12),
+              WebInput(
+                controller: _notes,
+                hint: 'Add a note in your own words...',
+                lines: 3,
+                maxLength: 500,
+                focus: Tw.blue500,
+                capitals: TextCapitalization.sentences,
+              ),
+            ],
+          ),
+        ),
+        const Gap(16),
+        _today(me, past, coach, tip),
+        if (rows != null) ...[const Gap(16), _progress(past)],
+      ],
     );
   }
-}
 
-class _Header extends StatelessWidget {
-  const _Header({required this.firstName, required this.sport});
+  void _toggle(Set<String> set, String item) =>
+      set.contains(item) ? set.remove(item) : set.add(item);
 
-  final String firstName;
-  final String sport;
-
-  @override
-  Widget build(BuildContext context) => Column(
+  Widget _header(Session me, String first, String coach, bool vitals) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: _blue400.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: _blue400.withValues(alpha: 0.20)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _PulseDot(animate: !stillness(context)),
-            const SizedBox(width: 7),
-            Text(
-              'Daily check-in',
-              style: AppType.body(12, weight: FontWeight.w700, color: _blue400),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 12),
-      Text.rich(
-        TextSpan(
-          children: [
-            const TextSpan(text: 'How are you '),
-            TextSpan(
-              text: 'feeling',
-              style: TextStyle(color: _blue400),
-            ),
-            const TextSpan(text: '?'),
-          ],
-        ),
-        style: AppType.body(
-          30,
-          weight: FontWeight.w800,
-          color: AppColors.ink,
-        ).copyWith(height: 1.1, letterSpacing: -0.6),
-      ),
-      const SizedBox(height: 8),
-      Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: firstName.isEmpty ? 'Hey' : 'Hey $firstName'),
-            if (sport.isNotEmpty)
-              TextSpan(
-                text: '  ·  ${sport.toUpperCase()}',
-                style: AppType.body(
-                  11,
-                  weight: FontWeight.w700,
-                  color: const Color(0xFF4B5563),
-                ).copyWith(letterSpacing: 1.2),
-              ),
-          ],
-        ),
-        style: AppType.body(14, color: AppColors.inkMuted),
-      ),
-    ],
-  );
-}
-
-class _PulseDot extends StatefulWidget {
-  const _PulseDot({required this.animate});
-
-  final bool animate;
-
-  @override
-  State<_PulseDot> createState() => _PulseDotState();
-}
-
-class _PulseDotState extends State<_PulseDot>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.animate) _c.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(_PulseDot old) {
-    super.didUpdateWidget(old);
-    if (widget.animate && !_c.isAnimating) _c.repeat(reverse: true);
-    if (!widget.animate && _c.isAnimating) _c.stop();
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (_, _) => Opacity(
-      opacity: widget.animate ? 1 - 0.55 * _c.value : 1,
-      child: Container(
-        width: 6,
-        height: 6,
-        decoration: const BoxDecoration(
-          color: _blue400,
-          shape: BoxShape.circle,
-        ),
-      ),
-    ),
-  );
-}
-
-class _NotesCard extends StatelessWidget {
-  const _NotesCard({required this.controller});
-
-  final TextEditingController controller;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: const Color(0xFF1F2937).withValues(alpha: 0.6),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFF374151).withValues(alpha: 0.7)),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
+      Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text.rich(
-            TextSpan(
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const TextSpan(text: 'Anything else? '),
-                TextSpan(
-                  text: '(optional)',
-                  style: TextStyle(
-                    color: const Color(0xFF4B5563),
-                    fontWeight: FontWeight.w500,
+                Text.rich(
+                  TextSpan(
+                    text: DateFormat('EEEE d MMMM').format(DateTime.now()),
+                    children: [
+                      if (me.sport.isNotEmpty)
+                        TextSpan(
+                          text: ' · ${me.sport}',
+                          style: const TextStyle(color: Tw.gray400),
+                        ),
+                    ],
+                  ),
+                  style: tx(12, Tw.blue400, weight: bold),
+                ),
+                const SizedBox(height: 8),
+                Text.rich(
+                  TextSpan(
+                    text: 'How are you ',
+                    children: [
+                      const TextSpan(
+                        text: 'feeling',
+                        style: TextStyle(color: Tw.blue400),
+                      ),
+                      TextSpan(text: ', $first?'),
+                    ],
+                  ),
+                  style: tx(
+                    30,
+                    Colors.white,
+                    weight: black,
+                    tracking: tight,
+                    height: 1.25,
                   ),
                 ),
               ],
             ),
-            style: AppType.body(
-              14,
-              weight: FontWeight.w700,
-              color: const Color(0xFFD1D5DB),
-            ),
           ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: controller,
-            maxLines: 3,
-            textCapitalization: TextCapitalization.sentences,
-            style: AppType.body(14, color: Colors.white),
-            decoration: InputDecoration(
-              hintText: 'Injuries, concerns, or comments…',
-              hintStyle: AppType.body(14, color: const Color(0xFF4B5563)),
-              filled: true,
-              fillColor: const Color(0xFF111827),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-              border: _edge(const Color(0xFF374151)),
-              enabledBorder: _edge(const Color(0xFF374151)),
-              focusedBorder: _edge(
-                const Color(0xFF3B82F6).withValues(alpha: 0.6),
-              ),
-            ),
+          const SizedBox(width: 12),
+          WebButton(
+            'Logout',
+            onTap: () => logout(ref),
+            border: Tw.gray700,
+            colour: Tw.gray400,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           ),
         ],
       ),
-    ),
+      const SizedBox(height: 8),
+      Text(
+        'Four quick ratings. Honest answers help your $coach set the right session for you.',
+        style: tx(14, Tw.gray400, height: relaxed),
+      ),
+      const SizedBox(height: 20),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _nav('Dashboard', () => goHome(context)),
+          _nav(
+            vitals ? 'Vitals Scan ✓ done today' : 'Vitals Scan',
+            () => context.push(AppRoutes.vitals),
+          ),
+          _nav('Meditate', () => context.push(AppRoutes.meditation)),
+        ],
+      ),
+    ],
   );
 
-  OutlineInputBorder _edge(Color c) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    borderSide: BorderSide(color: c),
+  Widget _nav(String label, VoidCallback onTap) => WebButton(
+    label,
+    onTap: onTap,
+    border: Tw.gray700,
+    colour: Tw.gray300,
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
   );
+
+  Widget _today(Session me, CheckinHistory past, String coach, String tip) {
+    final standouts = [
+      for (final m in Metric.all)
+        if (_form[m.key] case final v?)
+          if (past.compare(m, v) case final c? when c.tone != Tone.same) (m, c),
+    ];
+    return _Panel(
+      title: 'Today so far',
+      children: [
+        Semantics(
+          label: '${_form.length} of 4 rated',
+          child: Row(
+            children: [
+              for (final (i, m) in Metric.all.indexed) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: _form.containsKey(m.key) ? m.track : Tw.gray700,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_left > 0)
+          Text(
+            '${_form.length} of 4 rated. Still to go: ${[for (final m in Metric.all)
+              if (!_form.containsKey(m.key)) m.label.toLowerCase()].join(', ')}.',
+            style: tx(14, Tw.gray300),
+          )
+        else
+          DropIn(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (m, c) in standouts)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            m.label,
+                            style: tx(14, Tw.gray200, weight: bold),
+                          ),
+                        ),
+                        Text(
+                          c.text,
+                          style: tx(14, c.tone.colour, weight: bold),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (standouts.isEmpty && past.before.length >= 3)
+                  Text(
+                    'All four are close to your usual.',
+                    style: tx(14, Tw.gray300),
+                  ),
+                if (standouts.isNotEmpty || past.before.length >= 3)
+                  const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Tw.blue500.withValues(alpha: .1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Tw.blue500.withValues(alpha: .2)),
+                  ),
+                  child: Text(tip, style: tx(14, Tw.gray100, height: relaxed)),
+                ),
+              ],
+            ),
+          ),
+        if (_error != null)
+          Semantics(
+            liveRegion: true,
+            child: Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: Tw.red500.withValues(alpha: .1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Tw.red500.withValues(alpha: .3)),
+              ),
+              child: Text(_error!, style: tx(14, Tw.red300, weight: bold)),
+            ),
+          ),
+        const SizedBox(height: 16),
+        WebButton(
+          _sending
+              ? 'Sending...'
+              : _left > 0
+              ? 'Rate $_left more to send'
+              : 'Send my check-in',
+          onTap: _left > 0 ? null : () => _submit(me, past),
+          busy: _sending,
+          fill: Tw.blue600,
+          offColour: Tw.gray300,
+          size: 16,
+          weight: black,
+          wide: true,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: Text(
+            'Your $coach${me.isGym ? '' : ' and parents'} can see your ratings and note.',
+            textAlign: TextAlign.center,
+            style: tx(12, Tw.gray400),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _progress(CheckinHistory past) {
+    final days = past.total.clamp(0, _baselineDays);
+    return _Panel(
+      title: 'Your check-ins',
+      children: [
+        if (past.streak > 0)
+          Text.rich(
+            TextSpan(
+              text: '${past.streak} ',
+              style: tx(30, Tw.emerald400, weight: black),
+              children: [
+                TextSpan(
+                  text:
+                      ' ${past.streak == 1 ? 'day' : 'days'} in a row${past.today == null ? '. Check in today to keep it going.' : ''}',
+                  style: tx(14, Tw.gray300),
+                ),
+              ],
+            ),
+          )
+        else
+          Text('Check in today to start a streak.', style: tx(14, Tw.gray300)),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Personal baseline',
+                style: tx(12, Tw.gray300, weight: bold),
+              ),
+            ),
+            Text(
+              '$days of $_baselineDays',
+              style: tx(12, Tw.gray400, weight: bold),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        GrowBar(
+          value: days / _baselineDays,
+          colour: Tw.indigo500,
+          track: Tw.gray700,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          days >= _baselineDays
+              ? 'Active. Your score now compares you with your own normal, not an average athlete.'
+              : 'After $_baselineDays check-ins your score compares you with your own normal, not an average athlete.',
+          style: tx(12, Tw.gray400, height: relaxed),
+        ),
+      ],
+    );
+  }
 }
 
-class _ErrorBox extends StatelessWidget {
-  const _ErrorBox({required this.message});
+class _Panel extends StatelessWidget {
+  const _Panel({required this.title, required this.children});
 
-  final String message;
+  final String title;
+  final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    decoration: BoxDecoration(
-      color: const Color(0xFFEF4444).withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(
-        color: const Color(0xFFEF4444).withValues(alpha: 0.20),
-      ),
-    ),
-    child: Text(
-      message,
-      style: AppType.body(
-        14,
-        weight: FontWeight.w700,
-        color: const Color(0xFFF87171),
-      ),
+  Widget build(BuildContext context) => WebCard(
+    padding: const EdgeInsets.all(20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: tx(14, Colors.white, weight: black)),
+        const SizedBox(height: 12),
+        ...children,
+      ],
     ),
   );
 }

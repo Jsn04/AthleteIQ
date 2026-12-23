@@ -19,52 +19,70 @@ class CheckinRepository {
 
   /// Sends a check-in, or keeps it if the phone cannot reach the backend.
   ///
-  /// A queued check-in is not a failure and is never reported as one — the
-  /// athlete is done either way, and the flush happens on the next launch.
+  /// A queued check-in is not a failure and is never reported as one: the
+  /// athlete is done either way, and it goes out when the phone is back.
   Future<SubmitResult> submit(Checkin checkin, String academyId) async {
     final payload = checkin.toJson();
+    // The academy goes with it, so a check-in cannot reach another academy
+    // that signs in on this phone before it has been sent.
+    final kept = {'academy_id': academyId, 'body': payload};
 
     if (!await _online()) {
-      await OfflineQueue.add(payload);
+      await OfflineQueue.add(kept);
       return SubmitResult.queued;
     }
     try {
-      await _api.post('/wellness', payload, query: {'academy_id': academyId});
+      // The server can take a minute to wake. Giving up early would queue a
+      // check-in that was in fact saved, and send it twice.
+      await _api.post(
+        '/wellness',
+        payload,
+        query: {'academy_id': academyId},
+        timeout: const Duration(seconds: 90),
+      );
       return SubmitResult.sent;
     } on ApiException catch (e) {
-      // A lapsed plan is the academy's problem to fix, not something to hide
-      // in a queue that will never drain.
-      if (e.isPaymentRequired) rethrow;
-      await OfflineQueue.add(payload);
+      // Only a phone with no way through keeps it for later. When the server
+      // itself says no, the athlete is told, with their answers still there.
+      if (e.statusCode != null) rethrow;
+      await OfflineQueue.add(kept);
       return SubmitResult.queued;
     }
   }
 
-  /// Sends anything waiting. Called on launch; silent either way.
-  Future<int> flush(String academyId) async {
-    final waiting = await OfflineQueue.all();
-    if (waiting.isEmpty) return 0;
-    if (!await _online()) return 0;
-    var sent = 0;
-    for (final payload in waiting) {
-      try {
-        await _api.post('/wellness', payload, query: {'academy_id': academyId});
-        sent++;
-      } catch (_) {
-        return sent; // Leave the rest for next time.
-      }
-    }
-    await OfflineQueue.clear();
-    return sent;
-  }
+  static bool _flushing = false;
 
-  /// Has this athlete already answered today?
-  Future<bool> doneToday(String academyId, String name) async {
-    final res = await _api.get('/wellness', query: {'academy_id': academyId});
-    if (res is! List) return false;
-    final me = name.trim().toLowerCase();
-    return res.whereType<Map>().any(
-      (c) => (c['athlete_name'] ?? '').toString().trim().toLowerCase() == me,
-    );
+  /// Sends anything waiting, oldest first. Silent either way.
+  Future<int> flush(String academyId) async {
+    if (_flushing) return 0;
+    _flushing = true;
+    var sent = 0;
+    try {
+      final waiting = await OfflineQueue.all();
+      if (waiting.isEmpty || !await _online()) return 0;
+      for (final item in waiting) {
+        final body = item['body'] ?? item;
+        try {
+          await _api.post(
+            '/wellness',
+            body,
+            query: {'academy_id': item['academy_id'] ?? academyId},
+            timeout: const Duration(seconds: 90),
+          );
+          sent++;
+        } on ApiException catch (e) {
+          // Try again later, unless the server will never take this one.
+          final code = e.statusCode ?? 0;
+          final never = code >= 400 && code < 500 && code != 402 && code != 429;
+          if (!never) return sent;
+        }
+        // Out of the queue as soon as it is dealt with, so a connection that
+        // drops halfway never sends the same check-in twice.
+        await OfflineQueue.removeFirst();
+      }
+      return sent;
+    } finally {
+      _flushing = false;
+    }
   }
 }

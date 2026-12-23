@@ -1,33 +1,53 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_client.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/controls.dart';
-import '../../../core/widgets/motion.dart';
-import '../../../core/widgets/ui_kit.dart';
+import '../../../core/router/app_routes.dart';
+import '../../../core/web/nav.dart';
+import '../../../core/web/web_form.dart';
+import '../../../core/web/web_kit.dart';
+import '../../athlete/application/athlete_providers.dart';
+import '../../athlete/presentation/widgets/athlete_cards.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../gym/data/gym_options.dart';
 import '../../squad/application/squad_providers.dart';
+import 'plan_output.dart';
 
-const _focusOptions = [
-  ('Technical', Icons.sports_soccer_rounded),
-  ('Tactical', Icons.schema_rounded),
-  ('Strength', Icons.fitness_center_rounded),
-  ('Speed', Icons.speed_rounded),
-  ('Endurance', Icons.timer_rounded),
-  ('Recovery', Icons.self_improvement_rounded),
-];
+/// How many of the squad should rest, ease off or push today, by the
+/// website's own cut-offs. Athletes whose score is not known are left out of
+/// the average; the site counts a failed answer as nought.
+class SquadReadiness {
+  SquadReadiness(this.total, Iterable<Json?> insights) {
+    var sum = 0;
+    for (final i in insights) {
+      if (i == null) continue;
+      final score = (i['score'] as num?)?.round() ?? 50;
+      final risk = Tw.riskKey(i['risk'] as String?);
+      known++;
+      sum += score;
+      if (score < 45 || risk == 'red') {
+        rest++;
+      } else if (score < 62 || risk == 'yellow') {
+        modified++;
+      } else if (score >= 85) {
+        push++;
+      }
+    }
+    average = known == 0 ? 0 : (sum / known).round();
+  }
 
-const _proximityOptions = [
-  'No match soon',
-  'Match this week',
-  'Match tomorrow',
-];
+  final int total;
+  int known = 0, average = 0, rest = 0, modified = 0, push = 0;
 
-/// Asks the backend to write today's session around the squad's readiness.
-/// If the average is low enough the server refuses to write a hard session
-/// and sends a recovery plan instead — that refusal is the feature, so the
-/// screen shows it rather than hiding it.
+  List<Widget> get tags => [
+    if (rest > 0) SquadTag('🔴 $rest rest', Tw.red400),
+    if (modified > 0) SquadTag('🟡 $modified modified', Tw.yellow400),
+    if (push > 0) SquadTag('🟢 $push push', Tw.green400),
+  ];
+}
+
+/// An AI session for the squad, or for one gym member: `/session-planner`.
 class SessionPlannerScreen extends ConsumerStatefulWidget {
   const SessionPlannerScreen({super.key});
 
@@ -37,13 +57,19 @@ class SessionPlannerScreen extends ConsumerStatefulWidget {
 }
 
 class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
-  String _focus = _focusOptions.first.$1;
-  int _duration = 60;
-  String _proximity = _proximityOptions.first;
+  static const _none = '';
+
   final _area = TextEditingController();
+  final _muscles = <String>{};
+  String? _focus;
+  int _minutes = 60;
+  String _match = 'no_match';
+  String _member = _none;
+  final _extras = <String>[];
+
   bool _busy = false;
   String? _error;
-  Map<String, dynamic>? _plan;
+  Json? _plan;
 
   @override
   void dispose() {
@@ -52,343 +78,369 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
   }
 
   Future<void> _generate() async {
-    final session = ref.read(sessionProvider);
-    if (session == null) return;
-    FocusScope.of(context).unfocus();
+    final me = ref.read(sessionProvider);
+    if (me == null || _focus == null || !requireAccess(ref)) return;
+    if (me.isGym && _member == _none) {
+      setState(() => _error = 'Select a member to plan for.');
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
+    final area = me.isGym ? _muscles.join(', ') : _area.text.trim();
     try {
-      final res = await ref.read(apiProvider).post(
-        '/session-planner/generate',
-        {
-          'academy_id': session.academyId,
-          'coach_input': {
-            'focus': _focus,
-            'duration': _duration,
-            'academy_type': session.academyType,
-            if (_area.text.trim().isNotEmpty)
-              'specific_area': _area.text.trim(),
-            // Only sport academies are asked about fixtures.
-            if (!session.isGym) 'match_proximity': _proximity,
-          },
+      final r = await ref.read(squadRepositoryProvider).plan(me.academyId, {
+        'focus': _focus,
+        'duration': _minutes,
+        'specific_area': area.isEmpty ? null : area,
+        'match_proximity': me.isGym ? 'no_match' : _match,
+        if (me.isGym) ...{
+          'academy_type': 'gym',
+          'member_names': [
+            _member,
+            for (final e in _extras)
+              if (e != _none) e,
+          ],
         },
-      );
-      if (res is Map && res['status'] == 'success' && res['plan'] is Map) {
-        setState(() => _plan = Map<String, dynamic>.from(res['plan'] as Map));
+      });
+      final plan = r['plan'];
+      if (r['status'] == 'trial_expired') {
+        _error = 'Your 14-day free trial has expired. Contact us to upgrade.';
+      } else if (plan is Json) {
+        _plan = plan;
       } else {
-        setState(
-          () => _error =
-              (res is Map ? res['message'] : null)?.toString() ??
-              'Could not build a plan right now.',
-        );
+        _error =
+            said(r['message']) ?? 'Something went wrong. Please try again.';
       }
-    } on ApiException catch (e) {
-      setState(
-        () => _error = e.isRateLimited
-            ? 'The planner is rate-limited right now. Try again in a minute.'
-            : e.message,
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    } on ApiException {
+      _error = 'Failed to generate session plan. Please try again.';
     }
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final session = ref.watch(sessionProvider);
-    final split = ref.watch(squadSplitProvider);
-
-    return AppScaffold(
-      header: const AppHeader(
-        title: 'Plan a session',
-        eyebrow: 'Built on today',
-      ),
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, navInset(context)),
+    final me = ref.watch(sessionProvider);
+    if (me == null) return const SizedBox.shrink();
+    final gym = me.isGym;
+    final roster = ref.watch(rosterProvider);
+    final squad = ref.watch(squadProvider);
+    if (!roster.hasValue) {
+      return WebPage(
+        padding: 24,
         children: [
-          FadeSlideIn(
-            child: AppSurface(
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.insights_rounded,
-                    color: AppColors.primaryDark,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      split.average == 0
-                          ? 'No readiness data yet — the plan will be generic '
-                                'until the squad starts checking in.'
-                          : 'Squad average readiness is ${split.average}. '
-                                'The plan is written around that.',
-                      style: AppType.body(13),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SectionTitle('Focus'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final f in _focusOptions)
-                ChoiceChip(
-                  avatar: Icon(
-                    f.$2,
-                    size: 15,
-                    color: _focus == f.$1 ? Colors.white : AppColors.inkMuted,
-                  ),
-                  label: Text(f.$1),
-                  selected: _focus == f.$1,
-                  onSelected: (_) => setState(() => _focus = f.$1),
-                ),
-            ],
-          ),
-          const SectionTitle('Shape'),
-          AppSurface(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                StepperRow(
-                  label: 'Session length',
-                  value: _duration,
-                  step: 15,
-                  min: 30,
-                  max: 180,
-                  suffix: 'min',
-                  onChanged: (v) => setState(() => _duration = v),
-                ),
-                if (session?.isGym != true) ...[
-                  const SizedBox(height: 14),
-                  Text(
-                    'Next fixture',
-                    style: AppType.body(
-                      15,
-                      weight: FontWeight.w600,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final p in _proximityOptions)
-                        ChoiceChip(
-                          label: Text(p),
-                          selected: _proximity == p,
-                          onSelected: (_) => setState(() => _proximity = p),
-                        ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _area,
-                  style: AppType.body(14, color: AppColors.ink),
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    hintText: 'Anything specific? (e.g. posterior chain)',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          PrimaryButton(
-            label: 'Build the session',
-            icon: Icons.event_note_rounded,
-            busy: _busy,
-            onTap: _generate,
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 14),
-            NoticeBox(message: _error!),
-          ],
-          if (_plan != null) ...[
-            const SizedBox(height: 10),
-            _PlanView(plan: _plan!),
-          ],
+          if (roster.hasError)
+            LoadFailed(onRetry: () async => ref.invalidate(rosterProvider))
+          else
+            const PageSkeleton(),
         ],
-      ),
-    );
-  }
-}
+      );
+    }
+    final insights = [
+      if (!gym)
+        for (final a in squad) ref.watch(insightProvider('${a['name']}')),
+    ];
+    final ready = SquadReadiness(squad.length, insights.map((i) => i.value));
+    final waiting = insights.any((i) => i.isLoading && !i.hasValue);
 
-class _PlanView extends StatelessWidget {
-  const _PlanView({required this.plan});
-
-  final Map<String, dynamic> plan;
-
-  @override
-  Widget build(BuildContext context) {
-    final blocks =
-        (plan['blocks'] as List?)?.whereType<Map>().toList() ?? const [];
-    final warning = (plan['warning'] ?? '').toString();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return WebPage(
+      padding: 24,
       children: [
-        const SectionTitle('Your session'),
-        if (warning.isNotEmpty) ...[
-          NoticeBox(
-            icon: Icons.shield_rounded,
-            color: AppColors.warning,
-            message: warning,
-          ),
-          const SizedBox(height: 12),
-        ],
-        AppSurface(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                (plan['session_title'] ?? 'Session').toString().toUpperCase(),
-                style: AppType.display(24),
-              ),
-              const SizedBox(height: 8),
-              if ((plan['intensity_level'] ?? '').toString().isNotEmpty)
-                SoftPill(label: plan['intensity_level'].toString()),
-              if ((plan['coach_note'] ?? '').toString().isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  plan['coach_note'].toString(),
-                  style: AppType.body(13.5, color: AppColors.ink),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        for (var i = 0; i < blocks.length; i++)
-          FadeSlideIn(
-            index: i,
-            child: _BlockCard(block: blocks[i], index: i + 1),
-          ),
+        _header(gym, me.coachSport, squad.length),
+        const Gap(32),
+        if (gym)
+          _who([for (final m in squad) '${m['name']}'])
+        else
+          _banner(ready, waiting),
+        const Gap(24),
+        if (_plan case final plan?)
+          PlanOutput(
+            plan,
+            squad: gym ? null : ready,
+            onReset: () => setState(() {
+              _plan = null;
+              _error = null;
+            }),
+          )
+        else
+          _form(gym),
       ],
     );
   }
-}
 
-class _BlockCard extends StatelessWidget {
-  const _BlockCard({required this.block, required this.index});
-
-  final Map block;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final drills =
-        (block['drills'] as List?)?.whereType<Map>().toList() ?? const [];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: AppSurface(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Text(
-                    '$index',
-                    style: AppType.numeral(15, color: AppColors.primaryDark),
-                  ),
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Text(
-                    (block['name'] ?? 'Block').toString().toUpperCase(),
-                    style: AppType.display(18),
-                  ),
-                ),
-                Text(
-                  '${block['duration_min'] ?? '—'} MIN',
-                  style: AppType.eyebrow(size: 10),
-                ),
-              ],
+  Widget _header(bool gym, String sport, int count) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          RisingTitle(
+            'Session Planner',
+            style: tx(30, Colors.white, weight: black, tracking: tight),
+          ),
+          if (sport.isNotEmpty)
+            Tag(
+              '$sport only',
+              colour: Tw.blue400,
+              size: 12,
+              weight: black,
+              tracking: wider,
             ),
-            if ((block['objective'] ?? '').toString().isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(block['objective'].toString(), style: AppType.body(13)),
-            ],
-            for (final d in drills) ...[
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.field,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.outline),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            (d['name'] ?? '').toString(),
-                            style: AppType.body(
-                              13.5,
-                              weight: FontWeight.w700,
-                              color: AppColors.ink,
-                            ),
-                          ),
-                        ),
-                        if (d['duration_min'] != null)
-                          Text(
-                            '${d['duration_min']} min',
-                            style: AppType.eyebrow(size: 10),
-                          ),
-                      ],
-                    ),
-                    if ((d['setup'] ?? '').toString().isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(d['setup'].toString(), style: AppType.body(12.5)),
-                    ],
-                    if ((d['coaching_cue'] ?? '').toString().isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.campaign_rounded,
-                            size: 14,
-                            color: AppColors.accent,
-                          ),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              d['coaching_cue'].toString(),
-                              style: AppType.body(
-                                12.5,
-                                color: AppColors.accent,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
+        ],
+      ),
+      const SizedBox(height: 4),
+      Text(
+        gym
+            ? 'AI-generated 1-to-1 workout plans · $count members'
+            : 'AI-generated session plans · $count athletes',
+        style: tx(14, Tw.gray400),
+      ),
+      const SizedBox(height: 16),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (gym)
+            QuietButton(
+              '📒 Training Log',
+              onTap: () => context.push(AppRoutes.trainingLog),
+            ),
+          QuietButton('← Dashboard', onTap: () => goHome(context)),
+        ],
+      ),
+    ],
+  );
+
+  Widget _banner(SquadReadiness ready, bool waiting) => WebCard(
+    padding: const EdgeInsets.all(16),
+    child: Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text.rich(
+          TextSpan(
+            text: 'Squad avg readiness today:  ',
+            children: [
+              TextSpan(
+                text: ready.known == 0
+                    ? (waiting ? '...' : '—')
+                    : '${ready.average}/100',
+                style: tx(
+                  18,
+                  ready.known == 0
+                      ? Tw.gray500
+                      : ready.average >= 70
+                      ? Tw.green400
+                      : ready.average >= 50
+                      ? Tw.yellow400
+                      : Tw.red400,
+                  weight: black,
                 ),
               ),
             ],
-          ],
+          ),
+          style: tx(14, Tw.gray400),
         ),
+        ...ready.tags,
+        if (ready.tags.isEmpty && ready.known > 0 && !waiting)
+          const SquadTag('✅ Full squad cleared', Tw.green400),
+      ],
+    ),
+  );
+
+  Widget _who(List<String> names) {
+    Widget pick(
+      String value,
+      String empty,
+      Iterable<String> from,
+      ValueChanged<String> on,
+    ) => WebSelect(
+      value: value,
+      name: 'Member',
+      options: [_none, ...from],
+      label: (n) => n == _none ? empty : n,
+      onChanged: (n) => setState(() => on(n)),
+    );
+    return WebCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _title('Who are you training?', size: 12, must: true),
+          pick(_member, '— Select a member —', names, (n) {
+            _member = n;
+            _extras.remove(n);
+            _error = null;
+          }),
+          if (_member != _none) ...[
+            const SizedBox(height: 12),
+            for (var i = 0; i < _extras.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: pick(
+                        _extras[i],
+                        '— Select member —',
+                        names.where(
+                          (n) =>
+                              n != _member &&
+                              (n == _extras[i] || !_extras.contains(n)),
+                        ),
+                        (n) => _extras[i] = n,
+                      ),
+                    ),
+                    CloseX(onTap: () => setState(() => _extras.removeAt(i))),
+                  ],
+                ),
+              ),
+            if (_extras.length < 3)
+              WebButton(
+                '+ Add another member',
+                onTap: () => setState(() => _extras.add(_none)),
+                colour: Tw.purple400,
+                border: Tw.purple500.withValues(alpha: .3),
+                radius: 8,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }
+
+  Widget _title(
+    String text, {
+    double size = 14,
+    bool must = false,
+    bool optional = false,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text.rich(
+      TextSpan(
+        text: text.toUpperCase(),
+        children: [
+          if (must)
+            TextSpan(
+              text: ' *',
+              style: tx(size, Tw.red400, weight: black),
+            ),
+          if (optional)
+            TextSpan(text: ' (optional)', style: tx(size, Tw.gray500)),
+        ],
+      ),
+      semanticsLabel: text,
+      style: tx(
+        size,
+        size < 14 ? Tw.gray400 : Tw.gray300,
+        weight: black,
+        tracking: widest,
+      ),
+    ),
+  );
+
+  Widget _chips(Iterable<(String, bool, VoidCallback)> all) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final (label, on, tap) in all)
+        Pill(label, on: on, solid: true, onTap: () => setState(tap)),
+    ],
+  );
+
+  Widget _form(bool gym) => WebCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _title('Session Focus', must: true),
+        _chips([
+          for (final f
+              in gym
+                  ? const [
+                      'Strength',
+                      'Hypertrophy',
+                      'Cardio',
+                      'HIIT',
+                      'Flexibility',
+                      'Recovery',
+                    ]
+                  : const [
+                      'Fitness',
+                      'Skill',
+                      'Tactical',
+                      'Match Prep',
+                      'Recovery',
+                    ])
+            (f, f == _focus, () => _focus = f),
+        ]),
+        const SizedBox(height: 28),
+        _title('Duration'),
+        _chips([
+          for (final d in const [45, 60, 75, 90])
+            ('$d min', d == _minutes, () => _minutes = d),
+        ]),
+        const SizedBox(height: 28),
+        if (gym) ...[
+          _title('Target Muscle Groups', optional: true),
+          _chips([
+            for (final m in GymOptions.muscles)
+              (
+                m,
+                _muscles.contains(m),
+                () =>
+                    _muscles.contains(m) ? _muscles.remove(m) : _muscles.add(m),
+              ),
+          ]),
+        ] else ...[
+          _title('Anything specific to work on?', optional: true),
+          WebInput(
+            controller: _area,
+            hint: 'e.g. backhand clears, set pieces, net play, finishing...',
+            focus: Tw.purple500,
+            capitals: TextCapitalization.sentences,
+          ),
+          const SizedBox(height: 28),
+          _title('Match coming up?'),
+          _chips([
+            for (final (label, value) in const [
+              ('No match', 'no_match'),
+              ('Match in 3+ days', 'match_3plus'),
+              ('Match tomorrow', 'match_tomorrow'),
+              ('Match today', 'match_today'),
+            ])
+              (label, value == _match, () => _match = value),
+          ]),
+        ],
+        const SizedBox(height: 28),
+        if (_error != null) ...[WebError(_error!), const SizedBox(height: 28)],
+        WebButton(
+          _busy ? '⏳ Building your session plan...' : '✨ Generate Session Plan',
+          onTap: _focus == null ? null : _generate,
+          busy: _busy,
+          fill: Tw.purple600,
+          size: 16,
+          weight: black,
+          wide: true,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+        ),
+        if (_focus == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              'Select a session focus to continue',
+              textAlign: TextAlign.center,
+              style: tx(12, Tw.gray500),
+            ),
+          ),
+      ],
+    ),
+  );
 }

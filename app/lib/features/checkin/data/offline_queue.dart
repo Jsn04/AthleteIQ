@@ -30,6 +30,13 @@ class OfflineQueue {
   static Future<int> get length async =>
       (await SharedPreferences.getInstance()).getStringList(_key)?.length ?? 0;
 
+  /// Takes the oldest one out, once it has been dealt with.
+  static Future<void> removeFirst() async {
+    final p = await SharedPreferences.getInstance();
+    final list = p.getStringList(_key) ?? [];
+    if (list.isNotEmpty) await p.setStringList(_key, list.sublist(1));
+  }
+
   static Future<void> clear() async =>
       (await SharedPreferences.getInstance()).remove(_key);
 }

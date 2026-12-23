@@ -33,6 +33,7 @@ class SessionNotifier extends Notifier<Session?> {
     String role, {
     String athleteName = '',
     String sport = '',
+    String coachSport = '',
   }) async {
     final current = state;
     if (current == null) return;
@@ -40,6 +41,7 @@ class SessionNotifier extends Notifier<Session?> {
       role: role,
       athleteName: athleteName.isEmpty ? current.athleteName : athleteName,
       sport: sport.isEmpty ? current.sport : sport,
+      coachSport: coachSport,
     );
     await next.save();
     state = next;

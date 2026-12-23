@@ -7,6 +7,7 @@ import 'core/network/offline_banner.dart';
 import 'core/router/app_router.dart';
 import 'core/router/app_routes.dart';
 import 'core/theme/app_theme.dart';
+import 'features/academy/presentation/upgrade_modal.dart';
 import 'features/auth/application/auth_providers.dart';
 import 'features/checkin/application/checkin_providers.dart';
 import 'features/notifications/application/push_service.dart';
@@ -28,7 +29,11 @@ class _AthleteIQAppState extends ConsumerState<AthleteIQApp> {
       ref
           .read(pushServiceProvider)
           .start(
-            onOpenCheckin: () => ref.read(routerProvider).go(AppRoutes.checkIn),
+            // With home under it, so Back leads somewhere.
+            onOpenCheckin: () {
+              final router = ref.read(routerProvider)..go(AppRoutes.home);
+              router.push(AppRoutes.checkIn);
+            },
           );
     });
   }
@@ -43,11 +48,8 @@ class _AthleteIQAppState extends ConsumerState<AthleteIQApp> {
     return MaterialApp.router(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
-      // AthleteIQ is a dark product, like the website. There is no light
-      // palette to fall back to, so the theme does not follow the system.
-      theme: AppTheme.dark(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.dark,
+      // Dark only, like the website, so it does not follow the phone.
+      theme: appTheme(),
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) {
         final mq = MediaQuery.of(context);
@@ -71,7 +73,11 @@ class _AthleteIQAppState extends ConsumerState<AthleteIQApp> {
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-              child: Stack(children: [?child, const OfflineBanner()]),
+              child: AccessGate(
+                page: rootKey,
+                coach: () => ref.read(sessionProvider)?.isCoach ?? false,
+                child: Stack(children: [?child, const OfflineBanner()]),
+              ),
             ),
           ),
         );

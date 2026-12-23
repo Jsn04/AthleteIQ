@@ -46,7 +46,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/branding/
     - assets/mindlab/
     - assets/mindlab/music/
     - assets/mindlab/voice/

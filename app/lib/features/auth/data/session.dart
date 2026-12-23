@@ -20,11 +20,15 @@ class Session {
     this.trialEndsAt,
     this.sessionTime,
     this.coachName = '',
+    this.coachSport = '',
   });
 
   static const roleNone = 'none';
   static const roleCoach = 'coach';
   static const roleAthlete = 'athlete';
+
+  /// A parent looking at one child. [athleteName] is the child's name.
+  static const roleParent = 'parent';
 
   final String academyId;
   final String academyName;
@@ -46,8 +50,12 @@ class Session {
   /// screen, and the greeting falls back to "coach".
   final String coachName;
 
+  /// Set when this coach looks after one sport only. Blank means all.
+  final String coachSport;
+
   bool get isCoach => role == roleCoach;
   bool get isAthlete => role == roleAthlete;
+  bool get isParent => role == roleParent;
   bool get needsRole => role == roleNone;
   bool get isGym => academyType == 'gym';
 
@@ -56,6 +64,12 @@ class Session {
   String get membersWord => isGym ? 'members' : 'athletes';
   String get staffWord => isGym ? 'trainer' : 'coach';
   String get squadWord => isGym ? 'floor' : 'squad';
+
+  /// Time left in the free trial, or null once the academy is paying.
+  Duration? get trialTimeLeft {
+    if (plan != 'free') return null;
+    return DateTime.tryParse(trialEndsAt ?? '')?.difference(DateTime.now());
+  }
 
   /// Days left in the free trial, or null once the academy is paying.
   int? get trialDaysLeft {
@@ -72,6 +86,7 @@ class Session {
     String? plan,
     String? sessionTime,
     String? coachName,
+    String? coachSport,
   }) => Session(
     academyId: academyId,
     academyName: academyName,
@@ -83,6 +98,7 @@ class Session {
     trialEndsAt: trialEndsAt,
     sessionTime: sessionTime ?? this.sessionTime,
     coachName: coachName ?? this.coachName,
+    coachSport: coachSport ?? this.coachSport,
   );
 
   static const _k = (
@@ -96,6 +112,7 @@ class Session {
     trial: 'trial_ends_at',
     time: 'session_time',
     coach: 'coach_name',
+    coachSport: 'coach_sport',
   );
 
   static Future<Session?> load() async {
@@ -116,6 +133,7 @@ class Session {
       // stuck showing it.
       sessionTime: TrainingWindow.parse(p.getString(_k.time))?.stored,
       coachName: p.getString(_k.coach) ?? '',
+      coachSport: p.getString(_k.coachSport) ?? '',
     );
   }
 
@@ -131,6 +149,7 @@ class Session {
     if (trialEndsAt != null) await p.setString(_k.trial, trialEndsAt!);
     if (sessionTime != null) await p.setString(_k.time, sessionTime!);
     await p.setString(_k.coach, coachName);
+    await p.setString(_k.coachSport, coachSport);
   }
 
   static Future<void> clear() async {
@@ -146,6 +165,7 @@ class Session {
       _k.trial,
       _k.time,
       _k.coach,
+      _k.coachSport,
     ]) {
       await p.remove(key);
     }

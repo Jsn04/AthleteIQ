@@ -1,16 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_theme.dart';
+import '../../../core/constants/metrics.dart';
 import '../../../core/utils/format.dart';
-import '../../../core/widgets/empty_state.dart';
-import '../../../core/widgets/states.dart';
-import '../../../core/widgets/ui_kit.dart';
-import '../application/gym_providers.dart';
-import '../data/gym_session.dart';
+import '../../../core/utils/json.dart';
+import '../../../core/web/nav.dart';
+import '../../../core/web/web_form.dart';
+import '../../../core/web/web_kit.dart';
+import '../../athlete/presentation/widgets/athlete_cards.dart';
+import '../../squad/application/squad_providers.dart';
+import 'widgets/gym_parts.dart';
 
-/// Every session the gym's trainers have logged, newest first, filterable
-/// by member. The website's /gym-training-log.
+/// Every session the trainers have logged: `/gym-training-log`.
 class TrainingLogScreen extends ConsumerStatefulWidget {
   const TrainingLogScreen({super.key});
 
@@ -19,214 +20,255 @@ class TrainingLogScreen extends ConsumerStatefulWidget {
 }
 
 class _TrainingLogScreenState extends ConsumerState<TrainingLogScreen> {
-  /// Empty means everyone.
-  String _member = '';
+  String? _only;
+
+  Future<void> _refresh() async {
+    ref
+      ..invalidate(rosterProvider)
+      ..invalidate(gymSessionsProvider);
+    await ref.read(gymSessionsProvider.future).then((_) {}, onError: (_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
     final sessions = ref.watch(gymSessionsProvider);
+    final members = ref.watch(rosterProvider).value ?? const [];
+    final all = sessions.value ?? const [];
+    final shown = [
+      for (final l in all)
+        if (_only == null || norm(l['athlete_name']) == norm(_only)) l,
+    ];
 
-    return AppScaffold(
-      header: const AppHeader(
-        title: 'Training log',
-        eyebrow: 'EVERY SESSION LOGGED',
-        back: true,
-      ),
-      child: sessions.when(
-        loading: () => const SkeletonRows(),
-        error: (_, _) => ErrorState(
-          title: 'Could not load the training log',
-          onRetry: () async {
-            ref.invalidate(gymSessionsProvider);
-            await ref.read(gymSessionsProvider.future);
-          },
-        ),
-        data: (all) {
-          if (all.isEmpty) {
-            return const EmptyState(
-              icon: Icons.receipt_long_outlined,
-              title: 'Nothing logged yet',
-              message:
-                  'Sessions a trainer logs from the floor show up here, '
-                  'newest first.',
-            );
-          }
-
-          final names = {for (final s in all) s.memberName}.toList()..sort();
-          final shown = _member.isEmpty
-              ? all
-              : all.where((s) => s.memberName == _member).toList();
-
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-            children: [
-              SizedBox(
-                height: 36,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    _Filter(
-                      label: 'Everyone',
-                      on: _member.isEmpty,
-                      onTap: () => setState(() => _member = ''),
-                    ),
-                    for (final name in names)
-                      _Filter(
-                        label: name,
-                        on: _member == name,
-                        onTap: () => setState(() => _member = name),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              GroupedSection(
-                children: [
-                  for (var i = 0; i < shown.length; i++)
-                    _SessionRow(
-                      session: shown[i],
-                      showName: _member.isEmpty,
-                      divider: i != shown.length - 1,
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
+    Widget tab(String label, String? name) => Pill(
+      label,
+      on: _only == name,
+      size: 12,
+      onTap: () => setState(() => _only = name),
     );
-  }
-}
 
-class _Filter extends StatelessWidget {
-  const _Filter({required this.label, required this.on, required this.onTap});
-
-  final String label;
-  final bool on;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: on ? AppColors.primary.withValues(alpha: 0.15) : Brand.fill05,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: on
-                ? AppColors.primary.withValues(alpha: 0.7)
-                : AppColors.outline,
-          ),
-        ),
-        child: Text(
-          label,
-          style: AppType.body(
-            12.5,
-            weight: FontWeight.w700,
-            color: on ? AppColors.primaryDark : AppColors.inkMuted,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _SessionRow extends StatelessWidget {
-  const _SessionRow({
-    required this.session,
-    required this.showName,
-    required this.divider,
-  });
-
-  final GymSession session;
-  final bool showName;
-  final bool divider;
-
-  /// Intensity and goal progress are the two a trainer scans for, so they
-  /// are the two that get colour.
-  Color _intensityColor() => switch (session.intensity) {
-    'Intense' => AppColors.danger,
-    'Light' => AppColors.success,
-    _ => AppColors.warning,
-  };
-
-  Color _goalColor() => switch (session.goalProgress) {
-    'On Track' => AppColors.success,
-    'Needs Attention' => AppColors.warning,
-    _ => AppColors.sky,
-  };
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
-        child: Column(
+    return WebPage(
+      lazy: true,
+      onRefresh: _refresh,
+      children: [
+        Column(
+          key: const ValueKey('header'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    showName
-                        ? session.memberName
-                        : (session.workoutType.isEmpty
-                              ? 'Session'
-                              : session.workoutType),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body(
-                      14.5,
-                      weight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
+                Opacity(
+                  opacity: .8,
+                  child: WebLogo(height: 28, onTap: () => goHome(context)),
                 ),
-                Text(
-                  relativeDay(session.loggedAt),
-                  style: AppType.body(12, color: AppColors.inkFaint),
-                ),
+                const SizedBox(width: 12),
+                const Tag('Training Log', colour: Tw.purple400, weight: black),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 12),
             Text(
-              [
-                if (session.muscleLabel.isNotEmpty) session.muscleLabel,
-                if (showName && session.workoutType.isNotEmpty)
-                  session.workoutType,
-                if (session.durationMinutes != null)
-                  '${session.durationMinutes} min',
-              ].join(' · '),
-              style: AppType.body(12.5, color: AppColors.inkMuted),
+              'All sessions logged · ${all.length} total',
+              style: tx(14, Tw.gray500),
             ),
-            const SizedBox(height: 9),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
+            const SizedBox(height: 16),
+            Row(
               children: [
-                if (session.intensity.isNotEmpty)
-                  SoftPill(label: session.intensity, color: _intensityColor()),
-                if (session.progression.isNotEmpty)
-                  SoftPill(label: session.progression),
-                if (session.goalProgress.isNotEmpty)
-                  SoftPill(label: session.goalProgress, color: _goalColor()),
+                QuietButton('← Dashboard', onTap: () => goHome(context)),
+                const SizedBox(width: 8),
+                WebButton(
+                  'Logout',
+                  onTap: () => logout(ref),
+                  colour: Tw.rose500,
+                  size: 14,
+                ),
               ],
             ),
-            if (session.notes.isNotEmpty) ...[
-              const SizedBox(height: 9),
-              Text(
-                session.notes,
-                style: AppType.body(12.5, color: AppColors.inkMuted),
-              ),
-            ],
           ],
         ),
+        const Gap(32),
+        if (members.isNotEmpty) ...[
+          Wrap(
+            key: const ValueKey('members'),
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              tab('All Members', null),
+              for (final m in members)
+                tab(Fmt.firstName('${m['name']}'), '${m['name']}'),
+            ],
+          ),
+          const Gap(24),
+        ],
+        if (!sessions.hasValue)
+          sessions.hasError
+              ? LoadFailed(onRetry: _refresh)
+              : const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 80),
+                  child: Center(child: Spinner()),
+                )
+        else if (shown.isEmpty)
+          WebCard(
+            padding: const EdgeInsets.all(48),
+            child: Column(
+              children: [
+                Text(
+                  'No sessions logged yet',
+                  style: tx(16, Tw.gray400, weight: bold),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Use the "+ Log Session" button on a member card to log your first session.',
+                  textAlign: TextAlign.center,
+                  style: tx(14, Tw.gray500),
+                ),
+                const SizedBox(height: 24),
+                WebButton(
+                  'Go to Dashboard →',
+                  onTap: () => goHome(context),
+                  fill: Tw.purple600,
+                  size: 14,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 10,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          for (final (i, l) in shown.indexed) ...[
+            _Session(l, key: ValueKey('${l['id'] ?? i} ${l['created_at']}')),
+            const Gap(16),
+          ],
+      ],
+    );
+  }
+}
+
+class _Session extends StatelessWidget {
+  const _Session(this.log, {super.key});
+
+  final Json log;
+
+  @override
+  Widget build(BuildContext context) {
+    final notes = '${log['notes'] ?? ''}'.trim();
+    Tag tag(String text, Color colour, {Color? fill, Color? border}) => Tag(
+      text,
+      colour: colour,
+      fill: fill,
+      border: border,
+      size: 12,
+      radius: 8,
+      tracking: 0,
+      upper: false,
+    );
+    Widget box(String label, Widget child) => WebCard.inset(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Label(label), const SizedBox(height: 6), child],
       ),
-      if (divider) Divider(height: 1, color: AppColors.hairline),
-    ],
-  );
+    );
+    Widget small(Object value, Color colour) => Tag(
+      '$value',
+      colour: colour,
+      size: 12,
+      weight: black,
+      radius: 8,
+      tracking: 0,
+      upper: false,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    );
+
+    return WebCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${log['athlete_name'] ?? ''}',
+                      style: tx(16, Colors.white, weight: black),
+                    ),
+                    Label(Fmt.fullDate(rowTime(log)), weight: bold),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.end,
+                  children: [
+                    if (log['workout_type'] != null)
+                      tag('${log['workout_type']}', Tw.purple300),
+                    if (log['session_duration'] != null)
+                      tag(
+                        '${log['session_duration']} min',
+                        Tw.gray300,
+                        fill: Tw.gray700,
+                        border: Tw.gray700,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (parts(log).isNotEmpty) ...[
+            const SizedBox(height: 16),
+            const Label('Body Part Trained'),
+            const SizedBox(height: 8),
+            BodyParts(log),
+          ],
+          const SizedBox(height: 16),
+          PairGrid(
+            gap: 12,
+            children: [
+              if (log['intensity'] != null)
+                box(
+                  'Intensity',
+                  small(log['intensity'], intensityColour(log['intensity'])),
+                ),
+              if (log['progression'] != null)
+                box(
+                  'Weight',
+                  Text(
+                    '${log['progression']}',
+                    style: tx(14, switch (log['progression']) {
+                      'Heavier' => Tw.purple400,
+                      'Lighter' => Tw.blue400,
+                      _ => Tw.gray400,
+                    }, weight: black),
+                  ),
+                ),
+              if (log['goal_progress'] != null)
+                box(
+                  'Goal Progress',
+                  small(log['goal_progress'], goalColour(log['goal_progress'])),
+                ),
+            ],
+          ),
+          if (notes.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            WebCard.inset(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Label('Trainer Notes'),
+                  const SizedBox(height: 4),
+                  Text('"$notes"', style: tx(14, Tw.gray300, italic: true)),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

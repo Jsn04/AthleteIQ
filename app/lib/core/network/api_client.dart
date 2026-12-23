@@ -31,7 +31,7 @@ class ApiException implements Exception {
 /// One HTTP client for the whole app. Every screen goes through this, so
 /// timeouts, error messages and the "no connection" wording are consistent.
 class ApiClient {
-  ApiClient({http.Client? client, this.onReachable})
+  ApiClient({http.Client? client, this.onReachable, this.onPaymentRequired})
     : _client = client ?? http.Client();
 
   final http.Client _client;
@@ -42,6 +42,10 @@ class ApiClient {
   /// captive portals, on a phone holding a bar of signal and no route — that
   /// a real request is the only evidence worth showing a red bar over.
   final void Function(bool reachable)? onReachable;
+
+  /// The academy's plan has lapsed. Every screen can meet this, so it is
+  /// answered in one place.
+  final void Function()? onPaymentRequired;
 
   static const _headers = {
     'Accept': 'application/json',
@@ -62,11 +66,27 @@ class ApiClient {
     String path,
     Object? body, {
     Map<String, dynamic>? query,
+    Duration? timeout,
   }) => _send(
     () => _client.post(
       _uri(path, query),
       headers: _headers,
       body: jsonEncode(body ?? const {}),
+    ),
+    timeout,
+  );
+
+  /// Sends a file as it is, such as a finished PDF.
+  Future<dynamic> postBytes(
+    String path,
+    List<int> bytes, {
+    required String type,
+    Map<String, dynamic>? query,
+  }) => _send(
+    () => _client.post(
+      _uri(path, query),
+      headers: {'Accept': 'application/json', 'Content-Type': type},
+      body: bytes,
     ),
   );
 
@@ -85,10 +105,14 @@ class ApiClient {
   Future<dynamic> delete(String path, {Map<String, dynamic>? query}) =>
       _send(() => _client.delete(_uri(path, query), headers: _headers));
 
-  Future<dynamic> _send(Future<http.Response> Function() run) async {
+  Future<dynamic> _send(
+    Future<http.Response> Function() run, [
+    Duration? timeout,
+  ]) async {
     try {
-      final res = await run().timeout(AppConfig.requestTimeout);
+      final res = await run().timeout(timeout ?? AppConfig.requestTimeout);
       onReachable?.call(true);
+      if (res.statusCode == 402) onPaymentRequired?.call();
       return _decode(res);
     } on TimeoutException {
       throw ApiException(
@@ -139,9 +163,26 @@ final reachabilityProvider = NotifierProvider<Reachability, bool>(
   Reachability.new,
 );
 
+/// Why the academy's access is paused, or null while it is not. Set by any
+/// request the server refuses, and by a screen that can see the trial is over.
+class AccessPaused extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void show(String why) => state = why;
+  void clear() => state = null;
+}
+
+final accessPausedProvider = NotifierProvider<AccessPaused, String?>(
+  AccessPaused.new,
+);
+
 final apiProvider = Provider<ApiClient>((ref) {
   final client = ApiClient(
     onReachable: (ok) => ref.read(reachabilityProvider.notifier).set(ok),
+    onPaymentRequired: () => ref
+        .read(accessPausedProvider.notifier)
+        .show('Your access has expired.'),
   );
   ref.onDispose(client.close);
   return client;

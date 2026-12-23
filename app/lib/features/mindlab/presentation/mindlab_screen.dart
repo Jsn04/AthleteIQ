@@ -6,9 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/theme/app_theme.dart';
+import '../../../core/web/tw.dart';
 import '../../../core/utils/test_env.dart';
-import '../../../core/widgets/immersive.dart';
 import '../../../core/widgets/motion.dart';
 import '../application/mindlab_audio.dart';
 import '../application/mindlab_progress.dart';
@@ -97,7 +96,6 @@ class _MindLabScreenState extends State<MindLabScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    immersiveMode.value = false;
     _audio.dispose();
     if (widget.progress == null) _progress.dispose();
     super.dispose();
@@ -117,7 +115,6 @@ class _MindLabScreenState extends State<MindLabScreen>
   void _start(Exercise e) {
     HapticFeedback.mediumImpact();
     // The session takes the whole screen: the tab bar steps aside.
-    immersiveMode.value = true;
     setState(() {
       _running = e;
       _finished = null;
@@ -127,7 +124,6 @@ class _MindLabScreenState extends State<MindLabScreen>
   }
 
   void _end({required bool completed}) {
-    immersiveMode.value = false;
     _audio
       ..stopSpeaking()
       ..stopMusic();
@@ -250,7 +246,7 @@ class _Picker extends StatelessWidget {
         if (goal == null || e.goals.contains(goal)) e,
     ];
     return Scaffold(
-      backgroundColor: AppColors.grouped,
+      backgroundColor: Tw.gray900,
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -674,10 +670,10 @@ class _Chip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: on ? _stage : AppColors.card,
+          color: on ? _stage : Tw.gray800,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: on ? _stage : AppColors.inkMuted.withValues(alpha: 0.2),
+            color: on ? _stage : Tw.gray400.withValues(alpha: 0.2),
           ),
         ),
         child: AnimatedDefaultTextStyle(
@@ -685,7 +681,7 @@ class _Chip extends StatelessWidget {
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
-            color: on ? Colors.white : AppColors.ink,
+            color: on ? Colors.white : Tw.gray200,
           ),
           child: Text(label),
         ),
@@ -705,7 +701,7 @@ class _ExerciseCard extends StatelessWidget {
     final e = exercise;
     return PressScale(
       child: Material(
-        color: AppColors.card,
+        color: Tw.gray800,
         borderRadius: BorderRadius.circular(22),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -725,7 +721,7 @@ class _ExerciseCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.ink,
+                          color: Tw.gray200,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -748,7 +744,7 @@ class _ExerciseCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.inkMuted,
+                                color: Tw.gray400,
                               ),
                             ),
                           ),
@@ -757,7 +753,7 @@ class _ExerciseCard extends StatelessWidget {
                             Icon(
                               Icons.headphones_rounded,
                               size: 14,
-                              color: AppColors.inkMuted,
+                              color: Tw.gray400,
                               semanticLabel: MindText.spoken,
                             ),
                           ],
@@ -771,14 +767,14 @@ class _ExerciseCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.4,
-                          color: AppColors.inkMuted,
+                          color: Tw.gray400,
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 4),
-                Icon(Icons.chevron_right_rounded, color: AppColors.inkMuted),
+                Icon(Icons.chevron_right_rounded, color: Tw.gray400),
               ],
             ),
           ),
@@ -2291,6 +2287,7 @@ class _MoodButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     button: true,
     selected: on,
     label: label,
