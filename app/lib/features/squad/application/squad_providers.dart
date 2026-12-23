@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/ui/tw.dart';
 import '../../athlete/application/athlete_providers.dart';
+import '../../athlete/data/verdict.dart';
 import '../../auth/application/auth_providers.dart';
 import '../data/squad_repository.dart';
 
@@ -109,10 +110,10 @@ final trainingLogsProvider = FutureProvider.family<List<Json>, String>((
       : ref.read(squadRepositoryProvider).trainingLogs(id, name);
 });
 
-/// The worse of the readiness and injury verdicts, in the site's words.
+/// The worse of what the readiness score and the injury risk say.
 String worstRisk(Json? insight, Json? risk) {
   final both = {
-    Tw.riskKey(insight?['risk'] as String?),
+    readyLevel(readinessOf(insight)),
     Tw.riskKey(risk?['risk_level'] as String?),
   };
   for (final level in const ['red', 'yellow', 'green']) {

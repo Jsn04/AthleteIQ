@@ -154,7 +154,7 @@ class _ParentViewScreenState extends ConsumerState<ParentViewScreen>
   }
 
   Widget _hero(String child, Json? insight, Json? latest) {
-    final value = insight?['score'] as num?;
+    final value = readinessOf(insight);
     final level = '${insight?['risk'] ?? ''}';
     final message = said(insight?['athlete_message']);
     final word = switch (Tw.riskKey(level)) {

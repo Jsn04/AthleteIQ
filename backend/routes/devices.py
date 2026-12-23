@@ -14,6 +14,8 @@ class DeviceRegisterRequest(BaseModel):
     token: str
     athlete_name: str
     platform: str = "mobile"
+    role: str = "athlete"
+    coachSport: str = ""
 
 
 class DeviceRemoveRequest(BaseModel):
@@ -32,6 +34,8 @@ def register_device(request: Request, body: DeviceRegisterRequest,
     """
     if not academy_id:
         raise HTTPException(status_code=400, detail="academy_id is required")
+    if body.role not in ("athlete", "coach"):
+        raise HTTPException(status_code=400, detail="Invalid role")
     try:
         row = {
             "token":        body.token,
@@ -39,11 +43,16 @@ def register_device(request: Request, body: DeviceRegisterRequest,
             "athlete_name": body.athlete_name.strip(),
             "platform":     body.platform,
         }
-        safe_query(
-            lambda sb: sb.table("device_tokens")
-            .upsert(row, on_conflict="token")
-            .execute()
-        )
+        try:
+            safe_query(lambda sb: sb.table("device_tokens")
+                       .upsert({**row, "role": body.role, "coach_sport": body.coachSport.strip()},
+                               on_conflict="token").execute())
+        except Exception as exc:
+            # Older installations can still register athletes before the migration.
+            if body.role != "athlete" or not any(code in str(exc) for code in ("PGRST204", "42703")):
+                raise
+            safe_query(lambda sb: sb.table("device_tokens")
+                       .upsert(row, on_conflict="token").execute())
         return {"ok": True}
     except Exception as e:
         log.error("POST /devices failed: %s", e)

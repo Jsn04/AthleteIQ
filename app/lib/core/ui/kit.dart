@@ -605,6 +605,7 @@ class Dial extends StatelessWidget {
     this.size = 96,
     this.stroke,
     this.track,
+    this.still = false,
   });
 
   /// 0–100, or null for no score yet.
@@ -615,22 +616,29 @@ class Dial extends StatelessWidget {
   final Color? track;
   final Widget child;
 
+  /// Drawn full at once, instead of sweeping up.
+  final bool still;
+
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
-    child: OnSeen(
-      duration: const Duration(milliseconds: 1500),
-      child: Center(child: child),
-      builder: (context, t, child) => CustomPaint(
-        painter: DialPainter(
-          (value ?? 0) / 100 * t,
-          colour,
-          track ?? Tw.gray700,
-          stroke ?? size * .085,
-        ),
-        child: child,
-      ),
+    child: still
+        ? _ring(1, Center(child: child))
+        : OnSeen(
+            duration: const Duration(milliseconds: 1500),
+            child: Center(child: child),
+            builder: (_, t, child) => _ring(t, child),
+          ),
+  );
+
+  Widget _ring(double t, Widget? child) => CustomPaint(
+    painter: DialPainter(
+      (value ?? 0) / 100 * t,
+      colour,
+      track ?? Tw.gray700,
+      stroke ?? size * .085,
     ),
+    child: child,
   );
 }
 

@@ -187,8 +187,10 @@ class FakeApi {
       return {
         'score': score,
         'risk': colour,
-        'athlete_message': 'Good week. Keep tomorrow light.',
-        'insight': 'Sleep is trending up over the last four days.',
+        'athlete_message': 'You slept 4/10 and your legs are sore at 7/10.',
+        'athlete_advice': 'Do only light skating today and go to bed early.',
+        'insight': 'Sleep was 4/10, which is lower than usual.',
+        'coach_advice': 'Keep this session short and skip the sprints.',
         'baseline_days': 9,
         'baseline_active': true,
         'confidence': {'enough_data': true, 'score': 74, 'flags': <String>[]},
@@ -198,18 +200,41 @@ class FakeApi {
           'soreness': {'value': 3, 'mean': 3.1, 'status': 'normal'},
           'mood': {'value': 4, 'mean': 6.8, 'status': 'below'},
         },
-        'metrics': {'readiness': score},
+        'metrics': {
+          'readiness': score,
+          'readiness_trend': [
+            for (var d = 6; d >= 0; d--)
+              {'date': _date(d), 'score': (score + d * 2).clamp(0, 100)},
+          ],
+          'usual_wellness': {
+            'sleep': 7.2,
+            'energy': 6.1,
+            'soreness': 3.1,
+            'mood': 6.8,
+          },
+          'load_bands': {'low': 0.8, 'caution': 1.3, 'high': 1.5},
+        },
       };
     }
     if (path.startsWith('/ai/injury-risk')) {
       if (blank) return <String, Object?>{};
       return {
         'injury_risk_score': 100 - score,
-        'risk_level': colour,
+        'risk_level': 100 - score >= 70
+            ? 'red'
+            : 100 - score >= 40
+            ? 'yellow'
+            : 'green',
         'acwr': 1.18,
         'verdict': 'Load is steady.',
-        'metrics': {'risk_tier': 'Moderate'},
-        'signals': ['Load rose 18% this week', 'Sleep is below your normal'],
+        'metrics': {
+          'risk_tier': 'Moderate',
+          'load_bands': {'low': 0.8, 'caution': 1.3, 'high': 1.5},
+        },
+        'signals': [
+          'Training spike — ACWR 1.18 above normal',
+          'Baseline alert: Sleep 1.8 std devs below personal normal',
+        ],
         'ml_risk_score': 22,
       };
     }

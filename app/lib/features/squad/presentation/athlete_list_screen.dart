@@ -6,14 +6,18 @@ import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/ui/form.dart';
 import '../../../core/ui/kit.dart';
+import '../../../core/ui/score_ring.dart';
 import '../../athlete/application/athlete_providers.dart';
 import '../../athlete/presentation/widgets/athlete_cards.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../profile/presentation/widgets/athlete_avatar.dart';
 import '../application/squad_providers.dart';
 import 'widgets/add_athlete.dart';
+import 'widgets/athlete_card.dart';
+import 'widgets/sport_lock.dart';
 
-/// Everybody in the academy: finding, adding and removing them.
+/// Everybody in the academy, each with today's answers and score: finding,
+/// adding and removing them. A gym keeps short rows, as its home has more.
 class AthleteListScreen extends ConsumerStatefulWidget {
   const AthleteListScreen({super.key});
 
@@ -105,6 +109,18 @@ class _AthleteListScreenState extends ConsumerState<AthleteListScreen> {
     if (mounted) setState(() => _removing.remove(athlete['id']));
   }
 
+  List<Widget> _row(Json a, Map<String, Json> checkins, {bool gym = false}) => [
+    _Person(
+      a,
+      key: ValueKey('row ${a['id']}'),
+      here: checkins.containsKey(norm(a['name'])),
+      gym: gym,
+      removing: _removing.contains(a['id']),
+      onMore: () => _more(a),
+    ),
+    const Gap(10),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(sessionProvider);
@@ -126,6 +142,13 @@ class _AthleteListScreenState extends ConsumerState<AthleteListScreen> {
             (_only == 'All' || a['sport'] == _only))
           a,
     ];
+
+    final unlocked = ref.watch(unlockedSportsProvider);
+    final groups = <String, List<Json>>{};
+    for (final a in found) {
+      final name = '${a['sport'] ?? ''}'.trim();
+      groups.putIfAbsent(name.isEmpty ? 'General' : name, () => []).add(a);
+    }
 
     return AppPage(
       title: me.isGym ? 'Members' : 'Athletes',
@@ -200,16 +223,29 @@ class _AthleteListScreenState extends ConsumerState<AthleteListScreen> {
             title: 'No match',
             text: 'Try a shorter name or another filter.',
           )
+        else if (me.isGym)
+          for (final a in found) ..._row(a, checkins, gym: true)
         else
-          for (final a in found) ...[
-            _Person(
-              a,
-              key: ValueKey('row ${a['id']}'),
-              here: checkins.containsKey(norm(a['name'])),
-              gym: me.isGym,
-              removing: _removing.contains(a['id']),
-              onMore: () => _more(a),
-            ),
+          for (final MapEntry(key: name, value: people) in groups.entries) ...[
+            SportHeading(name, people, key: ValueKey('head $name')),
+            const Gap(12),
+            if (me.coachSport.isEmpty && !unlocked.contains(norm(name))) ...[
+              LockedSport(name, key: ValueKey('lock $name')),
+              const Gap(10),
+              for (final a in people) ..._row(a, checkins),
+            ] else
+              for (final a in people) ...[
+                AnimatedOpacity(
+                  key: ValueKey('card ${a['id']}'),
+                  opacity: _removing.contains(a['id']) ? .4 : 1,
+                  duration: const Duration(milliseconds: 200),
+                  child: AthleteCard(
+                    a,
+                    onMore: _removing.contains(a['id']) ? null : () => _more(a),
+                  ),
+                ),
+                const Gap(12),
+              ],
             const Gap(10),
           ],
       ],
@@ -236,7 +272,7 @@ class _Person extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final name = '${athlete['name'] ?? ''}';
-    final level = ref.watch(riskProvider(name)).value?['risk_level'] as String?;
+    final level = ref.watch(verdictProvider(name));
     return AnimatedOpacity(
       opacity: removing ? .4 : 1,
       duration: const Duration(milliseconds: 200),
@@ -244,7 +280,12 @@ class _Person extends ConsumerWidget {
         onLongPress: removing ? null : onMore,
         child: AppCard(
           padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
-          onTap: removing ? null : () => context.push(AppRoutes.athlete(name)),
+          onTap: removing
+              ? null
+              : () {
+                  ScoreRing.opened.value = null;
+                  context.push(AppRoutes.athlete(name));
+                },
           child: Row(
             children: [
               Stack(
@@ -290,7 +331,7 @@ class _Person extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (level != null && !gym) ...[
+              if (level != 'unknown' && !gym) ...[
                 const SizedBox(width: 8),
                 RiskBadge(level),
               ],

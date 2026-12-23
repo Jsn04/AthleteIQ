@@ -104,7 +104,12 @@ void main() {
     });
 
     test('the worse of two verdicts wins', () {
-      expect(worstRisk({'risk': 'green'}, {'risk_level': 'HIGH'}), 'red');
+      expect(worstRisk({'score': 80}, {'risk_level': 'HIGH'}), 'red');
+      // A colour the assistant wrote does not count, only the score.
+      expect(
+        worstRisk({'score': 80, 'risk': 'red'}, {'risk_level': 'green'}),
+        'green',
+      );
       expect(worstRisk(null, null), 'unknown');
     });
   });

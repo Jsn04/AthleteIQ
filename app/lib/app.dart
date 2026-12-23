@@ -32,9 +32,21 @@ class _AthleteIQAppState extends ConsumerState<AthleteIQApp> {
           .read(pushServiceProvider)
           .start(
             // With home under it, so Back leads somewhere.
-            onOpenCheckin: () {
-              final router = ref.read(routerProvider)..go(AppRoutes.home);
-              router.push(AppRoutes.checkIn);
+            onOpen: (target) async {
+              await ref.read(bootProvider.future);
+              if (!mounted) return;
+              final destination = locationForPush(
+                target,
+                ref.read(sessionProvider),
+              );
+              if (destination == null) return;
+              final router = ref.read(routerProvider);
+              if (destination == AppRoutes.checkIn) {
+                router.go(AppRoutes.home);
+                router.push(destination);
+              } else {
+                router.go(destination);
+              }
             },
           );
     });

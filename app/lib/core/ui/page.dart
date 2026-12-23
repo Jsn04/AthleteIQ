@@ -26,6 +26,8 @@ class AppPage extends StatelessWidget {
     this.bottom,
     this.lazy = false,
     this.controller,
+    this.badge,
+    this.badgeAfter = 200,
   });
 
   /// Each child is one section and moves on its own. Put the gap under a
@@ -53,6 +55,11 @@ class AppPage extends StatelessWidget {
   final bool lazy;
   final ScrollController? controller;
 
+  /// Shown in the bar once the page has moved [badgeAfter], when the large
+  /// version of it is out of sight. A tap goes back up to it.
+  final Widget? badge;
+  final double badgeAfter;
+
   @override
   Widget build(BuildContext context) {
     final inset = MediaQuery.paddingOf(context);
@@ -67,7 +74,7 @@ class AppPage extends StatelessWidget {
     );
     // Keeps a section's place in the list. A GlobalKey belongs to one widget
     // only, so that one is not used twice.
-    Widget section(Widget child) => child is Gap
+    Widget section(Widget child) => child is Gap || child is Settled
         ? child
         : Reveal(key: child.key is GlobalKey ? null : child.key, child: child);
 
@@ -84,7 +91,10 @@ class AppPage extends StatelessWidget {
               top: inset.top,
               back: back,
               leading: leading,
-              actions: actions,
+              actions: [
+                if (badge != null) _Badge(after: badgeAfter, child: badge!),
+                ...actions,
+              ],
             ),
           ),
         SliverPadding(
@@ -126,6 +136,70 @@ class AppPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Pops into the bar when the page is far enough down.
+class _Badge extends StatelessWidget {
+  const _Badge({required this.after, required this.child});
+
+  final double after;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final at = Scrollable.of(context).position;
+    final time = Duration(milliseconds: stillness(context) ? 0 : 260);
+    return ListenableBuilder(
+      listenable: at,
+      builder: (context, _) {
+        final on = at.hasPixels && at.pixels > after;
+        return IgnorePointer(
+          ignoring: !on,
+          child: ExcludeSemantics(
+            excluding: !on,
+            child: Semantics(
+              button: true,
+              hint: 'Back to the top',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => stillness(context)
+                    ? at.jumpTo(0)
+                    : at.animateTo(
+                        0,
+                        duration: const Duration(milliseconds: 520),
+                        curve: Curves.easeOutCubic,
+                      ),
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: AnimatedOpacity(
+                    opacity: on ? 1 : 0,
+                    duration: time,
+                    child: AnimatedScale(
+                      scale: on ? 1 : .5,
+                      duration: time,
+                      curve: Curves.easeOutBack,
+                      child: Center(child: child),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A section that is there from the first frame, for something that flies in
+/// from the page before.
+class Settled extends StatelessWidget {
+  const Settled({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
 }
 
 /// The large title and the bar it folds into.

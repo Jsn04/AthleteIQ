@@ -57,6 +57,7 @@ String? redirectFor({
   if (at == AppRoutes.editProfile && !session.isAthlete) return AppRoutes.home;
   final staff =
       _staffOnly.contains(at) ||
+      at.startsWith('/messages/') ||
       at.startsWith('/athlete/') ||
       at.startsWith('/sport/');
   return staff && !session.isCoach ? AppRoutes.home : null;
@@ -93,6 +94,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page(AppRoutes.athletes, (_) => const AthleteListScreen()),
       page(AppRoutes.planner, (_) => const SessionPlannerScreen()),
       page(AppRoutes.messages, (_) => const MessagesScreen()),
+      page('/messages/:name', (s) => MessagesScreen(initialName: name(s))),
       page(AppRoutes.trainingLog, (_) => const TrainingLogScreen()),
       page(AppRoutes.academy, (_) => const AcademyProfileScreen()),
       page('/athlete/:name', (s) => AthleteProfileScreen(name: name(s))),

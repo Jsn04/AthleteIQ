@@ -7,14 +7,18 @@ import '../../../core/ui/kit.dart';
 import '../../../core/ui/live_motion.dart';
 import '../../../core/ui/nav.dart';
 import '../../../core/ui/polling.dart';
+import '../../../core/ui/score_ring.dart';
 import '../../../core/ui/stage.dart';
 import '../../../core/ui/trend_chart.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/motion.dart' show PressScale;
 import '../../athlete/application/athlete_providers.dart';
+import '../../athlete/data/plain_words.dart';
+import '../../athlete/data/term_meaning.dart';
 import '../../athlete/presentation/weekly_report_screen.dart';
 import '../../athlete/presentation/widgets/athlete_cards.dart';
 import '../../athlete/presentation/widgets/member_cards.dart';
+import '../../athlete/presentation/widgets/metric_sheet.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../checkin/presentation/widgets/chips.dart' show DropIn;
 import '../../gym/presentation/widgets/gym_log_modal.dart';
@@ -22,6 +26,7 @@ import '../../gym/presentation/widgets/gym_parts.dart';
 import '../../sessions/presentation/bulk_log_modal.dart';
 import '../application/squad_providers.dart';
 import 'widgets/injury_modal.dart';
+import 'widgets/profile_charts.dart';
 
 /// Everything the coach knows about one athlete, in four parts.
 class AthleteProfileScreen extends ConsumerStatefulWidget {
@@ -42,6 +47,9 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
   String _range = '7 days';
   bool _model = false;
   bool _all = false;
+
+  /// Whether the ring flew in from this athlete's card, already full.
+  late final _flown = ScoreRing.opened.value == widget.name;
 
   String get _name => widget.name;
 
@@ -116,8 +124,11 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
         : ref.watch(trainingLogsProvider(_name)).value ?? const [];
     final sport = '${record?['sport'] ?? ''}';
 
+    final ready = readinessOf(insight);
+
     return AppPage(
       title: _name,
+      badge: ready == null ? null : _small(ready),
       sub: [
         gym || sport.isEmpty ? (gym ? 'Member' : 'Athlete') : sport,
         if (record?['age'] != null) '${record!['age']} years',
@@ -127,23 +138,44 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
       about: _name,
       onRefresh: _refresh,
       children: [
+        // Here before the rest has loaded, so the ring has somewhere to land.
+        Settled(child: _hero(gym, insight, logs, history)),
+        const Gap(12),
         if (!loaded.hasValue)
           loaded.hasError && !loaded.isLoading
               ? LoadFailed(onRetry: _refresh)
               : const PageSkeleton()
         else ...[
-          _hero(gym, insight, risk, logs, history.length),
-          const Gap(12),
           _actions(gym),
           const Gap(18),
-          GlideBar(
-            options: const ['Now', 'Trends', 'History', 'Injuries'],
-            picked: _part,
-            onPick: (i) => setState(() => _part = i),
-          ),
+          if (MediaQuery.sizeOf(context).width < 350 ||
+              MediaQuery.textScalerOf(context).scale(14) > 17)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (i, label) in [
+                  'Now',
+                  'Trends',
+                  'History',
+                  'Injuries',
+                ].indexed)
+                  Choice(
+                    label,
+                    on: _part == i,
+                    onTap: () => setState(() => _part = i),
+                  ),
+              ],
+            )
+          else
+            GlideBar(
+              options: const ['Now', 'Trends', 'History', 'Injuries'],
+              picked: _part,
+              onPick: (i) => setState(() => _part = i),
+            ),
           const Gap(14),
           ...switch (_part) {
-            0 => _now(insight, risk),
+            0 => _now(gym, insight, risk, history, logs),
             1 => _trends(history),
             2 => _past(gym, logs, history, attendance),
             _ => _hurt(injuries),
@@ -153,111 +185,94 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
     );
   }
 
-  Widget _hero(
-    bool gym,
-    Json? insight,
-    Json? risk,
-    List<Json> logs,
-    int entries,
-  ) {
-    final value =
-        ((insight?['metrics'] as Map?)?['readiness'] ?? insight?['score'])
-            as num?;
-    final level = '${insight?['risk'] ?? ''}';
-    final danger = risk?['injury_risk_score'] as num?;
-    final acwr = risk?['acwr'] as num?;
-    final minutes = gym ? weekMinutes(logs) : 0;
-    final word = switch (Tw.riskKey(level)) {
-      _ when value == null => 'No score yet',
-      'green' => 'Ready to train',
-      'yellow' => 'Go a little easier',
-      'red' => 'Needs recovery',
-      _ => 'Readiness today',
+  Widget _small(num ready) => Semantics(
+    label: 'Readiness $ready',
+    excludeSemantics: true,
+    child: Dial(
+      value: ready,
+      colour: Tw.riskFill(readyLevel(ready)),
+      size: 38,
+      stroke: 3.5,
+      still: true,
+      child: Text(
+        '$ready',
+        textScaler: TextScaler.noScaling,
+        style: score(16, Tw.ink),
+      ),
+    ),
+  );
+
+  Widget _hero(bool gym, Json? insight, List<Json> logs, List<Json> history) {
+    final metrics = insight?['metrics'] as Map?;
+    final value = readinessOf(insight);
+    final level = readyLevel(value);
+    final colour = Stage.risk(level);
+    final (word, icon) = switch (level) {
+      'green' => ('Ready', Icons.check_circle_outline_rounded),
+      'yellow' => ('Go easier', Icons.tune_rounded),
+      'red' => ('Rest', Icons.bedtime_outlined),
+      _ => ('No score yet', Icons.help_outline_rounded),
     };
+    final trend = metrics?['readiness_trend'];
     return Stage(
-      light: value == null ? const Color(0xFF818CF8) : Stage.risk(level),
+      light: colour,
       padding: const EdgeInsets.all(20),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: 18,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Dial(
-                value: value,
-                colour: Stage.risk(level),
-                size: 118,
-                stroke: 10,
-                track: Stage.track,
-                child: Figure(value ?? '–', style: score(48, Colors.white)),
-              ),
-              const SizedBox(width: 20),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Readiness', style: tx(13, Stage.muted)),
-                    const SizedBox(height: 3),
-                    Text(
-                      word,
-                      style: tx(
-                        21,
-                        Colors.white,
-                        weight: bold,
-                        tracking: tight,
-                        height: 1.25,
-                      ),
-                    ),
-                    if (value == null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        entries == 0
-                            ? 'Waiting for a first check-in'
-                            : 'Working it out',
-                        style: tx(13.5, Stage.muted, height: 1.4),
-                      ),
-                    ],
-                  ],
+              Semantics(
+                label: 'Readiness ${value ?? 'not available'} out of 100',
+                child: ScoreRing(
+                  name: _name,
+                  value: value,
+                  colour: colour,
+                  size: 112,
+                  stroke: 10,
+                  figure: 42,
+                  ink: Colors.white,
+                  track: Stage.track,
+                  still: _flown,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              _figure(
-                'Injury risk',
-                danger ?? '–',
-                Stage.risk(risk?['risk_level'] as String?),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Readiness', style: tx(13, Stage.muted)),
+                  const Gap(4),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, color: colour, size: 22),
+                      const SizedBox(width: 6),
+                      Text(word, style: tx(21, Colors.white, weight: bold)),
+                    ],
+                  ),
+                  Text(
+                    readyMeaning(level) ?? 'Waiting for data',
+                    style: tx(13, Stage.muted, height: 1.5),
+                  ),
+                ],
               ),
-              gym
-                  ? _figure('Minutes this week', minutes, Colors.white)
-                  : _figure(
-                      'Training load',
-                      acwr == null || acwr <= 0 ? '–' : acwr.toStringAsFixed(2),
-                      Colors.white,
-                    ),
-              _figure('Active days', entries, Colors.white),
             ],
           ),
+          const Gap(14),
+          ReadinessSpark(trend is List ? trend : const [], history: history),
+          if (gym) ...[
+            const Gap(8),
+            Text(
+              '${weekMinutes(logs)} minutes this week',
+              style: tx(15, Colors.white, weight: semibold),
+            ),
+          ],
         ],
       ),
     );
   }
-
-  Widget _figure(String label, Object value, Color ink) => Expanded(
-    child: Column(
-      children: [
-        Figure(value, style: score(30, ink)),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: tx(12, Stage.muted),
-        ),
-      ],
-    ),
-  );
 
   Widget _actions(bool gym) => Row(
     children: [
@@ -312,37 +327,239 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
 
   // ── now ───────────────────────────────────────────────────────────────
 
-  List<Widget> _now(Json? insight, Json? risk) {
-    final text = said(insight?['insight']) ?? said(insight?['athlete_message']);
-    final off = insight?['deviations'];
+  List<Widget> _now(
+    bool gym,
+    Json? insight,
+    Json? risk,
+    List<Json> history,
+    List<Json> logs,
+  ) {
+    final metrics = insight?['metrics'] as Map?;
+    final last = history.firstOrNull;
+    final at = last == null ? null : rowTime(last);
+    final now = DateTime.now();
+    final fresh =
+        at != null &&
+        DateTime(at.year, at.month, at.day) ==
+            DateTime(now.year, now.month, now.day);
+    // The assistant's own words, or the check-in in plain ones.
+    final noticed =
+        said(insight?['insight']) ??
+        (last == null
+            ? null
+            : plainSummary(last, who: Fmt.firstName(_name), today: fresh));
+    final todo = adviceFor(insight, risk, last, coach: true);
+    final verdict = said(risk?['verdict']);
+    final value = risk?['injury_risk_score'] as num?;
+    final level = Tw.riskKey(risk?['risk_level'] as String?);
+    final word = switch (level) {
+      'green' => 'Low',
+      'yellow' => 'Moderate',
+      'red' => 'High',
+      _ => 'Not known yet',
+    };
+    final signals = risk?['signals'];
+    final chips = <String>{};
+    if (signals is List) {
+      for (final signal in signals) {
+        final s = '$signal'.toLowerCase();
+        if (s.contains('soreness')) {
+          chips.add('Soreness');
+        } else if (s.contains('sleep')) {
+          chips.add('Sleep');
+        } else if (s.contains('hrv') || s.contains('heart rate')) {
+          chips.add('Vitals');
+        } else if (s.contains('load') ||
+            s.contains('training') ||
+            s.contains('session')) {
+          chips.add('Training load');
+        } else if (s.contains('pain') || s.contains('gait')) {
+          chips.add('Pain or movement');
+        } else if (s.contains('energy') || s.contains('fatigue')) {
+          chips.add('Energy');
+        } else if (s.contains('mood')) {
+          chips.add('Mood');
+        }
+      }
+    }
     return [
       AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Label(
-              'What stands out',
+              'What we noticed',
               size: 12,
               icon: Icons.insights_rounded,
             ),
-            const SizedBox(height: 10),
+            const Gap(8),
             Text(
-              text ?? 'A few more check-ins and this fills in.',
+              noticed ?? 'This fills in after the first check-in.',
               style: tx(
-                14.5,
-                text == null ? Tw.gray500 : Tw.gray300,
-                height: 1.55,
+                15.5,
+                noticed == null ? Tw.gray500 : Tw.ink,
+                height: 1.5,
               ),
+            ),
+            if (todo != null) ...[
+              const Gap(14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                decoration: BoxDecoration(
+                  color: Tw.indigo500.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'What to do today',
+                      style: tx(13, Tw.indigo400, weight: semibold),
+                    ),
+                    const Gap(3),
+                    Text(todo, style: tx(15.5, Tw.ink, height: 1.45)),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      const Gap(12),
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Label(
+              'Injury risk',
+              size: 12,
+              icon: Icons.health_and_safety_outlined,
+            ),
+            const Gap(10),
+            Text(
+              value == null ? 'Not known yet' : '$word · $value/100',
+              style: tx(
+                21,
+                Tw.risk(risk?['risk_level'] as String?, none: Tw.gray400),
+                weight: bold,
+              ),
+            ),
+            if (value != null) ...[
+              if (riskMeaning(level) case final meaning?)
+                Text(meaning, style: tx(14, Tw.gray400, height: 1.45)),
+              RiskGauge(value),
+              Row(
+                children: [
+                  for (final (label, colour) in [
+                    ('Low', Tw.emerald500),
+                    ('Moderate', Tw.amber500),
+                    ('High', Tw.rose500),
+                  ])
+                    Expanded(
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: tx(12, colour),
+                      ),
+                    ),
+                ],
+              ),
+              if (verdict != null) ...[
+                const Gap(12),
+                Text(verdict, style: tx(14.5, Tw.gray300, height: 1.5)),
+              ],
+              if (chips.isNotEmpty) ...[
+                const Gap(12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final chip in chips.take(3))
+                      Tag(
+                        chip,
+                        colour: Tw.gray400,
+                        icon: Icons.info_outline_rounded,
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+      const Gap(12),
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Label(
+              gym ? 'Weekly minutes' : 'Training load',
+              size: 12,
+              icon: Icons.fitness_center_rounded,
+            ),
+            const Gap(12),
+            if (gym) ...[
+              Figure(weekMinutes(logs), style: score(30, Tw.ink)),
+              Text('Minutes this week', style: tx(13, Tw.gray400)),
+            ] else
+              LoadBand(
+                risk?['acwr'] as num?,
+                (risk?['metrics'] as Map?)?['load_bands'] ??
+                    metrics?['load_bands'],
+              ),
+          ],
+        ),
+      ),
+      const Gap(12),
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Label(
+              fresh ? 'Wellness check today' : 'Last wellness check',
+              size: 12,
+              icon: Icons.favorite_outline_rounded,
+            ),
+            const Gap(12),
+            WellnessBars(
+              history.isEmpty ? null : history.first,
+              metrics?['usual_wellness'] as Map?,
+              onOpen: (m) => showMetric(context, m, history),
             ),
           ],
         ),
       ),
       const Gap(12),
-      InjuryPrediction(risk, signals: true),
-      const Gap(12),
-      if (off is Map && off['hrv'] is Map) ...[_Vitals(off), const Gap(12)],
-      if (insight != null) ...[_Baseline(insight), const Gap(12)],
-      if (risk?['ml_risk_score'] != null) _experimental(risk!),
+      Material(
+        type: MaterialType.transparency,
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+          title: Text('Details', style: tx(15, Tw.gray400, weight: semibold)),
+          children: [
+            if (risk?['signals'] case final List signals)
+              if (signals.isNotEmpty)
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Label('Risk reasons', size: 12),
+                      for (final signal in signals)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: SignalText(Fmt.prose(signal)),
+                        ),
+                    ],
+                  ),
+                ),
+            if (insight != null) _Baseline(insight),
+            if (insight?['deviations'] case final Map off
+                when off['hrv'] is Map)
+              _Vitals(off),
+            if (risk?['ml_risk_score'] != null) _experimental(risk!),
+          ],
+        ),
+      ),
     ];
   }
 
@@ -466,8 +683,11 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
     List<Json> history,
     List<Json> attendance,
   ) => [
+    AppCard(child: HistoryStrip(history, attendance)),
+    const Gap(16),
     const SectionLabel('Sessions'),
     const Gap(12),
+    if (logs.isNotEmpty) ...[AppCard(child: SessionBars(logs)), const Gap(12)],
     if (logs.isEmpty)
       const _Nothing(Icons.timer_outlined, 'No sessions logged yet.')
     else if (gym)
@@ -514,22 +734,56 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
         onTap: _logInjury,
       )
     else
-      InjuryHistory(
-        injuries,
-        action: (i) => Wrap(
-          spacing: 8,
+      AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        child: Column(
           children: [
-            for (final s in const ['active', 'recovering', 'cleared'])
-              AppButton(
-                capital(s),
-                selected: i['status'] == s,
-                onTap: i['status'] == s ? () {} : () => _setStatus(i, s),
-                fill: i['status'] == s ? statusFill(s) : Tw.gray850,
+            for (final (index, i) in injuries.indexed)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 20,
+                      child: Column(
+                        children: [
+                          const Gap(20),
+                          Icon(
+                            Icons.circle,
+                            size: 12,
+                            color: statusColour(i['status']),
+                          ),
+                          if (index < injuries.length - 1)
+                            Expanded(
+                              child: Center(
+                                child: Container(width: 2, color: Tw.gray700),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: InjuryTile(i, action: _injuryActions(i))),
+                  ],
+                ),
               ),
           ],
         ),
       ),
   ];
+
+  Widget _injuryActions(Json i) => Wrap(
+    spacing: 8,
+    children: [
+      for (final s in const ['active', 'recovering', 'cleared'])
+        AppButton(
+          capital(s),
+          selected: i['status'] == s,
+          onTap: i['status'] == s ? () {} : () => _setStatus(i, s),
+          fill: i['status'] == s ? statusFill(s) : Tw.gray850,
+        ),
+    ],
+  );
 }
 
 Color statusFill(String s) => switch (s) {
@@ -763,7 +1017,11 @@ class _Sessions extends StatelessWidget {
                   style: tx(15, Tw.ink, weight: semibold, height: 1.35),
                 ),
                 Text(
-                  '${Fmt.fullDate(rowTime(log))}  ·  RPE ${log['rpe'] ?? '–'}',
+                  [
+                    Fmt.fullDate(rowTime(log)),
+                    'RPE ${log['rpe'] ?? '–'}',
+                    ?effortMeaning(log['rpe'] as num?),
+                  ].join('  ·  '),
                   style: tx(13, Tw.gray500, height: 1.45),
                 ),
                 if (note.isNotEmpty)

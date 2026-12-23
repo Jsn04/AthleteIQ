@@ -98,7 +98,7 @@ class _Person extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final name = '${athlete['name'] ?? ''}';
     final ready = here
-        ? (ref.watch(insightProvider(name)).value?['score'] as num?)
+        ? readinessOf(ref.watch(insightProvider(name)).value)
         : null;
     final level = ref.watch(verdictProvider(name));
     return AppCard(
@@ -110,7 +110,7 @@ class _Person extends ConsumerWidget {
         tag: RiskBadge(level, checkedIn: here),
         end: Dial(
           value: ready,
-          colour: Tw.riskFill(level),
+          colour: Tw.riskFill(readyLevel(ready)),
           size: 52,
           stroke: 5,
           child: Text('${ready ?? '–'}', style: score(20, Tw.ink)),

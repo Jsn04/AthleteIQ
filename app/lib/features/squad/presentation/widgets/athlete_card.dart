@@ -4,18 +4,22 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/ui/kit.dart';
+import '../../../../core/ui/score_ring.dart';
 import '../../../athlete/application/athlete_providers.dart';
 import '../../../athlete/presentation/widgets/athlete_cards.dart';
 import '../../../profile/presentation/widgets/athlete_avatar.dart';
 import '../../application/squad_providers.dart';
 import 'athlete_parts.dart';
 
-/// One athlete on the coach's home: who, how ready, today's answers and
+/// One athlete in the coach's list: who, how ready, today's answers and
 /// whether they are here. A tap opens everything else.
 class AthleteCard extends ConsumerWidget {
-  const AthleteCard(this.athlete, {super.key});
+  const AthleteCard(this.athlete, {super.key, this.onMore});
 
   final Json athlete;
+
+  /// Opens what else can be done with this athlete.
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,24 +29,40 @@ class AthleteCard extends ConsumerWidget {
     final risk = ref.watch(riskProvider(name)).value;
     final level = ref.watch(verdictProvider(name));
     final words = said(insight?['insight']);
-    final ready = checkin == null ? null : insight?['score'] as num?;
+    final ready = checkin == null ? null : readinessOf(insight);
 
     return AppCard(
       padding: const EdgeInsets.all(16),
-      onTap: () => context.push(AppRoutes.athlete(name)),
+      onTap: () {
+        ScoreRing.opened.value = name;
+        context.push(AppRoutes.athlete(name));
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PersonRow(
             athlete,
             sub: athlete['age'] == null ? null : 'Age ${athlete['age']}',
-            tag: RiskBadge(level, checkedIn: checkin != null),
-            end: Dial(
-              value: ready,
-              colour: Tw.riskFill(level),
-              size: 56,
-              stroke: 5,
-              child: Figure(ready ?? '–', style: score(22, Tw.ink)),
+            // A raised risk is worth showing even before today's check-in.
+            tag: RiskBadge(
+              level,
+              checkedIn:
+                  checkin != null ||
+                  const {'red', 'yellow'}.contains(Tw.riskKey(level)),
+            ),
+            end: ValueListenableBuilder(
+              valueListenable: ScoreRing.opened,
+              child: ScoreRing(
+                name: name,
+                value: ready,
+                colour: Tw.riskFill(readyLevel(ready)),
+                size: 56,
+                stroke: 5,
+                figure: 22,
+                ink: Tw.ink,
+              ),
+              builder: (_, open, ring) =>
+                  HeroMode(enabled: open == name, child: ring!),
             ),
           ),
           const SizedBox(height: 14),
@@ -69,7 +89,17 @@ class AthleteCard extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
           ],
-          AttendanceRow(name),
+          Row(
+            children: [
+              Expanded(child: AttendanceRow(name)),
+              if (onMore != null)
+                IconButton(
+                  tooltip: 'More for $name',
+                  onPressed: onMore,
+                  icon: Icon(Icons.more_vert_rounded, color: Tw.gray500),
+                ),
+            ],
+          ),
         ],
       ),
     );

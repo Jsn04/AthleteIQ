@@ -45,13 +45,26 @@ String _ago(String iso) {
 
 /// The coach's conversations.
 class MessagesScreen extends ConsumerStatefulWidget {
-  const MessagesScreen({super.key});
+  const MessagesScreen({super.key, this.initialName});
+
+  final String? initialName;
 
   @override
   ConsumerState<MessagesScreen> createState() => _MessagesScreenState();
 }
 
 class _MessagesScreenState extends ConsumerState<MessagesScreen> with Polling {
+  @override
+  void initState() {
+    super.initState();
+    final name = widget.initialName;
+    if (name != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _open(name);
+      });
+    }
+  }
+
   @override
   Duration get every => const Duration(seconds: 8);
 

@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Query, HTTPException
 
 from db import safe_query
 from trial import require_active_trial
+from coach_alerts import check_coach_alerts
 from routes.ai import invalidate_ai_cache, analyze_checkin_text
 
 router = APIRouter()
@@ -52,6 +53,8 @@ def submit_checkin(checkin: dict, background_tasks: BackgroundTasks, academy_id:
 
         # Extract signals from the athlete's free-text note after responding —
         # the check-in must never wait on an LLM call.
+        if response.data:
+            background_tasks.add_task(check_coach_alerts, academy_id, checkin.get("athlete_name", ""))
         saved = (response.data or [{}])[0]
         if (checkin.get("notes") or "").strip() and saved.get("id"):
             background_tasks.add_task(
@@ -65,7 +68,7 @@ def submit_checkin(checkin: dict, background_tasks: BackgroundTasks, academy_id:
 
 
 @router.post("/training-log")
-def log_training(data: dict, academy_id: str = Query(...)):
+def log_training(data: dict, background_tasks: BackgroundTasks, academy_id: str = Query(...)):
     require_active_trial(academy_id)
     require_academy(academy_id)
     try:
@@ -80,6 +83,8 @@ def log_training(data: dict, academy_id: str = Query(...)):
             "academy_id":   academy_id,
         }).execute())
         invalidate_ai_cache(athlete, academy_id)
+        if result.data:
+            background_tasks.add_task(check_coach_alerts, academy_id, athlete)
         return {"message": "Training log saved", "data": result.data}
     except Exception as e:
         log.error("POST /wellness/training-log failed: %s", e)
@@ -87,7 +92,7 @@ def log_training(data: dict, academy_id: str = Query(...)):
 
 
 @router.post("/bulk-training-log")
-def bulk_log_training(data: dict, academy_id: str = Query(...)):
+def bulk_log_training(data: dict, background_tasks: BackgroundTasks, academy_id: str = Query(...)):
     require_active_trial(academy_id)
     require_academy(academy_id)
     logs = data.get("logs", [])
@@ -109,6 +114,9 @@ def bulk_log_training(data: dict, academy_id: str = Query(...)):
         # Invalidate cache for all athletes in this bulk log
         for entry in logs:
             invalidate_ai_cache(entry["athlete_name"].strip(), academy_id)
+        if result.data:
+            for name in {e["athlete_name"].strip() for e in logs}:
+                background_tasks.add_task(check_coach_alerts, academy_id, name)
         return {"message": f"{len(rows)} training logs saved", "count": len(rows), "data": result.data}
     except Exception as e:
         log.error("POST /wellness/bulk-training-log failed: %s", e)

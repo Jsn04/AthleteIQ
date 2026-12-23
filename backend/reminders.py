@@ -20,7 +20,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from db import safe_query  # noqa: E402  (needs the env loaded first)
+from db import safe_query  # noqa: E402
+from push_delivery import _firebase  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -28,25 +29,6 @@ TITLE = "How did today go?"
 BODY = "Four quick questions, about twenty seconds."
 
 
-def _firebase():
-    import firebase_admin
-    from firebase_admin import credentials
-
-    if firebase_admin._apps:
-        return
-
-    raw = os.getenv("FIREBASE_CREDENTIALS_JSON")
-    if raw:
-        cred = credentials.Certificate(json.loads(raw))
-    else:
-        path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
-        if not path:
-            raise RuntimeError(
-                "No Firebase credentials. Set FIREBASE_CREDENTIALS_JSON or "
-                "GOOGLE_APPLICATION_CREDENTIALS."
-            )
-        cred = credentials.Certificate(path)
-    firebase_admin.initialize_app(cred)
 
 
 def _checked_in_today() -> set[tuple[str, str]]:
@@ -65,21 +47,26 @@ def _checked_in_today() -> set[tuple[str, str]]:
     }
 
 
+def reminder_targets(devices, done):
+    return [
+        d for d in devices
+        if d.get("role", "athlete") == "athlete" and
+        (d["academy_id"], (d.get("athlete_name") or "").strip().lower()) not in done
+    ]
+
+
 def send() -> dict:
     _firebase()
     from firebase_admin import messaging
 
     devices = safe_query(
         lambda sb: sb.table("device_tokens")
-        .select("token, academy_id, athlete_name")
+        .select("*")
         .execute().data
     ) or []
     done = _checked_in_today()
 
-    targets = [
-        d for d in devices
-        if (d["academy_id"], d["athlete_name"].strip().lower()) not in done
-    ]
+    targets = reminder_targets(devices, done)
     if not targets:
         return {"sent": 0, "skipped": len(devices), "stale_removed": 0}
 
@@ -90,7 +77,7 @@ def send() -> dict:
         messaging.Message(
             token=d["token"],
             notification=messaging.Notification(title=TITLE, body=BODY),
-            android=messaging.AndroidConfig(priority="high"),
+            android=messaging.AndroidConfig(priority="high", notification=messaging.AndroidNotification(channel_id="checkin_reminder")),
         )
         for d in targets
     ]

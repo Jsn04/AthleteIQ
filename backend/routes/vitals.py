@@ -1,10 +1,12 @@
 import logging
 from datetime import datetime, timezone, timedelta
 
-from fastapi import APIRouter, Query, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Query, HTTPException
 
 from db import safe_query
 from trial import require_active_trial
+from coach_alerts import check_coach_alerts
+from routes.ai import invalidate_ai_cache
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -25,7 +27,7 @@ def _today_range_ist():
 
 
 @router.post("")
-def submit_vitals(data: dict, academy_id: str = Query(...)):
+def submit_vitals(data: dict, background_tasks: BackgroundTasks, academy_id: str = Query(...)):
     require_active_trial(academy_id)
     """
     Save a single vitals reading (HR + HRV) for an athlete.
@@ -71,6 +73,9 @@ def submit_vitals(data: dict, academy_id: str = Query(...)):
                 "signal_quality": round(float(signal_quality), 2),
             }).execute()
         )
+        if result.data:
+            invalidate_ai_cache(athlete_name, academy_id)
+            background_tasks.add_task(check_coach_alerts, academy_id, athlete_name)
         return {"message": "Vitals saved", "data": result.data}
     except Exception as e:
         log.error("POST /vitals failed: %s", e)

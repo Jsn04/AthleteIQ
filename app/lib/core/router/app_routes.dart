@@ -26,5 +26,6 @@ class AppRoutes {
   static const academy = '/academy-profile';
 
   static String athlete(String name) => '/athlete/${Uri.encodeComponent(name)}';
+  static String thread(String name) => '/messages/${Uri.encodeComponent(name)}';
   static String sport(String name) => '/sport/${Uri.encodeComponent(name)}';
 }

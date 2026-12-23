@@ -4,6 +4,10 @@ import '../../../../core/constants/metrics.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/ui/kit.dart';
 import '../../application/athlete_providers.dart';
+import '../../data/term_meaning.dart';
+import '../../data/verdict.dart';
+
+export '../../data/verdict.dart';
 
 /// What the athlete, coach and parent pages all say about one athlete.
 
@@ -32,12 +36,6 @@ String averageOf(List<Json> rows, String key) {
   return (vals.reduce((a, b) => a + b) / vals.length).toStringAsFixed(1);
 }
 
-/// The server's words, or null when it has nothing to say yet.
-String? said(Object? text) {
-  final t = Fmt.prose(text);
-  return t.isEmpty || t == 'No data yet' ? null : t;
-}
-
 const acwrInfo =
     'The last 7 days of training against the last 28, known as ACWR. A sudden jump is when injuries tend to happen.';
 
@@ -59,7 +57,7 @@ String acwrWord(num? v) => switch (v) {
 
 /// Readiness, injury risk, training load ratio and days active.
 List<Widget> headlineCards(Json? insight, Json? risk, int days) {
-  final score = insight?['score'] as num?;
+  final score = readinessOf(insight);
   final danger = risk?['injury_risk_score'] as num?;
   final acwr = risk?['acwr'] as num?;
   return [
@@ -67,7 +65,7 @@ List<Widget> headlineCards(Json? insight, Json? risk, int days) {
       label: 'Readiness',
       value: score ?? '–',
       colour: Tw.emerald400,
-      sub: 'Out of 100',
+      sub: 'Out of 100, higher is better',
     ),
     StatCard(
       label: 'Injury risk',
@@ -79,7 +77,7 @@ List<Widget> headlineCards(Json? insight, Json? risk, int days) {
       label: 'Training load',
       value: acwr == null || acwr <= 0 ? '–' : acwr.toStringAsFixed(2),
       colour: acwrColour(acwr),
-      sub: acwrWord(acwr),
+      sub: loadMeaning(acwr) ?? acwrWord(acwr),
       info: acwrInfo,
     ),
     StatCard(label: 'Active days', value: days, sub: 'With a check-in'),
@@ -155,9 +153,17 @@ class InjuryPrediction extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 12),
                 child: GrowBar(value: value / 100, colour: Tw.riskFill(level)),
               ),
+            if (riskMeaning(Tw.riskKey(level)) case final meaning?)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  meaning,
+                  style: tx(14.5, Tw.ink, weight: semibold, height: 1.4),
+                ),
+              ),
             if (verdict != null)
               Padding(
-                padding: const EdgeInsets.only(top: 14),
+                padding: const EdgeInsets.only(top: 6),
                 child: Text(verdict, style: tx(14, Tw.gray400, height: 1.55)),
               ),
             if (risk!['deception_flag'] == true)
@@ -201,11 +207,31 @@ class InjuryPrediction extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Expanded(child: Text(s, style: tx(13.5, Tw.gray300, height: 1.45))),
+            Expanded(child: SignalText(s)),
           ],
         ),
       );
     }
+  }
+}
+
+/// A reason behind the risk, with what it means under it.
+class SignalText extends StatelessWidget {
+  const SignalText(this.signal, {super.key});
+
+  final String signal;
+
+  @override
+  Widget build(BuildContext context) {
+    final meaning = signalMeaning(signal);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(signal, style: tx(13.5, Tw.gray300, height: 1.45)),
+        if (meaning != null)
+          Text(meaning, style: tx(13, Tw.gray500, height: 1.45)),
+      ],
+    );
   }
 }
 

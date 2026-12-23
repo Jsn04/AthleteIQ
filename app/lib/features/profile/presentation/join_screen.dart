@@ -28,6 +28,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   static const _steps = ProfileStep.values;
 
   late final _draft = ProfileDraft(
+    joining: true,
     gym: ref.read(sessionProvider)?.isGym ?? false,
   );
   final _pages = PageController();

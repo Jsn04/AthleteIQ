@@ -8,7 +8,10 @@ import '../../../core/ui/kit.dart';
 import '../../../core/ui/live_motion.dart';
 import '../../../core/ui/stage.dart';
 import '../../athlete/application/athlete_providers.dart';
-import '../../athlete/presentation/widgets/athlete_cards.dart' show said;
+import '../../athlete/data/plain_words.dart';
+import '../../athlete/presentation/widgets/athlete_cards.dart'
+    show readinessOf, readyLevel, said;
+import 'widgets/score_reveal.dart';
 
 /// After sending: the new readiness score, and each answer against last time.
 class CheckInDone extends ConsumerWidget {
@@ -49,7 +52,7 @@ class CheckInDone extends ConsumerWidget {
     final waiting = asked?.isLoading ?? false;
     final insight = waiting ? null : asked?.value;
 
-    final level = '${insight?['risk'] ?? ''}';
+    final advice = said(insight?['athlete_advice']);
     return Scaffold(
       backgroundColor: Tw.gray900,
       body: SafeArea(
@@ -58,12 +61,12 @@ class CheckInDone extends ConsumerWidget {
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 34, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Center(child: DrawnTick(size: 88)),
-                      const SizedBox(height: 20),
+                      const Center(child: DrawnTick(size: 60)),
+                      const SizedBox(height: 12),
                       Text(
                         'Thanks, ${Fmt.firstName(name)}',
                         textAlign: TextAlign.center,
@@ -83,8 +86,8 @@ class CheckInDone extends ConsumerWidget {
                         textAlign: TextAlign.center,
                         style: tx(15, Tw.gray400, height: 1.5),
                       ),
-                      const SizedBox(height: 26),
-                      Reveal(child: _score(waiting, insight, level)),
+                      const SizedBox(height: 18),
+                      Reveal(child: _score(waiting, insight, advice)),
                       const SizedBox(height: 12),
                       Reveal(child: _today()),
                       const SizedBox(height: 12),
@@ -104,7 +107,7 @@ class CheckInDone extends ConsumerWidget {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  tip,
+                                  advice ?? tip,
                                   style: tx(14.5, Tw.gray200, height: 1.5),
                                 ),
                               ),
@@ -132,48 +135,47 @@ class CheckInDone extends ConsumerWidget {
     );
   }
 
-  Widget _score(bool waiting, Map<String, dynamic>? insight, String level) {
-    final value = insight?['score'] as num?;
+  Widget _score(bool waiting, Map<String, dynamic>? insight, String? advice) {
+    final value = readinessOf(insight);
+    final colour = Stage.risk(readyLevel(value));
     return Stage(
-      light: value == null ? const Color(0xFF818CF8) : Stage.risk(level),
-      padding: const EdgeInsets.all(20),
-      child: Row(
+      light: colour,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+      child: Column(
         children: [
-          Dial(
-            // A new dial once the score is in, so it sweeps up then.
-            key: ValueKey(value),
+          ScoreReveal(
+            form: form,
             value: value,
-            colour: Stage.risk(level),
-            size: 104,
-            stroke: 9,
-            track: Stage.track,
-            child: Figure(value ?? '–', style: score(42, Colors.white)),
+            colour: colour,
+            waiting: waiting,
           ),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Semantics(
-              liveRegion: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Your readiness',
-                    style: tx(17, Colors.white, weight: bold, height: 1.3),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    waiting
-                        ? "Working it out from your training and today's answers"
-                        : said(insight?['athlete_message']) ??
-                              (value != null
-                                  ? 'Out of 100, from your training and check-ins.'
-                                  : queued
-                                  ? 'You will see it once this has sent.'
-                                  : 'It will be on your Today page in a moment.'),
-                    style: tx(14, Stage.muted, height: 1.5),
-                  ),
-                ],
-              ),
+          const SizedBox(height: 14),
+          Semantics(
+            liveRegion: true,
+            child: Column(
+              children: [
+                Text(
+                  'Your readiness',
+                  textAlign: TextAlign.center,
+                  style: tx(18, Colors.white, weight: bold, height: 1.3),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  waiting
+                      ? "Working it out from your training and today's answers"
+                      : value != null
+                      // Without advice the message is an old slogan.
+                      ? (advice == null
+                                ? null
+                                : said(insight?['athlete_message'])) ??
+                            plainSummary(form)
+                      : queued
+                      ? 'You will see it once this has sent.'
+                      : 'It will be on your Today page in a moment.',
+                  textAlign: TextAlign.center,
+                  style: tx(14.5, Stage.muted, height: 1.5),
+                ),
+              ],
             ),
           ),
         ],

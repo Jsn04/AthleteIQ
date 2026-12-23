@@ -142,6 +142,8 @@ void main() {
     await press(tester, find.text('OK'));
     await press(tester, find.text('Continue'), 16);
     expect(find.text('2 of 4'), findsOneWidget);
+    expect(find.text('Position or event'), findsOneWidget);
+    expect(find.text('Level'), findsNothing);
     await shot(tester, 'join_2');
 
     await press(tester, find.text('Continue'));
@@ -255,6 +257,78 @@ void main() {
       expect(find.text('Switch academy?'), findsOneWidget);
       await press(tester, find.text('Switch'), 20);
       expect(router.state.uri.toString(), AppRoutes.landing);
+      await closeApp(tester);
+    });
+  }
+
+  for (final look in [ThemeMode.dark, ThemeMode.light]) {
+    testWidgets('advice is there to read, ${look.name}', (tester) async {
+      const size = Size(411, 1500);
+      await openApp(
+        tester,
+        api: FakeApi(),
+        stored: signedIn('athlete'),
+        look: look,
+        size: size,
+      );
+      expect(
+        find.text('You slept 4/10 and your legs are sore at 7/10.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Do only light skating today and go to bed early.'),
+        findsOneWidget,
+      );
+      await shot(tester, 'advice_athlete_${look.name}');
+      await closeApp(tester);
+
+      final router = await openApp(
+        tester,
+        api: FakeApi(),
+        stored: signedIn('coach'),
+        look: look,
+        size: size,
+      );
+      router.push(AppRoutes.athlete('Bilal Khan'));
+      await play(tester, 30);
+      expect(
+        find.text('Sleep was 4/10, which is lower than usual.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Keep this session short and skip the sprints.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Training load'), findsWidgets);
+      expect(
+        find.text('About 20% more training than usual this week.'),
+        findsOneWidget,
+      );
+      expect(find.text('Few warning signs right now.'), findsOneWidget);
+      await shot(tester, 'advice_coach_${look.name}');
+      await tester.ensureVisible(find.text('Details'));
+      await play(tester, 6);
+      await tester.tap(find.text('Details'));
+      await play(tester, 12);
+      expect(
+        find.text('Their sleep is much lower than it usually is.'),
+        findsOneWidget,
+      );
+      await tester.drag(
+        find.byType(CustomScrollView).hitTestable().first,
+        const Offset(0, -500),
+      );
+      await play(tester, 14);
+      await shot(tester, 'meaning_details_${look.name}');
+      await tester.drag(
+        find.byType(CustomScrollView).hitTestable().first,
+        const Offset(0, 3000),
+      );
+      await play(tester, 10);
+      await tester.tap(find.text('History'));
+      await play(tester, 24);
+      await shot(tester, 'meaning_history_${look.name}');
       await closeApp(tester);
     });
   }

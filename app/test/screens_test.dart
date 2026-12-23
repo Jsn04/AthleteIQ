@@ -32,6 +32,7 @@ final _pages = <({String who, bool gym, String at})>[
     (who: 'coach', gym: false, at: at),
   (who: 'coach', gym: true, at: AppRoutes.home),
   (who: 'coach', gym: true, at: AppRoutes.trainingLog),
+  (who: 'coach', gym: true, at: AppRoutes.athlete(FakeApi.names[2])),
   (who: 'athlete', gym: true, at: AppRoutes.home),
 ];
 
@@ -92,11 +93,22 @@ void main() {
     );
     testWidgets(
       'small phone, large text: ${name(p)}',
-      (t) => visit(t, p, size: const Size(320, 600), text: 1.4),
+      (t) => visit(
+        t,
+        p,
+        size: const Size(320, 600),
+        text: 1.4,
+        save: '${file(p)}_small',
+      ),
     );
     testWidgets(
       'nothing logged yet: ${name(p)}',
-      (t) => visit(t, p, api: FakeApi(gym: p.gym, blank: true)),
+      (t) => visit(
+        t,
+        p,
+        api: FakeApi(gym: p.gym, blank: true),
+        save: '${file(p)}_empty',
+      ),
     );
     testWidgets(
       'server down, motion off: ${name(p)}',

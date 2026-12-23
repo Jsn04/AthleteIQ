@@ -15,17 +15,20 @@ import 'photo_picker.dart';
 /// What an athlete has typed so far, and the rules it has to pass. The
 /// step-by-step form and the edit page are two layouts of this one thing.
 class ProfileDraft extends ChangeNotifier {
-  ProfileDraft({AthleteProfile from = const AthleteProfile(), this.gym = false})
-    : was = from,
-      birth = from.dateOfBirth,
-      gender = from.gender,
-      sport = from.sport,
-      level = from.level,
-      goals = {
-        if (gym)
-          for (final g in from.sport.split(','))
-            if (g.trim().isNotEmpty) g.trim(),
-      } {
+  ProfileDraft({
+    AthleteProfile from = const AthleteProfile(),
+    this.gym = false,
+    this.joining = false,
+  }) : was = from,
+       birth = from.dateOfBirth,
+       gender = from.gender,
+       sport = from.sport,
+       level = from.level,
+       goals = {
+         if (gym)
+           for (final g in from.sport.split(','))
+             if (g.trim().isNotEmpty) g.trim(),
+       } {
     String n(num? v) => v == null
         ? ''
         : v == v.roundToDouble()
@@ -49,6 +52,9 @@ class ProfileDraft extends ChangeNotifier {
 
   final AthleteProfile was;
   final bool gym;
+
+  /// A new profile is kept short: level is left for the edit page.
+  final bool joining;
   final _all = <TextEditingController>[];
 
   late final TextEditingController name, position, height, weight, goal;
@@ -322,18 +328,20 @@ class ProfileFields extends StatelessWidget {
         hint: 'Goalkeeper, 500 m sprint, spin bowler',
         capitals: TextCapitalization.sentences,
       ),
-      _gap,
-      Named(
-        'Level',
-        optional: true,
-        child: GlidePills(
-          options: levels,
-          picked: levels.indexOf(draft.level),
-          onPick: (i) => draft.change(
-            () => draft.level = draft.level == levels[i] ? '' : levels[i],
+      if (!draft.joining) ...[
+        _gap,
+        Named(
+          'Level',
+          optional: true,
+          child: GlidePills(
+            options: levels,
+            picked: levels.indexOf(draft.level),
+            onPick: (i) => draft.change(
+              () => draft.level = draft.level == levels[i] ? '' : levels[i],
+            ),
           ),
         ),
-      ),
+      ],
     ],
     if (draft.errors['sport'] case final text?) _Problem(text),
     _gap,

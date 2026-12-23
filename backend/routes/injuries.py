@@ -1,16 +1,18 @@
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 
 from db import safe_query
 from trial import require_active_trial
+from coach_alerts import check_coach_alerts
+from routes.ai import invalidate_ai_cache
 
 router = APIRouter()
 log = logging.getLogger(__name__)
 
 
 @router.post("")
-async def log_injury(payload: dict):
+async def log_injury(payload: dict, background_tasks: BackgroundTasks):
     require_active_trial(payload.get("academy_id"))
     try:
         data = {
@@ -24,6 +26,9 @@ async def log_injury(payload: dict):
             "status":        payload.get("status", "active"),
         }
         res = safe_query(lambda sb: sb.table("injury_logs").insert(data).execute())
+        if res.data:
+            invalidate_ai_cache(data["athlete_name"], data["academy_id"])
+            background_tasks.add_task(check_coach_alerts, data["academy_id"], data["athlete_name"])
         return res.data[0] if res.data else {}
     except Exception as e:
         log.error("POST /injuries failed: %s", e)
@@ -48,7 +53,7 @@ async def get_injuries(athlete_name: str, academy_id: str):
 
 
 @router.patch("/{injury_id}")
-async def update_injury(injury_id: str, payload: dict):
+async def update_injury(injury_id: str, payload: dict, background_tasks: BackgroundTasks):
     try:
         res = safe_query(
             lambda sb: sb.table("injury_logs")
@@ -56,6 +61,10 @@ async def update_injury(injury_id: str, payload: dict):
             .eq("id", injury_id)
             .execute()
         )
+        if res.data:
+            row = res.data[0]
+            invalidate_ai_cache(row["athlete_name"], row["academy_id"])
+            background_tasks.add_task(check_coach_alerts, row["academy_id"], row["athlete_name"])
         return res.data[0] if res.data else {}
     except Exception as e:
         log.error("PATCH /injuries/%s failed: %s", injury_id, e)

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'kit.dart';
@@ -63,7 +64,10 @@ class _TrendChartState extends State<TrendChart> {
     if (n == 0) return;
     final plot = width - widget.axis - 5 - _Lines.right;
     final i = n == 1 ? 0 : ((x - widget.axis - 5) / plot * (n - 1)).round();
-    setState(() => _picked = i.clamp(0, n - 1));
+    final to = i.clamp(0, n - 1);
+    if (to == _picked) return;
+    HapticFeedback.selectionClick();
+    setState(() => _picked = to);
   }
 
   @override
@@ -326,6 +330,18 @@ class _Lines extends CustomPainter {
               ..strokeWidth = 1.6
               ..style = PaintingStyle.stroke,
           );
+      }
+      if (picked case final i? when i < rows.length) {
+        if (rows[i][s.key] case final num v) {
+          final at = Offset(x(i), y(v));
+          canvas
+            ..drawCircle(
+              at,
+              10,
+              Paint()..color = s.colour.withValues(alpha: .2),
+            )
+            ..drawCircle(at, 5, Paint()..color = s.colour);
+        }
       }
     }
     canvas.restore();
