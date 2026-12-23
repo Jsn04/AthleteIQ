@@ -245,7 +245,7 @@ class _FormState extends ConsumerState<_Form> {
     final email = _email.text.trim(), password = _password.text;
     if (!_joining) {
       return email.isEmpty || password.trim().isEmpty
-          ? 'Enter your email and password.'
+          ? 'Enter your email or academy name, and your password.'
           : null;
     }
     if (_name.text.trim().isEmpty || email.isEmpty || password.trim().isEmpty) {
@@ -306,7 +306,7 @@ class _FormState extends ConsumerState<_Form> {
             _joining ? 'New academy' : 'Welcome back',
             sub: _joining
                 ? 'Free for 14 days, no card needed.'
-                : "Use your academy's email and password.",
+                : "Use your academy's email or its name.",
           ),
           if (_joining) ...[
             GlideBar(
@@ -328,12 +328,20 @@ class _FormState extends ConsumerState<_Form> {
           ],
           AppInput(
             controller: _email,
-            label: 'Email',
-            hint: 'name@example.com',
-            icon: Icons.mail_outline_rounded,
-            keyboard: TextInputType.emailAddress,
+            // Signing in takes either, as on the website.
+            label: _joining ? 'Email' : 'Email or academy name',
+            hint: _joining ? 'name@example.com' : 'Email or your academy name',
+            icon: _joining
+                ? Icons.mail_outline_rounded
+                : Icons.apartment_rounded,
+            keyboard: _joining
+                ? TextInputType.emailAddress
+                : TextInputType.text,
             action: TextInputAction.next,
-            autofill: const [AutofillHints.email],
+            autofill: [
+              if (!_joining) AutofillHints.username,
+              AutofillHints.email,
+            ],
           ),
           const SizedBox(height: 16),
           PasswordInput(

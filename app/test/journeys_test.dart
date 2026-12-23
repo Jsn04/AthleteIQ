@@ -83,6 +83,22 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('an academy signs in with its name', (tester) async {
+    final api = FakeApi();
+    final router = await openApp(tester, api: api);
+    await press(tester, find.text('Sign in to your academy'), 16);
+    expect(find.text('Email or academy name'), findsOneWidget);
+    await shot(tester, 'sign_in');
+    final boxes = find.byType(TextField).hitTestable();
+    await tester.enterText(boxes.at(0), ' Test Academy ');
+    await tester.enterText(boxes.at(1), 'test-only-pass');
+    await press(tester, find.text('Sign in'), 30);
+    final sent = api.sent.where((r) => r.path == '/auth/academy-login').single;
+    expect(sent.body, containsPair('email', 'Test Academy'));
+    expect(router.state.uri.toString(), AppRoutes.role);
+    await closeApp(tester);
+  });
+
   testWidgets('a new athlete makes a profile', (tester) async {
     final api = FakeApi();
     final router = await openApp(tester, api: api, stored: signedIn('none'));

@@ -82,10 +82,7 @@ class ProfileDraft extends ChangeNotifier {
   void _changed() {
     if (errors.isNotEmpty) {
       final left = {for (final s in ProfileStep.values) ..._problems(s)};
-      errors = {
-        for (final key in errors.keys)
-          key: ?left[key],
-      };
+      errors = {for (final key in errors.keys) key: ?left[key]};
     }
     notifyListeners();
   }
