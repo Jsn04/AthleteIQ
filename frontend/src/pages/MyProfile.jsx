@@ -5,6 +5,7 @@ import { athleteHome, isGymAcademy } from '../homeRoutes';
 import Title from '../components/motion/Title';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import PhotoCircle from '../components/profile/PhotoCircle';
+import ChangePassword from '../components/profile/ChangePassword';
 import ProfileFields from '../components/profile/ProfileFields';
 import { STEPS, completion, draftOf, problems, reason, sameName, toBody, yearsOf } from '../components/profile/profile';
 
@@ -205,6 +206,9 @@ export default function MyProfile() {
                         {line('In an emergency', pair(row.emergency_name || (gym && row.parent_name), row.emergency_phone))}
                         {line('Medical notes', row.medical_notes)}
                     </div>
+                </Section>
+                <Section title="Password">
+                    <ChangePassword academyId={academyId} name={row.name} coach={gym ? 'trainer' : 'coach'} />
                 </Section>
             </div>
         </div>

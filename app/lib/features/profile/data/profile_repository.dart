@@ -33,6 +33,19 @@ class ProfileRepository {
   Future<void> save(String academyId, Object id, Json changes) =>
       _api.patch('/athletes/$id', changes, query: {'academy_id': academyId});
 
+  /// Throws with the server's words when [current] is not right.
+  Future<void> changePassword(
+    String academyId,
+    String name, {
+    required String current,
+    required String next,
+  }) => _api.post('/auth/athlete-password', {
+    'academy_id': academyId,
+    'athlete_name': name,
+    'current_password': current,
+    'new_password': next,
+  });
+
   Future<Uint8List?> photo(String academyId, Object id) async {
     final r = await _api.get(
       '/athletes/$id/photo',

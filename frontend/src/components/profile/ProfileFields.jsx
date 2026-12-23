@@ -5,7 +5,7 @@ import { SPORTS, GYM_GOALS, GENDERS, LEVELS, birthRange, isMinor, yearsOf } from
 
 const BOX = 'w-full bg-gray-900 border rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none transition text-sm';
 
-function Field({ label, optional, error, lines, end, ...input }) {
+export function Field({ label, optional, error, lines, end, ...input }) {
     const id = useId();
     const Tag = lines ? 'textarea' : 'input';
     return (

@@ -136,6 +136,28 @@ export function toBody(d, gym = false, joining = false) {
         : { ...body, level: t('level') };
 }
 
+/** What is wrong with a change of password, by field. */
+export function passwordProblems({ current, password, again }) {
+    if (!current.trim()) return { current: 'Enter your current password.' };
+    if (password.trim() === current.trim()) return { password: "Choose a password you aren't using already." };
+    return problems('password', { password, again });
+}
+
+/**
+ * Who to reach about an athlete, for the coach. Gym members who joined before
+ * profiles have their emergency contact in the parent fields.
+ */
+export function contactsOf(row, gym = false) {
+    const t = (k) => String(row[k] || '').trim();
+    const older = gym && !isMinor(row) && !t('emergency_name') && !t('emergency_phone');
+    return {
+        emergency: older ? { name: t('parent_name'), phone: t('parent_phone') } : { name: t('emergency_name'), phone: t('emergency_phone') },
+        parent: older ? { name: '', phone: '' } : { name: t('parent_name'), phone: t('parent_phone') },
+        own: { name: '', phone: t('phone') },
+        medical: t('medical_notes'),
+    };
+}
+
 /** What is still blank, in the order it is worth filling in, and how far along that is. */
 export function completion(row, gym = false) {
     const asked = [

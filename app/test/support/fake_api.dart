@@ -35,6 +35,13 @@ class FakeApi {
       body: r.body.isEmpty ? null : jsonDecode(r.body),
     ));
     if (fail) return http.Response('{"detail":"Server is resting."}', 500);
+    if (sent.last.body case {'current_password': final Object typed}
+        when typed != 'old-test-pass') {
+      return http.Response(
+        '{"detail":"Your current password isn\'t right."}',
+        403,
+      );
+    }
     return http.Response(
       jsonEncode(r.method == 'GET' ? _get(path) : _change(path)),
       200,
@@ -143,6 +150,10 @@ class FakeApi {
             'age': 13 + i,
             'parent_name': 'Parent of $n',
             'parent_phone': '9876543210',
+            if (i == 1)
+              'medical_notes': 'Asthma. Keeps an inhaler in the kit bag.',
+            if (i == 1) 'emergency_name': 'Sana Khan',
+            if (i == 1) 'emergency_phone': '+91 91234 56780',
           },
       ];
     }

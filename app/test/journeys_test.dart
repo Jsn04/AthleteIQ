@@ -387,4 +387,58 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     await closeApp(tester);
   });
+
+  testWidgets('a coach finds the medical notes and who to call', (
+    tester,
+  ) async {
+    final router = await openApp(
+      tester,
+      api: FakeApi(),
+      stored: signedIn('coach'),
+    );
+    router.push(AppRoutes.athlete('Bilal Khan'));
+    await play(tester);
+    await bring(tester, find.textContaining('Asthma'));
+    expect(find.textContaining('Asthma'), findsOneWidget);
+    await play(tester, 20);
+    await shot(tester, 'coach_medical');
+    await bring(tester, find.textContaining('+91 91234 56780'));
+    expect(find.textContaining('Sana Khan'), findsOneWidget);
+    expect(find.textContaining('Parent of Bilal Khan'), findsOneWidget);
+    await play(tester, 20);
+    await shot(tester, 'coach_contacts');
+    await closeApp(tester);
+  });
+
+  testWidgets('an athlete changes their password', (tester) async {
+    final api = FakeApi();
+    await openApp(tester, api: api, stored: signedIn('athlete'));
+    await press(tester, find.text('Profile'), 30);
+    await bring(tester, find.text('Change password'));
+    await press(tester, find.text('Change password'), 16);
+    Finder box(int i) => find.byType(TextField).hitTestable().at(i);
+    Iterable<Object?> asked() =>
+        api.sent.where((r) => r.path == '/auth/athlete-password');
+
+    await press(tester, find.text('Save new password'));
+    expect(find.text('Enter your current password.'), findsOneWidget);
+    await tester.enterText(box(0), 'not-my-pass');
+    await tester.enterText(box(1), 'new-test-pass');
+    await tester.enterText(box(2), 'new-test-past');
+    await press(tester, find.text('Save new password'));
+    expect(find.text('The two passwords are different.'), findsOneWidget);
+    expect(asked(), isEmpty);
+
+    await tester.enterText(box(2), 'new-test-pass');
+    await press(tester, find.text('Save new password'), 16);
+    expect(find.text("Your current password isn't right."), findsOneWidget);
+    await shot(tester, 'password_wrong');
+
+    await tester.enterText(box(0), 'old-test-pass');
+    await press(tester, find.text('Save new password'), 30);
+    expect(find.textContaining('Password changed.'), findsOneWidget);
+    expect(asked(), hasLength(2));
+    await shot(tester, 'password_done');
+    await closeApp(tester);
+  });
 }

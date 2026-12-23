@@ -14,6 +14,7 @@ import '../../auth/application/auth_providers.dart';
 import '../../auth/data/session.dart';
 import '../application/profile_providers.dart';
 import '../data/athlete_profile.dart';
+import 'widgets/change_password.dart';
 import 'widgets/photo_picker.dart';
 import 'widgets/profile_fields.dart' show PhotoCircle;
 import 'widgets/settings_group.dart';
@@ -143,6 +144,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           const Shimmer(height: 180, radius: 22),
           const Gap(22),
         ],
+        Group(
+          title: 'Sign-in',
+          children: [
+            RowTile(
+              'Change password',
+              icon: Icons.lock_outline_rounded,
+              onTap: () => showChangePassword(context),
+            ),
+          ],
+        ),
+        const Gap(22),
         const AppearanceCard(),
         const Gap(22),
         const HelpAndLogout(),

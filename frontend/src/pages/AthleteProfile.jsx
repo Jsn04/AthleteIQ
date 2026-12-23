@@ -11,6 +11,8 @@ import RiskBadge from '../components/common/RiskBadge';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import BulkLogModal from './BulkLogModal';
 import WeeklyReport from './WeeklyReport';
+import CoachContacts from '../components/profile/CoachContacts';
+import { sameName } from '../components/profile/profile';
 import TopLoader from '../components/common/TopLoader';
 import {
   LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid,
@@ -35,6 +37,7 @@ function AthleteProfile() {
   const [showBulkModal, setShowBulkModal] = useState(false);
   const [injuries, setInjuries] = useState([]);
   const [attendanceLog, setAttendanceLog] = useState([]);
+  const [record, setRecord] = useState(undefined); // undefined while loading, null when it failed
   const [showInjuryModal, setShowInjuryModal] = useState(false);
   const [showMlRisk, setShowMlRisk] = useState(false);
   const [injuryForm, setInjuryForm] = useState({
@@ -122,6 +125,12 @@ function AthleteProfile() {
         );
         setAttendanceLog(attRes.data || []);
       } catch { setAttendanceLog([]); }
+
+      try {
+        const squad = await axios.get(`${API_BASE_URL}/athletes`, { params: { academy_id: academyId } });
+        const mine = (squad.data || []).find(a => sameName(a.name, name));
+        setRecord(was => mine || was || null);
+      } catch { setRecord(was => was || null); }
 
     } catch (err) {
       console.error('Error fetching athlete details:', err);
@@ -307,6 +316,8 @@ function AthleteProfile() {
           )}
           <StatCard label="Active Days" value={history.length} color="text-white" />
         </div>
+
+        <CoachContacts row={record} name={name} gym={isGym} onRetry={() => fetchData(true)} />
 
         {/* Experimental ML model — off by default, grey/monochrome so it can't
             be mistaken for a validated risk signal like the cards above. */}

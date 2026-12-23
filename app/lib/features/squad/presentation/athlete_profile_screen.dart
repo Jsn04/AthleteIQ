@@ -25,6 +25,7 @@ import '../../gym/presentation/widgets/gym_log_modal.dart';
 import '../../gym/presentation/widgets/gym_parts.dart';
 import '../../sessions/presentation/bulk_log_modal.dart';
 import '../application/squad_providers.dart';
+import 'widgets/contacts_card.dart';
 import 'widgets/injury_modal.dart';
 import 'widgets/profile_charts.dart';
 
@@ -105,7 +106,8 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
     final loaded = ref.watch(historyProvider(_name));
     final insight = ref.watch(insightProvider(_name)).value;
     final risk = ref.watch(riskProvider(_name)).value;
-    final record = ref.watch(recordProvider(_name)).value;
+    final recorded = ref.watch(recordProvider(_name));
+    final record = recorded.value;
     final injuries = ref.watch(injuriesProvider(_name)).value ?? const [];
     final attendance =
         ref.watch(attendanceLogProvider(_name)).value ?? const [];
@@ -175,7 +177,10 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
             ),
           const Gap(14),
           ...switch (_part) {
-            0 => _now(gym, insight, risk, history, logs),
+            0 => [
+              if (record != null) MedicalNote(record),
+              ..._now(gym, insight, risk, history, logs, recorded),
+            ],
             1 => _trends(history),
             2 => _past(gym, logs, history, attendance),
             _ => _hurt(injuries),
@@ -333,6 +338,7 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
     Json? risk,
     List<Json> history,
     List<Json> logs,
+    AsyncValue<Json?> record,
   ) {
     final metrics = insight?['metrics'] as Map?;
     final last = history.firstOrNull;
@@ -529,6 +535,13 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
             ),
           ],
         ),
+      ),
+      const Gap(12),
+      ContactsCard(
+        name: _name,
+        gym: gym,
+        record: record,
+        onRetry: () => ref.invalidate(recordProvider(_name)),
       ),
       const Gap(12),
       Material(

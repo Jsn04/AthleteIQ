@@ -1,4 +1,4 @@
-import { ageOn, completion, draftOf, isMinor, problems, sameName, toBody, whatsappNumber } from './profile';
+import { ageOn, completion, contactsOf, draftOf, isMinor, passwordProblems, problems, sameName, toBody, whatsappNumber } from './profile';
 
 const adult = { ...draftOf(), name: ' Asha   Rane ', date_of_birth: '2000-01-02', sport: 'Skating' };
 const year = new Date().getFullYear();
@@ -49,6 +49,23 @@ test('small helpers', () => {
     expect(whatsappNumber('09876543210')).toBe('919876543210');
     expect(completion({}).percent).toBe(0);
     expect(completion({ photo_at: 1, age: 1, height_cm: 1, weight_kg: 1, goal: 1, phone: 1, emergency_phone: 1 }, true)).toEqual({ missing: [], percent: 100 });
+});
+
+test('a change of password needs the old one and a new one twice', () => {
+    expect(passwordProblems({ current: '', password: 'longenough', again: 'longenough' })).toHaveProperty('current');
+    expect(passwordProblems({ current: 'ashar123', password: 'short', again: 'short' })).toHaveProperty('password');
+    expect(passwordProblems({ current: 'longenough', password: 'longenough', again: 'longenough' })).toHaveProperty('password');
+    expect(passwordProblems({ current: 'ashar123', password: 'longenough', again: 'longenougj' })).toHaveProperty('again');
+    expect(passwordProblems({ current: 'ashar123', password: 'longenough', again: 'longenough' })).toEqual({});
+});
+
+test("the coach sees the right person for an emergency", () => {
+    const old = { age: 30, parent_name: 'Ravi', parent_phone: '9876543210' };
+    expect(contactsOf(old, true).emergency).toEqual({ name: 'Ravi', phone: '9876543210' });
+    expect(contactsOf(old, true).parent.name).toBe('');
+    expect(contactsOf(old).emergency.phone).toBe('');
+    expect(contactsOf({ ...old, age: 15 }, true).parent.name).toBe('Ravi');
+    expect(contactsOf({ medical_notes: ' Asthma ' }).medical).toBe('Asthma');
 });
 
 // Printed for the check against the server's own rules.

@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from db import safe_query
 from limiter import limiter
-from profiles import password_ok, same_name
+from profiles import ProfileError, hash_password, password_ok, same_name
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -196,6 +196,14 @@ class AthleteLoginRequest(BaseModel):
     athlete_name: Optional[str] = None
 
 
+def _is_password(athlete: dict, password: str) -> bool:
+    """Whether this is the athlete's password: their own, or the default until they set one."""
+    hashed = athlete.get("password_hash")
+    if hashed:
+        return password_ok(password, hashed)
+    return _athlete_password(athlete["name"]) == password.strip().lower()
+
+
 def _match_athlete(athletes: list, password: str, name: Optional[str]) -> Optional[dict]:
     """Whoever this password belongs to.
 
@@ -207,8 +215,7 @@ def _match_athlete(athletes: list, password: str, name: Optional[str]) -> Option
     if name and name.strip():
         named = [a for a in athletes if same_name(a["name"], name)]
         for a in named:
-            hashed = a.get("password_hash")
-            if password_ok(supplied, hashed) if hashed else _athlete_password(a["name"]) == supplied.lower():
+            if _is_password(a, supplied):
                 return a
         if named:
             return None
@@ -287,3 +294,53 @@ def athlete_login(request: Request, body: AthleteLoginRequest):
     except Exception as e:
         log.error("POST /auth/athlete-login failed: %s", e)
         raise HTTPException(status_code=500, detail="Login failed. Please try again.")
+
+
+class AthletePasswordRequest(BaseModel):
+    academy_id: str
+    athlete_name: str
+    current_password: str
+    new_password: str
+
+
+@router.post("/athlete-password")
+@limiter.limit("10/minute")
+def change_athlete_password(request: Request, body: AthletePasswordRequest):
+    """An athlete sets a new password, having typed the one they have now."""
+    try:
+        athletes = safe_query(
+            lambda sb: sb.table("athletes")
+            .select("*")
+            .eq("academy_id", body.academy_id)
+            .eq("is_deleted", False)
+            .execute().data
+        ) or []
+        athlete = next(
+            (
+                a for a in athletes
+                if same_name(a["name"], body.athlete_name) and _is_password(a, body.current_password)
+            ),
+            None,
+        )
+        if not athlete:
+            raise HTTPException(status_code=403, detail="Your current password isn't right.")
+        if _is_password(athlete, body.new_password):
+            raise HTTPException(status_code=422, detail="Choose a password you aren't using already.")
+        hashed = hash_password(body.new_password)
+        saved = safe_query(
+            lambda sb: sb.table("athletes")
+            .update({"password_hash": hashed})
+            .eq("id", athlete["id"])
+            .eq("academy_id", body.academy_id)
+            .execute().data
+        )
+        if not saved:
+            raise RuntimeError("no row was updated")
+        return {"status": "changed"}
+    except HTTPException:
+        raise
+    except ProfileError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        log.error("POST /auth/athlete-password failed: %s", e)
+        raise HTTPException(status_code=500, detail="Could not change your password. Try again.")
