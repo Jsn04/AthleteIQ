@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import bcrypt
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -18,7 +19,10 @@ with patch.dict(sys.modules, {"db": fake_db}):
     sys.modules.pop("routes.auth", None)
 
 ROWS = []
-ACADEMIES = [{"id": "a1", "name": "One"}, {"id": "a2", "name": "Two"}]
+ACADEMIES = [
+    {"id": "a1", "name": "One", "password": bcrypt.hashpw(b"academy-pass", bcrypt.gensalt(4)).decode()},
+    {"id": "a2", "name": "Two", "password": "older-plain-one"},
+]
 
 
 class Query:
@@ -105,6 +109,37 @@ class AthletePasswordTest(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertEqual(self.change(*args).status_code, status)
         self.assertFalse(any("password_hash" in r for r in ROWS))
+
+
+    def reset(self, password="academy-pass", athlete="1", academy="a1"):
+        return self.client.post("/auth/athlete-reset", json={
+            "academy_id": academy, "athlete_id": athlete, "academy_password": password,
+        })
+
+    def test_coach_resets_a_forgotten_password(self):
+        self.change("ashar123", "forgotten-one")
+        first, second = self.reset().json()["password"], self.reset().json()["password"]
+        self.assertNotEqual(first, second)
+        self.assertRegex(second, r"^[a-z2-9]{4}-[a-z2-9]{4}$")
+        self.assertEqual(self.login(second), 200)
+        for old in ("forgotten-one", "ashar123", first):
+            self.assertEqual(self.login(old), 401)
+        self.assertEqual(self.change(second, "my-own-again").status_code, 200)
+        self.assertEqual(self.login("my-own-again"), 200)
+
+    def test_reset_needs_the_academy_password(self):
+        for args, status in (
+            (dict(password="wrong"), 403),
+            (dict(password=""), 403),
+            (dict(password="academy-pass", academy="a2"), 403),
+            (dict(academy="a3"), 403),
+            (dict(athlete="3"), 404),
+            (dict(athlete="99"), 404),
+        ):
+            with self.subTest(args=args):
+                self.assertEqual(self.reset(**args).status_code, status)
+        self.assertFalse(any("password_hash" in r for r in ROWS))
+        self.assertEqual(self.reset(password="older-plain-one", athlete="3", academy="a2").status_code, 200)
 
 
 if __name__ == "__main__":

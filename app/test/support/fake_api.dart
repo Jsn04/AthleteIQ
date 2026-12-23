@@ -42,6 +42,13 @@ class FakeApi {
         403,
       );
     }
+    if (sent.last.body case {'academy_password': final Object typed}
+        when typed != 'academy-pass') {
+      return http.Response(
+        '{"detail":"That isn\'t the academy\'s password."}',
+        403,
+      );
+    }
     return http.Response(
       jsonEncode(r.method == 'GET' ? _get(path) : _change(path)),
       200,
@@ -92,6 +99,7 @@ class FakeApi {
       'athlete_name': 'Bilal Khan',
       'sport': 'Skating',
     },
+    '/auth/athlete-reset' => {'password': 'kfu7-m3xq'},
     '/athletes/join' => {'id': 99, 'name': 'Meera Joshi', 'sport': 'Skating'},
     '/session-planner/generate' => {
       'status': 'ok',

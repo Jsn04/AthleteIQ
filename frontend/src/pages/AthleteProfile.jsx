@@ -12,6 +12,7 @@ import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import BulkLogModal from './BulkLogModal';
 import WeeklyReport from './WeeklyReport';
 import CoachContacts from '../components/profile/CoachContacts';
+import ResetPassword from '../components/profile/ResetPassword';
 import { sameName } from '../components/profile/profile';
 import TopLoader from '../components/common/TopLoader';
 import {
@@ -797,6 +798,7 @@ function AthleteProfile() {
             </div>
           )}
         </div>
+        {record && <ResetPassword academyId={academyId} athlete={record} />}
       </div>
 
       {/* Log Injury Modal */}

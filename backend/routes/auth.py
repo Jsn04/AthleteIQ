@@ -1,4 +1,5 @@
 import logging
+import secrets
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
@@ -108,6 +109,15 @@ def register_academy(request: Request, body: AcademyRegisterRequest):
         raise HTTPException(status_code=500, detail="Registration failed. Please try again.")
 
 
+def _is_academy_password(academy: dict, password: str) -> bool:
+    stored = academy["password"]
+    # support both bcrypt hashes and legacy plaintext passwords
+    try:
+        return bcrypt.checkpw(password.encode(), stored.encode())
+    except Exception:
+        return bool(stored) and stored == password
+
+
 @router.post("/academy-login")
 @limiter.limit("10/minute")
 def academy_login(request: Request, body: AcademyLoginRequest):
@@ -132,13 +142,7 @@ def academy_login(request: Request, body: AcademyLoginRequest):
 
         academy = result[0]
 
-        stored = academy["password"]
-        # support both bcrypt hashes and legacy plaintext passwords
-        try:
-            valid = bcrypt.checkpw(body.password.encode(), stored.encode())
-        except Exception:
-            valid = (stored == body.password)
-        if not valid:
+        if not _is_academy_password(academy, body.password):
             raise HTTPException(status_code=401, detail="Incorrect password.")
 
         return {
@@ -344,3 +348,52 @@ def change_athlete_password(request: Request, body: AthletePasswordRequest):
     except Exception as e:
         log.error("POST /auth/athlete-password failed: %s", e)
         raise HTTPException(status_code=500, detail="Could not change your password. Try again.")
+
+
+class AthleteResetRequest(BaseModel):
+    academy_id: str
+    athlete_id: str
+    academy_password: str
+
+
+# Without the letters and digits people mix up when reading them out.
+_READABLE = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+def _temporary_password() -> str:
+    text = "".join(secrets.choice(_READABLE) for _ in range(8))
+    return f"{text[:4]}-{text[4:]}"
+
+
+@router.post("/athlete-reset")
+@limiter.limit("5/minute")
+def reset_athlete_password(request: Request, body: AthleteResetRequest):
+    """A coach gives an athlete who forgot theirs a temporary password.
+
+    The academy's own password is asked for again: knowing an academy's id
+    must not be enough to get into its athletes' accounts.
+    """
+    try:
+        academies = safe_query(
+            lambda sb: sb.table("academies").select("*").eq("id", body.academy_id).execute().data
+        )
+        if not academies or not _is_academy_password(academies[0], body.academy_password):
+            raise HTTPException(status_code=403, detail="That isn't the academy's password.")
+        password = _temporary_password()
+        hashed = hash_password(password)
+        saved = safe_query(
+            lambda sb: sb.table("athletes")
+            .update({"password_hash": hashed})
+            .eq("id", body.athlete_id)
+            .eq("academy_id", body.academy_id)
+            .eq("is_deleted", False)
+            .execute().data
+        )
+        if not saved:
+            raise HTTPException(status_code=404, detail="Athlete not found.")
+        return {"password": password}
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error("POST /auth/athlete-reset failed: %s", e)
+        raise HTTPException(status_code=500, detail="Could not reset the password. Try again.")

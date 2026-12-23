@@ -3,7 +3,7 @@ import logging
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from alert_thresholds import READINESS_ALERT_BELOW, INJURY_YELLOW_AT, INJURY_RED_AT
+from alert_thresholds import READINESS_ALERT_BELOW, INJURY_YELLOW_AT, INJURY_RED_AT, very_sore_run
 from db import safe_query
 from push_delivery import send_to_tokens
 
@@ -99,6 +99,8 @@ def check_coach_alerts(academy_id, name):
             parts.append("Injury risk is high.")
         elif "risk_yellow" in fresh:
             parts.append("Injury risk is raised.")
+        if very_sore_run(checkins):
+            parts.append("Very sore three check-ins in a row.")
         try:
             sent = send_to_tokens(tokens, f"{name} needs a look", " ".join(parts),
                                   {"type": "risk", "athlete_name": name}, "athlete_alerts")

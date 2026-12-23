@@ -12,7 +12,7 @@ from trial import check_trial_access
 from llm import call_llm, RATE_LIMIT_MSG
 import ml_model
 import ses_utils
-from alert_thresholds import injury_level, LOAD_LOW, LOAD_CAUTION, LOAD_HIGH
+from alert_thresholds import injury_level, LOAD_LOW, LOAD_CAUTION, LOAD_HIGH, INJURY_YELLOW_AT, very_sore_run
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -1438,6 +1438,8 @@ def score_injury_risk(training: list, checkins: list, vitals: list, metrics=None
     baseline_risk_add = min(15, len(baseline_signals) * 8)
     vitals_risk_add = min(10, len(vitals_signals) * 6)
     total_score = min(notes_score + athlete_score + acwr_score + baseline_risk_add + vitals_risk_add, 100)
+    if very_sore_run(checkins):
+        total_score = max(total_score, INJURY_YELLOW_AT)
     risk_level = injury_level(total_score)
 
     return {

@@ -28,6 +28,7 @@ import '../application/squad_providers.dart';
 import 'widgets/contacts_card.dart';
 import 'widgets/injury_modal.dart';
 import 'widgets/profile_charts.dart';
+import 'widgets/reset_password.dart';
 
 /// Everything the coach knows about one athlete, in four parts.
 class AthleteProfileScreen extends ConsumerStatefulWidget {
@@ -543,7 +544,21 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
         record: record,
         onRetry: () => ref.invalidate(recordProvider(_name)),
       ),
-      const Gap(12),
+      const Gap(16),
+      if (record.value?['id'] case final Object id) ...[
+        Group(
+          title: 'Sign-in',
+          children: [
+            RowTile(
+              'Reset password',
+              icon: Icons.lock_reset_rounded,
+              sub: 'If ${Fmt.firstName(_name)} forgot it',
+              onTap: () => showResetPassword(context, _name, id),
+            ),
+          ],
+        ),
+        const Gap(12),
+      ],
       Material(
         type: MaterialType.transparency,
         child: ExpansionTile(

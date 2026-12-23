@@ -530,4 +530,34 @@ void main() {
     expect(find.text('Turn on notifications'), findsNothing);
     await closeApp(tester);
   });
+
+  testWidgets('a coach resets a forgotten password', (tester) async {
+    final api = FakeApi();
+    final router = await openApp(tester, api: api, stored: signedIn('coach'));
+    router.push(AppRoutes.athlete('Bilal Khan'));
+    await play(tester);
+    await bring(tester, find.text('Reset password'));
+    await play(tester, 16);
+    await shot(tester, 'reset_row');
+    await press(tester, find.text('Reset password'), 16);
+    Iterable<Object?> asked() =>
+        api.sent.where((r) => r.path == '/auth/athlete-reset');
+
+    await press(tester, find.text('Give a new password'));
+    expect(find.text("Enter your academy's password."), findsOneWidget);
+    expect(asked(), isEmpty);
+    final box = find.byType(TextField).hitTestable().first;
+    await tester.enterText(box, 'a-guess');
+    await press(tester, find.text('Give a new password'), 16);
+    expect(find.text("That isn't the academy's password."), findsOneWidget);
+    await shot(tester, 'reset_ask');
+    await tester.enterText(box, 'academy-pass');
+    await press(tester, find.text('Give a new password'), 16);
+    expect(find.text('kfu7-m3xq'), findsOneWidget);
+    expect(asked(), hasLength(2));
+    await shot(tester, 'reset_done');
+    await press(tester, find.text('Done'), 16);
+    expect(find.text('kfu7-m3xq'), findsNothing);
+    await closeApp(tester);
+  });
 }

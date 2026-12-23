@@ -46,6 +46,21 @@ class ProfileRepository {
     'new_password': next,
   });
 
+  /// A temporary password for an athlete who forgot theirs, once the
+  /// academy's own password has been checked.
+  Future<String> resetPassword(
+    String academyId,
+    Object id,
+    String academyPassword,
+  ) async {
+    final r = await _api.post('/auth/athlete-reset', {
+      'academy_id': academyId,
+      'athlete_id': '$id',
+      'academy_password': academyPassword,
+    });
+    return '${(r as Map)['password']}';
+  }
+
   Future<Uint8List?> photo(String academyId, Object id) async {
     final r = await _api.get(
       '/athletes/$id/photo',

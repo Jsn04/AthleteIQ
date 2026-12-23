@@ -27,7 +27,9 @@ from routes import messages, wellness
 import coach_alerts as alerts
 import reminders
 
-from alert_thresholds import injury_level
+from datetime import datetime, timedelta, timezone
+
+from alert_thresholds import injury_level, very_sore_run
 
 
 class AlertsTest(unittest.TestCase):
@@ -53,6 +55,28 @@ class AlertsTest(unittest.TestCase):
         self.assertIn("load_bands", metrics)
         trend, usual = profile_visual_history(checks, [], [])
         self.assertEqual(usual, {})
+
+    def test_always_sore_is_raised_without_sessions(self):
+        now = datetime.now(timezone.utc)
+        def days(*soreness, step=24):
+            return [{"created_at": (now - timedelta(hours=step * i)).isoformat(),
+                     "energy": 3, "sleep": 3, "soreness": s, "mood": 3} for i, s in enumerate(soreness)]
+        self.assertTrue(very_sore_run(days(9, 7, 8)))
+        self.assertFalse(very_sore_run(days(9, 6, 9)))
+        self.assertFalse(very_sore_run(days(9, 9)))
+        self.assertFalse(very_sore_run(days(9, 9, 9, step=100)))
+        self.assertFalse(very_sore_run([{"soreness": 9}, {"created_at": "x", "soreness": 9}]))
+        # Three answers on one day are one day.
+        self.assertFalse(very_sore_run(days(9, 9, 9, step=0)))
+        checks = days(*[9] * 14)
+        metrics = calculate_readiness([], checks)
+        risk = score_injury_risk([], checks, [], metrics)
+        self.assertGreaterEqual(risk["injury_risk_score"], 40)
+        self.assertNotEqual(risk["risk_level"], "green")
+        self.assertIn("risk_yellow", alerts.alert_reasons(metrics, risk))
+        calm = days(*[3] * 14)
+        self.assertEqual(alerts.alert_reasons({"readiness": 80}, score_injury_risk([], [
+            {**c, "sleep": 8, "energy": 8, "mood": 8} for c in calm], [])), [])
 
     def test_sport_and_reminders(self):
         devices = [
@@ -83,7 +107,8 @@ class AlertsTest(unittest.TestCase):
     def test_combined_alert_and_delivery_failure(self):
         db = Mock()
         query = db.table.return_value.select.return_value.eq.return_value.eq.return_value
-        query.order.return_value.limit.return_value.execute.return_value = Mock(data=[{"energy": 3}])
+        for q in (query, query.is_.return_value):
+            q.order.return_value.limit.return_value.execute.return_value = Mock(data=[{"energy": 3}])
         def read(fn):
             return fn(db)
         with patch.object(alerts, "safe_query", side_effect=read), \
