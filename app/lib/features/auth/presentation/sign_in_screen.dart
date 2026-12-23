@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -193,6 +195,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     height: typing ? 64 : 190,
     child: Stack(
       children: [
+        Positioned.fill(
+          child: AnimatedOpacity(
+            opacity: typing ? 0 : 1,
+            duration: const Duration(milliseconds: 200),
+            child: const _Heartbeat(),
+          ),
+        ),
         Positioned.fill(
           child: Padding(
             padding: EdgeInsets.symmetric(
@@ -435,4 +444,131 @@ class _Kind extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The logo's own line, running in from the edge of the screen, through the
+/// mark and out the other side. The mark answers with a ripple.
+class _Heartbeat extends StatefulWidget {
+  const _Heartbeat();
+
+  @override
+  State<_Heartbeat> createState() => _HeartbeatState();
+}
+
+class _HeartbeatState extends State<_Heartbeat>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3800),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (stillness(context)) {
+      _c
+        ..stop()
+        ..value = 0;
+    } else {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      RepaintBoundary(child: CustomPaint(painter: _HeartbeatPainter(_c)));
+}
+
+class _HeartbeatPainter extends CustomPainter {
+  _HeartbeatPainter(this.time) : super(repaint: time);
+
+  final Animation<double> time;
+
+  /// Where the middle of the mark sits in the header, and its radius.
+  static const _middle = 59.0, _mark = 37.0;
+
+  static const _beat = [
+    (-.5, 0.0),
+    (-.24, 0.0),
+    (-.12, -22.0),
+    (.02, 20.0),
+    (.14, -14.0),
+    (.24, 0.0),
+    (.5, 0.0),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()..moveTo(0, _middle);
+    for (final at in const [.17, .83]) {
+      for (final (x, y) in _beat) {
+        path.lineTo(size.width * at + x * 74, _middle + y);
+      }
+    }
+    path.lineTo(size.width, _middle);
+
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 2;
+    canvas.drawPath(path, stroke..color = Colors.white.withValues(alpha: .09));
+    final t = time.value;
+    if (t == 0) return;
+
+    final m = path.computeMetrics().first;
+    // Runs past the end, so the tail leaves the screen too.
+    const tail = .3;
+    final head = t * (1 + tail);
+    const steps = 18;
+    for (var i = 0; i < steps; i++) {
+      final a = head - tail * (1 - i / steps);
+      final b = a + tail / steps;
+      if (b <= 0 || a >= 1) continue;
+      canvas.drawPath(
+        m.extractPath(math.max(a, 0) * m.length, math.min(b, 1) * m.length),
+        stroke
+          ..strokeWidth = 2.4
+          ..color = Color.lerp(
+            const Color(0xFF818CF8),
+            const Color(0xFF34D399),
+            i / steps,
+          )!.withValues(alpha: i / steps),
+      );
+    }
+    final tip = head < 1 ? m.getTangentForOffset(head * m.length) : null;
+    if (tip != null) {
+      canvas
+        ..drawCircle(
+          tip.position,
+          7,
+          Paint()..color = const Color(0xFF34D399).withValues(alpha: .25),
+        )
+        ..drawCircle(tip.position, 2.6, Paint()..color = Colors.white);
+    }
+
+    final since = (head - .5) / .5;
+    if (since > 0 && since < 1) {
+      for (final late in const [0.0, .22]) {
+        final r = (since - late) / (1 - late);
+        if (r <= 0) continue;
+        canvas.drawCircle(
+          Offset(size.width / 2, _middle),
+          _mark + 34 * Curves.easeOut.transform(r),
+          stroke
+            ..strokeWidth = 1.5
+            ..color = const Color(0xFF818CF8).withValues(alpha: .5 * (1 - r)),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HeartbeatPainter old) => false;
 }

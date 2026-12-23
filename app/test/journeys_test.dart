@@ -107,6 +107,7 @@ void main() {
     testWidgets('setting up an academy, $name', (tester) async {
       final api = FakeApi();
       await openApp(tester, api: api, look: look, size: size, text: text);
+      await shot(tester, 'front_$name');
       await press(tester, find.text('Set up a new academy'), 16);
       await shot(tester, 'academy_$name');
       await press(tester, find.text('Sign in'), 12);
@@ -196,6 +197,30 @@ void main() {
     expect(Look.isDark, isFalse);
     final page = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(page.backgroundColor, Look.light.page);
+    await closeApp(tester);
+  });
+
+  testWidgets('the welcome page goes through its mornings', (tester) async {
+    await openApp(tester, api: FakeApi());
+    for (final (i, word) in [
+      'Ready to train',
+      'Go a little easier',
+      'Rest today',
+    ].indexed) {
+      for (var k = 0; k < 40 && find.text(word).evaluate().isEmpty; k++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.text(word), findsOneWidget);
+      for (var k = 0; k < 8; k++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await shot(tester, 'morning_$i');
+    }
+    await press(tester, find.text('Sign in'), 12);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 800));
+      await shot(tester, 'beat_$i');
+    }
     await closeApp(tester);
   });
 

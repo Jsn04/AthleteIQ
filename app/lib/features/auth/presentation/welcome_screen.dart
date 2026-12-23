@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_config.dart';
+import '../../../core/constants/metrics.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/stage.dart';
 import '../../../core/widgets/motion.dart' show stillness;
@@ -20,8 +22,8 @@ const nightBars = SystemUiOverlayStyle(
   systemNavigationBarContrastEnforced: false,
 );
 
-/// The front door: the brand, the website's headline as a poster, and the
-/// two ways in, always within reach of a thumb.
+/// The front door: the brand, a check-in turning into a score, and the two
+/// ways in, always within reach of a thumb.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -36,8 +38,8 @@ class WelcomeScreen extends StatelessWidget {
             child: Stage(
               radius: 0,
               padding: EdgeInsets.zero,
-              centre: Offset(.86, .16),
-              lanes: 9,
+              centre: Offset(.5, .36),
+              lanes: 7,
               child: SizedBox.expand(),
             ),
           ),
@@ -91,37 +93,42 @@ class WelcomeScreen extends StatelessWidget {
         constraints: BoxConstraints(minHeight: box.maxHeight),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Padding(
-              padding: EdgeInsets.only(top: 14, bottom: 22),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Hero(
-                  tag: brandTag,
-                  child: FittedBox(child: AppLogo(size: 62, ink: Colors.white)),
+              padding: EdgeInsets.only(top: 16, bottom: 10),
+              child: Hero(
+                tag: brandTag,
+                child: FittedBox(child: AppLogo(size: 58, ink: Colors.white)),
+              ),
+            ),
+            _Orbit(
+              size: math.min(
+                box.maxWidth,
+                (box.maxHeight - (box.maxHeight < 400 ? 100 : 220)).clamp(
+                  170.0,
+                  330.0,
                 ),
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const _Poster(),
-                const SizedBox(height: 16),
-                _In(
-                  at: 1,
-                  child: Text(
-                    'Wellness, workload and injury signals for your whole squad.',
-                    style: tx(16, Stage.muted, height: 1.45),
-                  ),
+            // Half a headline is worse than none on a very small screen.
+            if (box.maxHeight >= 400)
+              Padding(
+                padding: const EdgeInsets.only(top: 10, bottom: 8),
+                child: Column(
+                  children: [
+                    const _In(at: 1, child: _Headline()),
+                    const SizedBox(height: 8),
+                    _In(
+                      at: 2,
+                      child: Text(
+                        'A 30-second check-in, one clear score.',
+                        textAlign: TextAlign.center,
+                        style: tx(15.5, Stage.muted, height: 1.45),
+                      ),
+                    ),
+                  ],
                 ),
-                if (box.maxHeight > 430) ...[
-                  const SizedBox(height: 20),
-                  const _In(at: 2, child: _Glance()),
-                ],
-              ],
-            ),
-            const SizedBox(height: 10),
+              ),
           ],
         ),
       ),
@@ -129,57 +136,30 @@ class WelcomeScreen extends StatelessWidget {
   );
 }
 
-/// The website's headline, each line as wide as the screen.
-class _Poster extends StatelessWidget {
-  const _Poster();
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    label: 'Know every athlete. Every session.',
-    excludeSemantics: true,
-    child: const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Line('KNOW EVERY', at: 0),
-        _Line('ATHLETE.', at: 1, shimmer: true),
-        _Line('EVERY SESSION.', at: 2),
-      ],
-    ),
-  );
-}
-
-/// One line, rising out from behind its own edge.
-class _Line extends StatelessWidget {
-  const _Line(this.text, {required this.at, this.shimmer = false});
-
-  final String text;
-  final int at;
-  final bool shimmer;
+/// The website's headline, on one quiet line.
+class _Headline extends StatelessWidget {
+  const _Headline();
 
   @override
   Widget build(BuildContext context) {
-    final line = FittedBox(
-      fit: BoxFit.fitWidth,
-      child: Text(
-        text,
-        textScaler: TextScaler.noScaling,
-        // The type leaves room for tails that capitals do not have.
-        style: score(100, Colors.white, tracking: .012).copyWith(height: .88),
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: ClipRect(
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: stillness(context) ? 1 : 0, end: 1),
-          duration: Duration(milliseconds: 820 + at * 120),
-          curve: Interval(at * .13, 1, curve: const Cubic(.2, .8, .2, 1)),
-          child: shimmer ? _Shimmer(child: line) : line,
-          builder: (_, t, child) => FractionalTranslation(
-            translation: Offset(0, 1.05 * (1 - t)),
-            child: child,
-          ),
+    final style = score(38, Colors.white, tracking: .025);
+    return Semantics(
+      header: true,
+      label: 'Know every athlete.',
+      excludeSemantics: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          children: [
+            Text('KNOW EVERY ', textScaler: TextScaler.noScaling, style: style),
+            _Shimmer(
+              child: Text(
+                'ATHLETE.',
+                textScaler: TextScaler.noScaling,
+                style: style,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -243,20 +223,33 @@ class _ShimmerState extends State<_Shimmer>
   );
 }
 
-/// What a coach gets from a check-in, a few made-up mornings in turn.
-class _Glance extends StatefulWidget {
-  const _Glance();
+/// The four answers of a check-in circling the score they make. Each sends its
+/// light inwards, and every few seconds another made-up morning comes round.
+class _Orbit extends StatefulWidget {
+  const _Orbit({required this.size});
+
+  final double size;
 
   @override
-  State<_Glance> createState() => _GlanceState();
+  State<_Orbit> createState() => _OrbitState();
 }
 
-class _GlanceState extends State<_Glance> {
+class _OrbitState extends State<_Orbit> with TickerProviderStateMixin {
+  /// The score, its level, what it means, and the answers behind it.
   static const _mornings = [
-    (87, 'green', 'Ready to train', 'Slept well, legs feel fresh'),
-    (64, 'yellow', 'Go a little easier', 'Two short nights in a row'),
-    (41, 'red', 'Rest today', 'Sore, and the load is climbing'),
+    (87, 'green', 'Ready to train', [9, 8, 2, 9]),
+    (64, 'yellow', 'Go a little easier', [7, 5, 4, 7]),
+    (41, 'red', 'Rest today', [4, 5, 8, 5]),
   ];
+
+  late final _turn = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 48),
+  );
+  late final _open = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
   Timer? _next;
   int _at = 0;
 
@@ -264,8 +257,14 @@ class _GlanceState extends State<_Glance> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _next?.cancel();
-    if (stillness(context)) return;
-    _next = Timer.periodic(const Duration(milliseconds: 3600), (_) {
+    if (stillness(context)) {
+      _turn.stop();
+      _open.value = 1;
+      return;
+    }
+    _turn.repeat();
+    _open.forward();
+    _next = Timer.periodic(const Duration(milliseconds: 4200), (_) {
       if (TickerMode.valuesOf(context).enabled) {
         setState(() => _at = (_at + 1) % _mornings.length);
       }
@@ -275,84 +274,211 @@ class _GlanceState extends State<_Glance> {
   @override
   void dispose() {
     _next?.cancel();
+    _turn.dispose();
+    _open.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final (value, risk, title, text) = _mornings[_at];
-    final colour = Stage.risk(risk);
+    final (value, risk, title, answers) = _mornings[_at];
+    final still = stillness(context);
+    final badge = widget.size * .155;
+    final orbit = (widget.size - badge) / 2;
+    final dial = widget.size * .6;
     return Semantics(
       label: 'An example of a readiness score',
       excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .06),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.white.withValues(alpha: .09)),
-        ),
-        child: Row(
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: value.toDouble()),
-              duration: Duration(milliseconds: stillness(context) ? 0 : 1100),
-              curve: Curves.easeInOutCubic,
-              builder: (_, v, _) => TweenAnimationBuilder<Color?>(
-                tween: ColorTween(end: colour),
-                duration: const Duration(milliseconds: 700),
-                builder: (_, c, _) => SizedBox.square(
-                  dimension: 66,
-                  child: CustomPaint(
-                    painter: DialPainter(v / 100, c!, Stage.track, 6),
-                    child: Center(
-                      child: Text(
-                        '${v.round()}',
-                        textScaler: TextScaler.noScaling,
-                        style: score(28, Colors.white),
+      child: RepaintBoundary(
+        child: SizedBox.square(
+          dimension: widget.size,
+          child: TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: Stage.risk(risk)),
+            duration: Duration(milliseconds: still ? 0 : 900),
+            builder: (_, colour, middle) => AnimatedBuilder(
+              animation: Listenable.merge([_turn, _open]),
+              child: middle,
+              builder: (_, middle) {
+                final out = Curves.easeOutBack.transform(_open.value);
+                // A slow swing in from the side as they spread out.
+                final from =
+                    math.pi * (2 * _turn.value - .75 - .6 * (1 - _open.value));
+                Offset spot(int i) =>
+                    Offset.fromDirection(from + i * math.pi / 2, orbit * out);
+                return CustomPaint(
+                  painter: _OrbitPainter(
+                    time: _turn.value,
+                    shown: _open.value,
+                    colour: colour!,
+                    orbit: orbit * out,
+                    dial: dial / 2,
+                    from: from,
+                    still: still,
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      for (final (i, m) in Metric.all.indexed)
+                        Transform.translate(
+                          offset: spot(i),
+                          child: Opacity(
+                            opacity: _open.value,
+                            child: _Answer(m, answers[i], size: badge),
+                          ),
+                        ),
+                      SizedBox.square(
+                        dimension: dial,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(end: value.toDouble(), begin: 0),
+                          duration: Duration(milliseconds: still ? 0 : 1300),
+                          curve: Curves.easeInOutCubic,
+                          child: middle,
+                          builder: (_, v, middle) => CustomPaint(
+                            painter: DialPainter(
+                              v / 100,
+                              colour,
+                              Stage.track,
+                              dial * .062,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  '${v.round()}',
+                                  textScaler: TextScaler.noScaling,
+                                  style: score(dial * .4, Colors.white),
+                                ),
+                                middle!,
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ),
+                );
+              },
+            ),
+            child: AnimatedSwitcher(
+              duration: Duration(milliseconds: still ? 0 : 500),
+              child: Text(
+                title,
+                key: ValueKey(_at),
+                textScaler: TextScaler.noScaling,
+                style: tx(dial * .072, Stage.muted, weight: FontWeight.w500),
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: Duration(milliseconds: stillness(context) ? 0 : 420),
-                transitionBuilder: (child, t) => FadeTransition(
-                  opacity: t,
-                  child: SlideTransition(
-                    position: Tween(
-                      begin: const Offset(0, .25),
-                      end: Offset.zero,
-                    ).animate(t),
-                    child: child,
-                  ),
-                ),
-                layoutBuilder: (now, before) => Stack(
-                  alignment: Alignment.centerLeft,
-                  children: [...before, ?now],
-                ),
-                child: Column(
-                  key: ValueKey(_at),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: tx(17, Colors.white, weight: bold, height: 1.3),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(text, style: tx(13.5, Stage.muted, height: 1.35)),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// One answer: its icon, with a ring filled as far as it was rated.
+class _Answer extends StatelessWidget {
+  const _Answer(this.metric, this.value, {required this.size});
+
+  final Metric metric;
+  final int value;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: value / 10),
+    duration: Duration(milliseconds: stillness(context) ? 0 : 1100),
+    curve: Curves.easeInOutCubic,
+    child: Center(child: MetricIcon(metric, size: size * .46)),
+    builder: (_, v, child) => Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color(0xFF1B1D38),
+      ),
+      child: CustomPaint(
+        painter: DialPainter(v, metric.track, Stage.track, size * .065),
+        child: child,
+      ),
+    ),
+  );
+}
+
+class _OrbitPainter extends CustomPainter {
+  const _OrbitPainter({
+    required this.time,
+    required this.shown,
+    required this.colour,
+    required this.orbit,
+    required this.dial,
+    required this.from,
+    required this.still,
+  });
+
+  /// One slow turn, 0 to 1. Everything quicker repeats a whole number of
+  /// times in it, so nothing jumps when it starts again.
+  final double time;
+  final double shown;
+  final Color colour;
+  final double orbit;
+  final double dial;
+  final double from;
+  final bool still;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = size.center(Offset.zero);
+    final breath = .5 + .5 * math.sin(time * 12 * 2 * math.pi);
+    final glow = dial * (1.45 + .12 * breath);
+    canvas.drawCircle(
+      centre,
+      glow,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            colour.withValues(alpha: (.26 + .08 * breath) * shown),
+            colour.withValues(alpha: 0),
+          ],
+          stops: const [.35, 1],
+        ).createShader(Rect.fromCircle(center: centre, radius: glow)),
+    );
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    canvas.drawCircle(
+      centre,
+      orbit,
+      line..color = Colors.white.withValues(alpha: .1 * shown),
+    );
+    if (still) return;
+
+    // A ripple leaving the score.
+    final ripple = (time * 16) % 1;
+    canvas.drawCircle(
+      centre,
+      dial + (orbit - dial) * Curves.easeOut.transform(ripple),
+      line..color = colour.withValues(alpha: .4 * (1 - ripple) * shown),
+    );
+
+    // Each answer's light, on its way in.
+    for (final (i, m) in Metric.all.indexed) {
+      final t = (time * 20 + i / 4) % 1;
+      final way = Offset.fromDirection(from + i * math.pi / 2);
+      final fade = math.sin(t * math.pi) * shown;
+      for (var k = 0; k < 7; k++) {
+        final at = Curves.easeIn.transform((t - k * .03).clamp(0, 1));
+        canvas.drawCircle(
+          centre + way * (orbit + (dial - orbit) * at),
+          2.8 - k * .3,
+          Paint()..color = m.track.withValues(alpha: fade * (1 - k / 7)),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_OrbitPainter old) =>
+      old.time != time || old.shown != shown || old.colour != colour;
 }
 
 /// Rises into place, each a beat after the one above it.
