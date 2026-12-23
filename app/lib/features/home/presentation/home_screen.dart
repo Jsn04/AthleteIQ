@@ -14,6 +14,7 @@ import '../../gym/presentation/gym_trainer_screen.dart';
 import '../../messages/application/messages_providers.dart';
 import '../../messages/presentation/messages_screen.dart';
 import '../../mindlab/presentation/mindlab_screen.dart';
+import '../../notifications/presentation/notifications.dart';
 import '../../profile/presentation/account_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../squad/presentation/athlete_list_screen.dart';
@@ -41,7 +42,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(sessionProvider);
     if (me == null || me.needsRole) return const SplashScreen();
-    return TabShell(
+    final shell = TabShell(
       // Somebody else signing in starts on a fresh first tab.
       key: ValueKey((me.role, me.athleteName, me.coachSport)),
       tabs: _tabs(ref, me),
@@ -59,6 +60,8 @@ class HomeScreen extends ConsumerWidget {
               onTap: () => context.push(AppRoutes.checkIn),
             ),
     );
+    // Only a coach is sent alerts.
+    return me.isCoach ? AskForNotifications(child: shell) : shell;
   }
 
   List<ShellTab> _tabs(WidgetRef ref, Session me) => [

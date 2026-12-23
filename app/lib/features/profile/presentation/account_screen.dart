@@ -6,6 +6,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/stage.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../notifications/presentation/notifications.dart';
 import 'widgets/settings_group.dart';
 
 /// The last tab for a coach, a trainer or a parent.
@@ -95,6 +96,7 @@ class AccountScreen extends ConsumerWidget {
           ),
           const Gap(22),
         ],
+        if (staff) ...[const NotificationsCard(), const Gap(22)],
         const AppearanceCard(),
         const Gap(22),
         const HelpAndLogout(),

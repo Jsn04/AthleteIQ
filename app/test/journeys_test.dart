@@ -441,4 +441,93 @@ void main() {
     await shot(tester, 'password_done');
     await closeApp(tester);
   });
+
+  testWidgets('a coach is told what alerts are for, once', (tester) async {
+    final push = FakePush();
+    await openApp(
+      tester,
+      api: FakeApi(),
+      stored: signedIn('coach'),
+      push: push,
+    );
+    expect(find.textContaining('Nothing else.'), findsOneWidget);
+    expect(push.asked, 0);
+    await shot(tester, 'push_why');
+    await press(tester, find.text('Turn on notifications').last, 20);
+    expect(push.asked, 1);
+    expect(find.textContaining('Nothing else.'), findsNothing);
+    await press(tester, find.text('Account'), 20);
+    await bring(tester, find.text('Phone alerts'));
+    expect(find.text('On'), findsOneWidget);
+    await play(tester, 20);
+    await shot(tester, 'push_on');
+    // From here the phone's own settings turn them off.
+    await press(tester, find.text('Phone alerts'));
+    expect(push.settings, 1);
+    await closeApp(tester);
+  });
+
+  testWidgets('not now is respected, and Account can still turn them on', (
+    tester,
+  ) async {
+    final push = FakePush(says: false);
+    await openApp(
+      tester,
+      api: FakeApi(),
+      stored: signedIn('coach'),
+      push: push,
+    );
+    await press(tester, find.text('Not now'), 20);
+    expect(push.asked, 0);
+    await press(tester, find.text('Account'), 20);
+    await bring(tester, find.text('Turn on'));
+    await play(tester, 20);
+    await shot(tester, 'push_off');
+    await press(tester, find.text('Turn on'), 20);
+    expect(find.text('Notifications are off'), findsOneWidget);
+    await shot(tester, 'push_blocked');
+    await press(tester, find.text('Open settings'), 20);
+    expect((push.asked, push.settings), (1, 1));
+
+    // Allowed in the settings, then back to the app.
+    push.allowed = true;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await play(tester, 10);
+    expect(find.text('On'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('a phone that did not connect says so and tries again', (
+    tester,
+  ) async {
+    final push = FakePush(allowed: true, connects: false);
+    await openApp(
+      tester,
+      api: FakeApi(),
+      stored: signedIn('coach'),
+      push: push,
+    );
+    expect(find.textContaining('Nothing else.'), findsNothing);
+    await press(tester, find.text('Account'), 20);
+    await bring(tester, find.text('Try again'));
+    push.connects = true;
+    await press(tester, find.text('Try again'), 10);
+    expect(find.text('On'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('an athlete is not asked, as nothing is sent to them', (
+    tester,
+  ) async {
+    await openApp(
+      tester,
+      api: FakeApi(),
+      stored: signedIn('athlete'),
+      push: FakePush(),
+    );
+    expect(find.text('Turn on notifications'), findsNothing);
+    await closeApp(tester);
+  });
 }

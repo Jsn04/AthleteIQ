@@ -9,6 +9,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:athleteiq/features/auth/data/session.dart';
+import 'package:athleteiq/features/notifications/application/push_service.dart';
 import 'package:athleteiq/app.dart';
 import 'package:athleteiq/core/network/api_client.dart';
 import 'package:athleteiq/core/router/app_router.dart';
@@ -48,6 +50,48 @@ Map<String, Object> signedIn(String role, {bool gym = false}) => {
   if (role != 'coach' && role != 'none') 'sport': 'Skating',
 };
 
+/// A phone whose answers about notifications a test decides.
+class FakePush extends PushService {
+  FakePush({this.allowed = false, this.says = true, this.connects = true})
+    : super(ApiClient());
+
+  bool allowed;
+
+  /// What somebody answers when Android asks.
+  bool says;
+  bool connects;
+  int asked = 0;
+  int settings = 0;
+  late PushStatus status;
+
+  @override
+  Future<void> start({required void Function(PushTarget) onOpen}) async {}
+  @override
+  Future<bool?> hasPermission() async => allowed;
+  @override
+  Future<bool> requestPermission() async {
+    asked++;
+    return allowed = says;
+  }
+
+  @override
+  Future<bool> openSettings() async {
+    settings++;
+    return true;
+  }
+
+  @override
+  Future<void> register(Session session) => retry();
+  @override
+  Future<void> retry() async {
+    await Future<void>.delayed(Duration.zero);
+    status.registered(connects);
+  }
+
+  @override
+  Future<void> unregister() async {}
+}
+
 final _picture = GlobalKey();
 
 /// The whole app, opened on a phone of [size] with [stored] in its settings.
@@ -59,6 +103,7 @@ Future<GoRouter> openApp(
   Size size = const Size(360, 740),
   double text = 1,
   bool still = false,
+  FakePush? push,
 }) async {
   SharedPreferences.setMockInitialValues(stored);
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -86,6 +131,11 @@ Future<GoRouter> openApp(
     overrides: [
       appearanceProvider.overrideWith(() => Appearance(look)),
       apiProvider.overrideWith((ref) => ApiClient(client: api.client)),
+      if (push != null)
+        pushServiceProvider.overrideWith((ref) {
+          push.status = ref.read(pushStatusProvider.notifier);
+          return push;
+        }),
     ],
   );
   addTearDown(box.dispose);

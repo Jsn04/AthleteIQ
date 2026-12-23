@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,14 +44,49 @@ String? locationForPush(PushTarget target, Session? session) {
   };
 }
 
+/// Whether alerts can reach this phone.
+class PushState {
+  const PushState({this.allowed, this.registered = false});
+
+  /// Whether the phone lets the app show notifications. Null when it
+  /// couldn't be read, and then nobody is nagged about it.
+  final bool? allowed;
+
+  /// Whether the server knows where to send them.
+  final bool registered;
+
+  bool get on => allowed == true && registered;
+}
+
+class PushStatus extends Notifier<PushState> {
+  @override
+  PushState build() => const PushState();
+
+  void allowed(bool? yes) =>
+      state = PushState(allowed: yes, registered: state.registered);
+  void registered(bool yes) =>
+      state = PushState(allowed: state.allowed, registered: yes);
+}
+
+final pushStatusProvider = NotifierProvider<PushStatus, PushState>(
+  PushStatus.new,
+);
+
 class PushService {
-  PushService(this._api);
+  PushService(this._api, {this.onRegistered});
   final ApiClient _api;
+
+  /// Told whether the server has this phone's address.
+  final void Function(bool)? onRegistered;
   final _local = FlutterLocalNotificationsPlugin();
   StreamSubscription<String>? _refresh;
   StreamSubscription<RemoteMessage>? _foreground;
   StreamSubscription<RemoteMessage>? _opened;
   String? _token;
+  Session? _session;
+  bool _registered = false;
+  Timer? _again;
+  int _tries = 0;
   int _generation = 0;
   Future<void> _pending = Future.value();
 
@@ -80,7 +116,7 @@ class PushService {
 
   Future<void> start({required void Function(PushTarget) onOpen}) async {
     try {
-      await FirebaseMessaging.instance.requestPermission();
+      // Permission is asked separately, once it has been explained.
       await _local.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -149,8 +185,73 @@ class PushService {
     );
   }
 
-  Future<void> register(Session session) async {
+  /// Null when this phone can't say.
+  Future<bool?> hasPermission() async {
+    try {
+      return _allows(
+        await FirebaseMessaging.instance.getNotificationSettings(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Shows Android's own question, unless it has been turned down for good.
+  Future<bool> requestPermission() async {
+    try {
+      return _allows(await FirebaseMessaging.instance.requestPermission());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool _allows(NotificationSettings s) =>
+      s.authorizationStatus == AuthorizationStatus.authorized ||
+      s.authorizationStatus == AuthorizationStatus.provisional;
+
+  static const _phone = MethodChannel('athleteiq/phone');
+
+  /// The app's own page of notification settings on the phone.
+  Future<bool> openSettings() async {
+    try {
+      await _phone.invokeMethod<void>('notificationSettings');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> register(Session session) {
+    _session = session;
+    _tries = 0;
+    return _connect(session);
+  }
+
+  /// Registers again if the last try didn't get through: the phone was
+  /// offline, or the server was asleep.
+  Future<void> retry() async {
+    final session = _session;
+    if (session == null || _registered) return;
+    _tries = 0;
+    await _connect(session);
+  }
+
+  void _settle(bool registered) {
+    _registered = registered;
+    onRegistered?.call(registered);
+    _again?.cancel();
+    // Without Firebase there is nothing to wait for.
+    if (registered || Firebase.apps.isEmpty || _tries >= 5) return;
+    _tries++;
+    _again = Timer(Duration(seconds: 15 * _tries), () {
+      final session = _session;
+      if (session != null && !_registered) _connect(session);
+    });
+  }
+
+  Future<void> _connect(Session session) async {
     final generation = ++_generation;
+    _again?.cancel();
     await _refresh?.cancel();
     try {
       void enqueue(String token) {
@@ -158,6 +259,7 @@ class PushService {
         _token = token;
         _pending = _pending.then((_) async {
           if (generation != _generation) return;
+          var ok = true;
           try {
             await _api.post(
               '/devices',
@@ -172,7 +274,10 @@ class PushService {
               },
               query: {'academy_id': session.academyId},
             );
-          } catch (_) {}
+          } catch (_) {
+            ok = false;
+          }
+          if (generation == _generation) _settle(ok);
         });
       }
 
@@ -181,16 +286,28 @@ class PushService {
       _refresh = FirebaseMessaging.instance.onTokenRefresh.listen(enqueue);
       // ignore: deprecated_member_use
       final token = await FirebaseMessaging.instance.getToken();
-      if (token != null) enqueue(token);
+      if (token != null) {
+        enqueue(token);
+      } else if (generation == _generation) {
+        _settle(false);
+      }
       await _pending;
-    } catch (_) {}
+    } catch (_) {
+      if (generation == _generation) _settle(false);
+    }
   }
 
   Future<void> unregister() async {
-    ++_generation;
+    final generation = ++_generation;
+    _session = null;
+    _again?.cancel();
     await _refresh?.cancel();
-    _refresh = null;
     await _pending;
+    // Somebody has signed in meanwhile, and this phone is theirs now.
+    if (generation != _generation) return;
+    _refresh = null;
+    _registered = false;
+    onRegistered?.call(false);
     final token = _token;
     _token = null;
     if (token != null) {
@@ -201,6 +318,7 @@ class PushService {
   }
 
   void dispose() {
+    _again?.cancel();
     _refresh?.cancel();
     _foreground?.cancel();
     _opened?.cancel();
@@ -208,7 +326,12 @@ class PushService {
 }
 
 final pushServiceProvider = Provider((ref) {
-  final service = PushService(ref.watch(apiProvider));
+  final service = PushService(
+    ref.watch(apiProvider),
+    onRegistered: (yes) {
+      if (ref.mounted) ref.read(pushStatusProvider.notifier).registered(yes);
+    },
+  );
   ref.onDispose(service.dispose);
   return service;
 });
@@ -222,3 +345,11 @@ final pushRegistrationProvider = FutureProvider<void>((ref) async {
   }
   await service.register(session);
 });
+
+/// Reads the phone's answer again, and finishes a registration that failed.
+Future<void> refreshPush(WidgetRef ref) async {
+  final service = ref.read(pushServiceProvider);
+  final status = ref.read(pushStatusProvider.notifier);
+  unawaited(service.retry());
+  status.allowed(await service.hasPermission());
+}

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/constants/app_config.dart';
+import 'core/network/api_client.dart';
 import 'core/network/offline_banner.dart';
 import 'core/router/app_router.dart';
 import 'core/router/app_routes.dart';
@@ -22,9 +23,19 @@ class AthleteIQApp extends ConsumerStatefulWidget {
 }
 
 class _AthleteIQAppState extends ConsumerState<AthleteIQApp> {
+  late final AppLifecycleListener _awake;
+
+  @override
+  void dispose() {
+    _awake.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    // Coming back may be from the phone's settings, or to a better signal.
+    _awake = AppLifecycleListener(onResume: () => refreshPush(ref));
     // Read the stored session back, then let push wire itself up.
     ref.read(bootProvider);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -58,6 +69,9 @@ class _AthleteIQAppState extends ConsumerState<AthleteIQApp> {
     // queued offline goes out, and the phone tells the backend where it is.
     ref.watch(flushQueueProvider);
     ref.watch(pushRegistrationProvider);
+    ref.listen(reachabilityProvider, (_, online) {
+      if (online) ref.read(pushServiceProvider).retry();
+    });
 
     // The look is settled here, before anything below reads a colour.
     final brightness = switch (ref.watch(appearanceProvider)) {
