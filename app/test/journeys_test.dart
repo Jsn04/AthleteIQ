@@ -129,6 +129,7 @@ void main() {
   testWidgets('a new athlete makes a profile', (tester) async {
     final api = FakeApi();
     final router = await openApp(tester, api: api, stored: signedIn('none'));
+    await bring(tester, find.text('New here? Create your profile'));
     await press(tester, find.text('New here? Create your profile'), 20);
     expect(router.state.uri.toString(), AppRoutes.join);
 
@@ -225,7 +226,7 @@ void main() {
   });
 
   for (final (name, look, size, text) in [
-    ('dark', ThemeMode.dark, const Size(393, 852), 1.0),
+    ('dark', ThemeMode.dark, const Size(411, 914), 1.0),
     ('light', ThemeMode.light, const Size(360, 740), 1.0),
     ('small', ThemeMode.dark, const Size(320, 600), 1.4),
   ]) {
@@ -240,8 +241,16 @@ void main() {
       );
       await play(tester, 30);
       expect(tester.takeException(), isNull);
+      expect(find.text('Checked in today'), findsOneWidget);
       await shot(tester, 'who_$name');
-      await bring(tester, find.text('Switch academy'));
+      for (var i = 0; i < 3; i++) {
+        await tester.drag(
+          find.byType(CustomScrollView).first,
+          const Offset(0, -500),
+        );
+        await play(tester, 8);
+      }
+      await shot(tester, 'who_${name}_end');
       await press(tester, find.text('Switch academy'), 12);
       expect(find.text('Switch academy?'), findsOneWidget);
       await press(tester, find.text('Switch'), 20);

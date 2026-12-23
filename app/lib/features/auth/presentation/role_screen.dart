@@ -12,9 +12,11 @@ import '../../../core/ui/kit.dart';
 import '../../../core/ui/stage.dart';
 import '../../../core/widgets/motion.dart' show PressScale, stillness;
 import '../../../core/widgets/shake.dart';
+import '../../squad/application/squad_providers.dart';
 import '../application/auth_providers.dart';
 import '../data/session.dart';
 import '../domain/coach_access.dart';
+import 'widgets/academy_today.dart';
 
 /// Who is holding the phone. The academy is already signed in; this opens
 /// the athlete, coach or parent side of it.
@@ -31,6 +33,12 @@ class RoleScreen extends ConsumerWidget {
       title: "Who's here?",
       sub: me.academyName.isEmpty ? 'Your academy' : me.academyName,
       pacer: false,
+      onRefresh: () async {
+        ref
+          ..invalidate(rosterProvider)
+          ..invalidate(todayProvider);
+        await ref.read(todayProvider.future).then((_) {}, onError: (_) {});
+      },
       actions: [
         RoundIcon(
           Look.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
@@ -59,26 +67,25 @@ class RoleScreen extends ConsumerWidget {
             ),
           ],
         ),
-        const Gap(20),
+        const Gap(12),
+        const AcademyToday(),
+        const Gap(18),
         AppButton(
           'New here? Create your profile',
           onTap: () => context.push(AppRoutes.join),
           fill: Tw.gray800,
           wide: true,
         ),
-        const Gap(28),
-        Group(
+        const Gap(12),
+        Wrap(
+          alignment: WrapAlignment.spaceEvenly,
           children: [
-            RowTile(
+            QuietButton(
               'Academy and plan',
-              icon: Icons.workspace_premium_outlined,
-              tint: Tw.gray400,
               onTap: () => context.push(AppRoutes.academy),
             ),
-            RowTile(
+            QuietButton(
               'Switch academy',
-              icon: Icons.swap_horiz_rounded,
-              tint: Tw.gray400,
               onTap: () async {
                 final yes = await sure(
                   context,
@@ -111,44 +118,50 @@ class _Athlete extends StatelessWidget {
       scale: .98,
       onTap: onTap,
       child: Stage(
-        padding: const EdgeInsets.all(22),
+        padding: EdgeInsets.symmetric(
+          horizontal: 22,
+          vertical: _tall(context) ? 30 : 22,
+        ),
         // The lanes go round the ring.
-        centre: const Offset(.79, .37),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        centre: const Offset(.79, .5),
+        child: Row(
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: Dial(
-                value: 87,
-                colour: Stage.risk('green'),
-                size: 104,
-                stroke: 8,
-                track: Stage.track,
-                child: Icon(
-                  gym
-                      ? Icons.fitness_center_rounded
-                      : Icons.directions_run_rounded,
-                  size: 38,
-                  color: Colors.white,
-                ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    gym ? "I'm a member" : "I'm an athlete",
+                    style: tx(
+                      26,
+                      Colors.white,
+                      weight: bold,
+                      tracking: -.03,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Check in and see your score',
+                    style: tx(15, Stage.muted, height: 1.4),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              gym ? "I'm a member" : "I'm an athlete",
-              style: tx(
-                28,
-                Colors.white,
-                weight: bold,
-                tracking: -.03,
-                height: 1.2,
+            const SizedBox(width: 14),
+            Dial(
+              value: 87,
+              colour: Stage.risk('green'),
+              size: _tall(context) ? 122 : 108,
+              stroke: 8,
+              track: Stage.track,
+              child: Icon(
+                gym
+                    ? Icons.fitness_center_rounded
+                    : Icons.directions_run_rounded,
+                size: 40,
+                color: Colors.white,
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Check in and see your score',
-              style: tx(15, Stage.muted, height: 1.4),
             ),
           ],
         ),
@@ -156,6 +169,9 @@ class _Athlete extends StatelessWidget {
     ),
   );
 }
+
+/// Whether the phone is tall enough for the cards to stretch out.
+bool _tall(BuildContext context) => MediaQuery.sizeOf(context).height >= 820;
 
 enum _Picture { squad, trend }
 
@@ -179,7 +195,11 @@ class _Door extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: 58, width: double.infinity, child: _Moving(picture)),
+        SizedBox(
+          height: _tall(context) ? 72 : 58,
+          width: double.infinity,
+          child: _Moving(picture),
+        ),
         const SizedBox(height: 20),
         Text(
           title,
