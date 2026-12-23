@@ -120,10 +120,12 @@ class WelcomeScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     _In(
                       at: 2,
-                      child: Text(
-                        'A 30-second check-in, one clear score.',
-                        textAlign: TextAlign.center,
-                        style: tx(15.5, Stage.muted, height: 1.45),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          inOneLine,
+                          style: tx(15.5, Stage.muted, height: 1.45),
+                        ),
                       ),
                     ),
                   ],

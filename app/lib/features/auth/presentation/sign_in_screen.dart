@@ -15,6 +15,9 @@ import '../application/auth_providers.dart';
 import '../data/session.dart';
 import 'welcome_screen.dart' show nightBars;
 
+/// What the app does, for somebody who has never heard of it.
+const inOneLine = "See who's ready to train and who needs rest.";
+
 /// The logo, which flies from the welcome page to the sign-in.
 const brandTag = 'brand';
 
@@ -192,7 +195,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Widget _top(bool typing) => AnimatedContainer(
     duration: Duration(milliseconds: stillness(context) ? 0 : 320),
     curve: Curves.easeOutCubic,
-    height: typing ? 64 : 190,
+    height: typing ? 64 : 216,
     child: Stack(
       children: [
         Positioned.fill(
@@ -204,10 +207,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         ),
         Positioned.fill(
           child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 64,
-              vertical: typing ? 11 : 22,
-            ),
+            padding: typing
+                ? const EdgeInsets.fromLTRB(64, 11, 64, 11)
+                : const EdgeInsets.fromLTRB(64, 22, 64, 48),
             child: Hero(
               tag: brandTag,
               child: FittedBox(
@@ -216,6 +218,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ),
           ),
         ),
+        if (!typing)
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: 18,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(inOneLine, style: tx(15, Stage.muted, height: 1.2)),
+            ),
+          ),
         Positioned(
           left: 12,
           top: 8,

@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,15 +10,14 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/appearance.dart';
 import '../../../core/ui/form.dart';
 import '../../../core/ui/kit.dart';
-import '../../../core/ui/stage.dart';
-import '../../../core/widgets/motion.dart' show PressScale;
+import '../../../core/widgets/motion.dart' show PressScale, stillness;
 import '../../../core/widgets/shake.dart';
 import '../application/auth_providers.dart';
 import '../data/session.dart';
 import '../domain/coach_access.dart';
 
 /// Who is holding the phone. The academy is already signed in; this opens
-/// the athlete, coach or parent side of it.
+/// the athlete, coach or parent side of it, each from its own lane.
 class RoleScreen extends ConsumerWidget {
   const RoleScreen({super.key});
 
@@ -23,215 +25,442 @@ class RoleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(sessionProvider);
     if (me == null) return const SizedBox.shrink();
-    void open(String role) =>
+    Future<void> open(String role) =>
         showSheet<void>(context, builder: (_) => _SignIn(role: role));
-    return AppPage(
-      title: "Who's here?",
-      sub: me.academyName.isEmpty ? 'Your academy' : me.academyName,
-      pacer: false,
-      actions: [
-        RoundIcon(
-          Look.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-          label: Look.isDark ? 'Light mode' : 'Dark mode',
-          onTap: () => ref
-              .read(appearanceProvider.notifier)
-              .set(Look.isDark ? ThemeMode.light : ThemeMode.dark),
-        ),
-      ],
-      children: [
-        _Athlete(gym: me.isGym, onTap: () => open(Session.roleAthlete)),
-        const Gap(12),
-        PairGrid(
-          children: [
-            _Door(
-              icon: Icons.sports_rounded,
-              colour: Tw.blue500,
-              title: me.isGym ? 'Trainer' : 'Coach',
-              text: me.isGym ? 'Run the floor' : 'Run the squad',
-              onTap: () => open(Session.roleCoach),
-            ),
-            _Door(
-              icon: Icons.family_restroom_rounded,
-              colour: Tw.purple500,
-              title: 'Parent',
-              text: 'Follow your child',
-              onTap: () => open(Session.roleParent),
-            ),
-          ],
-        ),
-        const Gap(12),
-        AppCard(
-          padding: const EdgeInsets.all(16),
-          onTap: () => context.push(AppRoutes.join),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: Tw.emerald500.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: const Icon(
-                  Icons.person_add_alt_1_rounded,
-                  color: Tw.emerald500,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
+    final lanes = [
+      (
+        me.isGym ? 'Member' : 'Athlete',
+        'Check in and see your score',
+        Session.roleAthlete,
+      ),
+      (
+        me.isGym ? 'Trainer' : 'Coach',
+        me.isGym ? 'See how your members are doing' : 'See who is ready today',
+        Session.roleCoach,
+      ),
+      ('Parent', "Follow your child's progress", Session.roleParent),
+    ];
+    return Scaffold(
+      backgroundColor: Tw.gray900,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: IntrinsicHeight(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'New here?',
-                      style: tx(16, Tw.ink, weight: bold, height: 1.3),
+                    _Academy(me),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+                      child: Semantics(
+                        header: true,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'PICK YOUR LANE',
+                            semanticsLabel: 'Pick your lane',
+                            textScaler: TextScaler.noScaling,
+                            style: score(54, Tw.ink, tracking: .02),
+                          ),
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Create your ${me.memberWord} profile',
-                      style: tx(13.5, Tw.gray500),
+                    for (final (i, (title, text, role)) in lanes.indexed)
+                      Expanded(
+                        flex: i == 0 ? 6 : 5,
+                        child: _Lane(
+                          at: i,
+                          title: title,
+                          text: text,
+                          onTap: () => open(role),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 18, 22, 14),
+                      child: Column(
+                        children: [
+                          AppButton(
+                            'New here? Create your profile',
+                            onTap: () => context.push(AppRoutes.join),
+                            fill: Tw.gray800,
+                            wide: true,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: Tw.gray600),
-            ],
+            ),
           ),
         ),
-        const Gap(28),
-        Group(
-          children: [
-            RowTile(
-              'Academy and plan',
-              icon: Icons.workspace_premium_outlined,
-              onTap: () => context.push(AppRoutes.academy),
-            ),
-            RowTile(
-              'Switch academy',
-              icon: Icons.swap_horiz_rounded,
-              tint: Tw.gray400,
-              onTap: () async {
-                final yes = await sure(
-                  context,
-                  title: 'Switch academy?',
-                  text: 'You will need the email and password of the next one.',
-                  yes: 'Switch',
-                );
-                if (yes) await ref.read(sessionProvider.notifier).signOut();
-              },
-            ),
-          ],
-        ),
-      ],
+      ),
     );
   }
 }
 
-/// The way in for most people most days, so it gets the stage.
-class _Athlete extends StatelessWidget {
-  const _Athlete({required this.gym, required this.onTap});
+/// Whose phone this is, and everything to do with the academy behind it.
+class _Academy extends ConsumerWidget {
+  const _Academy(this.me);
 
-  final bool gym;
-  final VoidCallback onTap;
+  final Session me;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    button: true,
-    child: PressScale(
-      scale: .98,
-      onTap: onTap,
-      child: Stage(
-        padding: const EdgeInsets.fromLTRB(22, 28, 22, 22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .1),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Icon(
-                gym
-                    ? Icons.fitness_center_rounded
-                    : Icons.directions_run_rounded,
-                size: 32,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 44),
-            Text(
-              gym ? "I'm a member" : "I'm an athlete",
-              style: tx(
-                28,
-                Colors.white,
-                weight: bold,
-                tracking: -.03,
-                height: 1.2,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Check in and see your score',
-                    style: tx(15, Stage.muted, height: 1.4),
-                  ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = me.academyName.isEmpty ? 'Your academy' : me.academyName;
+    return Semantics(
+      button: true,
+      label: '$name, academy menu',
+      excludeSemantics: true,
+      child: PressScale(
+        scale: .98,
+        onTap: () => _menu(context, ref, name),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
+          child: Row(
+            children: [
+              const LogoMark(size: 38),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tx(17, Tw.ink, weight: bold, tracking: -.01),
                 ),
-                const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+              ),
+              const SizedBox(width: 4),
+              Icon(Icons.expand_more_rounded, size: 24, color: Tw.gray500),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _menu(BuildContext context, WidgetRef ref, String name) async {
+    final dark = Look.isDark;
+    final pick = await showSheet<String>(
+      context,
+      builder: (context) {
+        void go(String what) => Navigator.of(context).pop(what);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetHeader(name),
+            Group(
+              children: [
+                RowTile(
+                  'Academy and plan',
+                  icon: Icons.workspace_premium_outlined,
+                  onTap: () => go('plan'),
+                ),
+                RowTile(
+                  dark ? 'Light mode' : 'Dark mode',
+                  icon: dark
+                      ? Icons.light_mode_rounded
+                      : Icons.dark_mode_rounded,
+                  onTap: () => go('look'),
+                ),
+                RowTile(
+                  'Switch academy',
+                  icon: Icons.swap_horiz_rounded,
+                  tint: Tw.gray400,
+                  onTap: () => go('switch'),
+                ),
               ],
             ),
           ],
-        ),
-      ),
-    ),
-  );
+        );
+      },
+    );
+    if (!context.mounted) return;
+    switch (pick) {
+      case 'plan':
+        await context.push(AppRoutes.academy);
+      case 'look':
+        await ref
+            .read(appearanceProvider.notifier)
+            .set(dark ? ThemeMode.light : ThemeMode.dark);
+      case 'switch':
+        final yes = await sure(
+          context,
+          title: 'Switch academy?',
+          text: 'You will need the email and password of the next one.',
+          yes: 'Switch',
+        );
+        if (yes) await ref.read(sessionProvider.notifier).signOut();
+    }
+  }
 }
 
-class _Door extends StatelessWidget {
-  const _Door({
-    required this.icon,
-    required this.colour,
+/// One lane of the track. The start lines are staggered, as on a real bend,
+/// and a tap sends a light down the lane before it opens.
+class _Lane extends StatefulWidget {
+  const _Lane({
+    required this.at,
     required this.title,
     required this.text,
     required this.onTap,
   });
 
-  final IconData icon;
-  final Color colour;
+  final int at;
   final String title;
   final String text;
-  final VoidCallback onTap;
+  final Future<void> Function() onTap;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    padding: const EdgeInsets.all(18),
-    onTap: onTap,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: colour.withValues(alpha: .14),
-            borderRadius: BorderRadius.circular(15),
-          ),
-          child: Icon(icon, size: 25, color: colour),
-        ),
-        const SizedBox(height: 26),
-        Text(
-          title,
-          style: tx(19, Tw.ink, weight: bold, tracking: -.02, height: 1.25),
-        ),
-        const SizedBox(height: 2),
-        Text(text, style: tx(13.5, Tw.gray500, height: 1.4)),
-      ],
-    ),
+  State<_Lane> createState() => _LaneState();
+}
+
+class _LaneState extends State<_Lane> with TickerProviderStateMixin {
+  late final _open = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: 800 + widget.at * 170),
   );
+  late final _lap = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: 5200 + widget.at * 900),
+  );
+  late final _go = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 300),
+    reverseDuration: const Duration(milliseconds: 420),
+  );
+  bool _busy = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (stillness(context)) {
+      _open.value = 1;
+      _lap.stop();
+    } else {
+      _open.forward();
+      _lap.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _open.dispose();
+    _lap.dispose();
+    _go.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run() async {
+    if (_busy) return;
+    _busy = true;
+    HapticFeedback.lightImpact();
+    if (!stillness(context)) await _go.forward();
+    if (mounted) await widget.onTap();
+    _busy = false;
+    if (mounted) await _go.reverse();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final start = 62.0 + widget.at * 20;
+    return Semantics(
+      button: true,
+      label: '${widget.title}. ${widget.text}',
+      excludeSemantics: true,
+      onTap: _run,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _run,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 112),
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: _LanePainter(
+                at: widget.at,
+                start: start,
+                open: _open,
+                lap: _lap,
+                go: _go,
+              ),
+              child: AnimatedBuilder(
+                animation: _open,
+                builder: (_, child) {
+                  final t = const Interval(
+                    .3,
+                    1,
+                    curve: Curves.easeOutCubic,
+                  ).transform(_open.value);
+                  return Opacity(
+                    opacity: t,
+                    child: Transform.translate(
+                      offset: Offset(-36 * (1 - t), 0),
+                      child: child,
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(start + 22, 16, 20, 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                widget.title.toUpperCase(),
+                                textScaler: TextScaler.noScaling,
+                                style: score(
+                                  widget.at == 0 ? 50 : 42,
+                                  Colors.white,
+                                  tracking: .025,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              widget.text,
+                              style: tx(
+                                14.5,
+                                Colors.white.withValues(alpha: .72),
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 24,
+                        color: Colors.white.withValues(alpha: .8),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LanePainter extends CustomPainter {
+  _LanePainter({
+    required this.at,
+    required this.start,
+    required this.open,
+    required this.lap,
+    required this.go,
+  }) : super(repaint: Listenable.merge([open, lap, go]));
+
+  final int at;
+
+  /// How far along this lane's start line is painted.
+  final double start;
+  final Animation<double> open;
+  final Animation<double> lap;
+  final Animation<double> go;
+
+  static const _surface = [
+    [Color(0xFF5B52F0), Color(0xFF3B34B4)],
+    [Color(0xFF35327F), Color(0xFF262560)],
+    [Color(0xFF292856), Color(0xFF1D1D42)],
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = Offset.zero & size;
+    canvas
+      ..save()
+      ..clipRect(box)
+      ..drawRect(
+        box,
+        Paint()
+          ..shader = LinearGradient(colors: _surface[at]).createShader(box),
+      );
+
+    // The tap, sweeping down the lane from its start line.
+    if (go.value > 0) {
+      final to = start + (size.width - start) * go.value;
+      final lit = Rect.fromLTRB(start, 0, to, size.height);
+      canvas.drawRect(
+        lit,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              Colors.white.withValues(alpha: .04),
+              Colors.white.withValues(alpha: .26),
+            ],
+          ).createShader(lit),
+      );
+    }
+
+    final drawn = Curves.easeInOutCubic.transform(open.value);
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: .5)
+      ..strokeWidth = 2;
+    // Only the lines between lanes, and the two edges of the track.
+    void line(double y) =>
+        canvas.drawLine(Offset(0, y), Offset(size.width * drawn, y), paint);
+    if (at == 0) line(1);
+    line(size.height - 1);
+    canvas.drawLine(
+      Offset(start, 0),
+      Offset(start, size.height * drawn),
+      paint..strokeWidth = 4,
+    );
+
+    // The lane's number, painted on the ground behind the line.
+    final number = TextPainter(
+      text: TextSpan(
+        text: '${at + 1}',
+        style: score(56, Colors.white.withValues(alpha: .34 * drawn)),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    number.paint(
+      canvas,
+      Offset(start - 18 - number.width, (size.height - number.height) / 2),
+    );
+    number.dispose();
+
+    // A runner's light along the line, now and then.
+    final t = (lap.value - .25) / .4;
+    if (t > 0 && t < 1.4) {
+      final x =
+          start +
+          (size.width - start) *
+              Curves.easeIn.transform((t / 1.4).clamp(0, 1)) *
+              1.5;
+      final y = size.height - 1;
+      final tail = Rect.fromLTRB(math.max(start, x - 120), y - 1.5, x, y + 1);
+      canvas
+        ..drawRect(
+          tail,
+          Paint()
+            ..shader = LinearGradient(
+              colors: [Colors.white.withValues(alpha: 0), Colors.white],
+            ).createShader(tail),
+        )
+        ..drawCircle(
+          Offset(x, y),
+          8,
+          Paint()..color = Colors.white.withValues(alpha: .25),
+        )
+        ..drawCircle(Offset(x, y), 3, Paint()..color = Colors.white);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_LanePainter old) => old.at != at || old.start != start;
 }
 
 class _SignIn extends ConsumerStatefulWidget {
