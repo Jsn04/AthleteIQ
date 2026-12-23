@@ -193,8 +193,7 @@ void main() {
   testWidgets('the look switches at once and is remembered', (tester) async {
     await openApp(tester, api: FakeApi(), stored: signedIn('none'));
     expect(Look.isDark, isTrue);
-    await press(tester, find.bySemanticsLabel(RegExp('academy menu')), 12);
-    await press(tester, find.text('Light mode'), 20);
+    await press(tester, find.byIcon(Icons.light_mode_rounded));
     expect(Look.isDark, isFalse);
     final page = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(page.backgroundColor, Look.light.page);
@@ -230,7 +229,7 @@ void main() {
     ('light', ThemeMode.light, const Size(360, 740), 1.0),
     ('small', ThemeMode.dark, const Size(320, 600), 1.4),
   ]) {
-    testWidgets('the academy menu, $name', (tester) async {
+    testWidgets('who is here, $name', (tester) async {
       final router = await openApp(
         tester,
         api: FakeApi(),
@@ -241,9 +240,8 @@ void main() {
       );
       await play(tester, 30);
       expect(tester.takeException(), isNull);
-      await shot(tester, 'lanes_$name');
-      await press(tester, find.bySemanticsLabel(RegExp('academy menu')), 12);
-      await shot(tester, 'lanes_${name}_menu');
+      await shot(tester, 'who_$name');
+      await bring(tester, find.text('Switch academy'));
       await press(tester, find.text('Switch academy'), 12);
       expect(find.text('Switch academy?'), findsOneWidget);
       await press(tester, find.text('Switch'), 20);
@@ -255,9 +253,9 @@ void main() {
   testWidgets('each person has their own way in', (tester) async {
     await openApp(tester, api: FakeApi(), stored: signedIn('none'));
     for (final (card, name) in [
-      ('ATHLETE', 'athlete'),
-      ('COACH', 'coach'),
-      ('PARENT', 'parent'),
+      ("I'm an athlete", 'athlete'),
+      ('Coach', 'coach'),
+      ('Parent', 'parent'),
     ]) {
       await press(tester, find.text(card), 16);
       expect(find.byType(AppInput), findsWidgets);
