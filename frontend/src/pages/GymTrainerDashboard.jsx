@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import Title from '../components/motion/Title';
 import api, { warmup } from '../api';
 import StatCard from '../components/common/StatCard';
 import CheckinSignals from '../components/common/CheckinSignals';
@@ -322,7 +323,7 @@ export default function GymTrainerDashboard() {
           <div className="flex items-start justify-between gap-3 mb-3">
             <div>
               <div className="flex items-center gap-3 flex-wrap mb-1">
-                <h1 className="text-2xl sm:text-4xl font-black tracking-tight">AthleteIQ</h1>
+                <Title className="text-2xl sm:text-4xl font-black tracking-tight">AthleteIQ</Title>
                 <LiveIndicator />
               </div>
               <div className="flex items-center gap-2 flex-wrap">

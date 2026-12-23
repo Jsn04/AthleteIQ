@@ -18,6 +18,9 @@ import GymMemberDashboard from './pages/GymMemberDashboard';
 import GymTrainingLog from './pages/GymTrainingLog';
 import MessagesInbox from './pages/MessagesInbox';
 import ScrollToTop from './components/motion/ScrollToTop';
+import PageMotion from './components/motion/PageMotion';
+import usePageSwitch from './components/motion/usePageSwitch';
+import PacerDock from './components/pacer/PacerDock';
 import UpgradeGate from './components/common/UpgradeGate';
 import Terms from './pages/legal/Terms';
 import Privacy from './pages/legal/Privacy';
@@ -41,12 +44,12 @@ const AcademyRoute = ({ children }) => {
   return children;
 };
 
-function App() {
+function Pages() {
+  const shown = usePageSwitch();
   return (
-    <Router>
-      <ScrollToTop />
-      <UpgradeGate />
-      <Routes>
+    <>
+      <ScrollToTop pathname={shown.pathname} />
+      <Routes location={shown}>
         <Route path="/" element={<AcademyLogin />} />
 
         <Route path="/terms" element={<Terms />} />
@@ -107,6 +110,17 @@ function App() {
           <AcademyRoute><AcademyProfile /></AcademyRoute>
         } />
       </Routes>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <PageMotion />
+      <UpgradeGate />
+      <Pages />
+      <PacerDock />
     </Router>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Title from '../components/motion/Title';
 import axios from 'axios';
 import API_BASE_URL from '../config';
 import SessionPlanOutput from '../components/SessionPlanOutput';
@@ -235,7 +236,7 @@ export default function SessionPlannerPage() {
         <div className="flex justify-between items-start mb-8 flex-wrap gap-4">
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-3xl font-black tracking-tight">Session Planner</h1>
+              <Title className="text-3xl font-black tracking-tight">Session Planner</Title>
               {coachSport && (
                 <span className="bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full">
                   {coachSport} only

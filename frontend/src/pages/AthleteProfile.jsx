@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import WhenSeen from '../components/motion/WhenSeen';
 import { useParams, useNavigate } from 'react-router-dom';
+import Title from '../components/motion/Title';
 import { coachHome, isGymAcademy } from '../homeRoutes';
 import { GymLogModal } from './GymTrainerDashboard';
 import axios from 'axios';
@@ -224,7 +226,7 @@ function AthleteProfile() {
               <span className="font-bold text-sm uppercase">Back</span>
             </button>
             <div>
-              <h1 className="text-3xl md:text-5xl font-black tracking-tight">{name}</h1>
+              <Title className="text-3xl md:text-5xl font-black tracking-tight">{name}</Title>
               <p className="text-gray-500 font-bold uppercase text-[10px] md:text-xs mt-1">
                 {isGym ? 'Member Training Profile' : 'Athlete Performance Profile'} · {history.length} Entries
               </p>
@@ -517,6 +519,7 @@ function AthleteProfile() {
                   <p className="text-gray-600 text-sm italic">No wellness data yet for this range.</p>
                 </div>
               ) : (
+                <WhenSeen height={300}>
                 <ResponsiveContainer width="100%" height={300}>
                   <AreaChart data={filteredHistory}>
                     <defs>
@@ -534,6 +537,7 @@ function AthleteProfile() {
                     <Line type="monotone" dataKey="energy" stroke="#3b82f660" strokeWidth={1} dot={false} />
                   </AreaChart>
                 </ResponsiveContainer>
+                </WhenSeen>
               )}
             </div>
 
@@ -598,6 +602,7 @@ function AthleteProfile() {
                   <p className="text-gray-600 text-sm italic">No data to display.</p>
                 </div>
               ) : (
+                <WhenSeen height={240}>
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={filteredHistory}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
@@ -611,6 +616,7 @@ function AthleteProfile() {
                     <Line type="monotone" dataKey="mood" stroke="#f59e0b" strokeWidth={2} dot={{ r: 2 }} name="Mood" />
                   </LineChart>
                 </ResponsiveContainer>
+                </WhenSeen>
               )}
             </div>
           </div>

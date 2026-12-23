@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import Title from '../components/motion/Title';
 import api, { warmup } from '../api';
 import Figure from '../components/motion/Figure';
 import StatCard from '../components/common/StatCard';
@@ -234,7 +235,7 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
 
           return (
             <div key={athlete.id}
-              className={`lift bg-gray-800 rounded-2xl p-4 sm:p-5 border transition-all hover:border-gray-600 cursor-pointer ${risk === 'red' ? 'border-rose-500/30' : risk === 'yellow' ? 'border-amber-500/20' : 'border-gray-700'}`}
+              className={`lift glow bg-gray-800 rounded-2xl p-4 sm:p-5 border transition-all hover:border-gray-600 cursor-pointer ${risk === 'red' ? 'border-rose-500/30' : risk === 'yellow' ? 'border-amber-500/20' : 'border-gray-700'}`}
               onClick={() => onNavigate(`/athlete/${encodeURIComponent(athlete.name)}`)}>
 
               <div className="flex items-start justify-between mb-4 gap-3">
@@ -472,7 +473,7 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
             const isCheckedIn = !!checkin;
             return (
               <div key={athlete.id}
-                className={`lift bg-gray-800 rounded-2xl p-4 sm:p-5 border transition-all hover:border-gray-600 cursor-pointer ${getCombinedRisk(athlete.name) === 'red' ? 'border-rose-500/30'
+                className={`lift glow bg-gray-800 rounded-2xl p-4 sm:p-5 border transition-all hover:border-gray-600 cursor-pointer ${getCombinedRisk(athlete.name) === 'red' ? 'border-rose-500/30'
                     : getCombinedRisk(athlete.name) === 'yellow' ? 'border-amber-500/20'
                       : 'border-gray-700'
                   }`}
@@ -938,7 +939,7 @@ function Dashboard() {
           <div className="flex items-start justify-between gap-3 mb-3">
             <div>
               <div className="flex items-center gap-3 flex-wrap mb-1">
-                <h1 className="text-2xl sm:text-4xl font-black tracking-tight">AthleteIQ</h1>
+                <Title className="text-2xl sm:text-4xl font-black tracking-tight">AthleteIQ</Title>
                 <LiveIndicator lastUpdated={lastUpdated} />
               </div>
               <div className="flex items-center gap-2 flex-wrap">

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Title from '../components/motion/Title';
 import { coachHome } from '../homeRoutes';
 import axios from 'axios';
 import API_BASE_URL from '../config';
@@ -195,7 +196,7 @@ function AthleteList() {
         <div className="flex justify-between items-center mb-8">
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-3xl font-black tracking-tight">Manage {isGym ? 'Members' : 'Athletes'}</h1>
+              <Title className="text-3xl font-black tracking-tight">Manage {isGym ? 'Members' : 'Athletes'}</Title>
               {coachSport && (
                 <span className="bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full">
                   {coachSport} only

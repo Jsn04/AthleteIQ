@@ -5,7 +5,7 @@ const StatCard = ({ label, value, color, sub, icon, subtitle, info }) => {
   const [showInfo, setShowInfo] = useState(false);
 
   return (
-    <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700 hover:border-gray-600 transition-all relative">
+    <div className="glow bg-gray-800 rounded-2xl p-5 border border-gray-700 hover:border-indigo-500/40 transition-all relative">
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-1.5">

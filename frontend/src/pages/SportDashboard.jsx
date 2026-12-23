@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import Title from '../components/motion/Title';
 import axios from 'axios';
 import API_BASE_URL from '../config';
 import StatCard from '../components/common/StatCard';
@@ -66,7 +67,7 @@ function SportDashboard() {
             <div className="flex items-center gap-3">
               <img src={logo} alt="AthleteIQ" className="h-8 w-auto cursor-pointer" onClick={() => navigate('/dashboard')} />
               <div>
-                <h1 className="text-3xl font-black uppercase tracking-tight">{sportName} Dashboard</h1>
+                <Title className="text-3xl font-black uppercase tracking-tight">{sportName} Dashboard</Title>
                 <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mt-1">Live Wellness Updates</p>
               </div>
             </div>
@@ -90,7 +91,7 @@ function SportDashboard() {
             <div
               key={athlete.id}
               onClick={() => navigate(`/athlete/${encodeURIComponent(athlete.name)}`)}
-              className="lift bg-gray-800 rounded-2xl p-5 border border-gray-700 hover:border-gray-500 transition cursor-pointer"
+              className="lift glow bg-gray-800 rounded-2xl p-5 border border-gray-700 hover:border-gray-500 transition cursor-pointer"
             >
               <div className="flex justify-between items-start mb-4">
                 <div>

@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Title from '../components/motion/Title';
 import api, { warmup } from '../api';
 import StatCard from '../components/common/StatCard';
 import RiskBadge from '../components/common/RiskBadge';
 import Figure from '../components/motion/Figure';
+import WhenSeen from '../components/motion/WhenSeen';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import ChatPanel from '../components/common/ChatPanel';
 import logo from '../assets/athleteiq_logo.svg';
@@ -166,9 +168,9 @@ export default function GymMemberDashboard() {
               onClick={() => navigate('/gym-member-dashboard')}
             />
             <div>
-              <h1 className="text-3xl md:text-5xl font-black tracking-tight">
+              <Title className="text-3xl md:text-5xl font-black tracking-tight">
                 Hey {memberName.split(' ')[0]}
-              </h1>
+              </Title>
               <p className="text-gray-500 font-bold uppercase text-[10px] md:text-xs mt-1 tracking-widest">
                 {memberGoal || 'General Fitness'} · My Training Portal
               </p>
@@ -430,6 +432,7 @@ export default function GymMemberDashboard() {
               {chartData.length > 0 && (
                 <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
                   <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-6">Weekly Trend</h2>
+                  <WhenSeen height={260}>
                   <ResponsiveContainer width="100%" height={260}>
                     <LineChart data={chartData.slice(-7)}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
@@ -443,6 +446,7 @@ export default function GymMemberDashboard() {
                       <Line type="monotone" dataKey="mood" stroke="#f59e0b" strokeWidth={2} dot={{ r: 2 }} name="Mood" />
                     </LineChart>
                   </ResponsiveContainer>
+                  </WhenSeen>
                 </div>
               )}
             </div>
@@ -462,7 +466,7 @@ export default function GymMemberDashboard() {
                   ].map(m => (
                     <div key={m.label} className="bg-gray-900/50 rounded-xl p-3 border border-gray-700/50">
                       <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-1">{m.label}</p>
-                      <p className={`text-2xl font-black ${m.color}`}>{m.val}</p>
+                      <p className={`text-2xl font-black ${m.color}`}><Figure value={m.val} /></p>
                     </div>
                   ))}
                 </div>

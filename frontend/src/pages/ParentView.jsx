@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE_URL from '../config';
 import RiskBadge from '../components/common/RiskBadge';
+import Title from '../components/motion/Title';
 import Figure from '../components/motion/Figure';
+import WhenSeen from '../components/motion/WhenSeen';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import WeeklyReport from './WeeklyReport';
 import logo from '../assets/athleteiq_logo.svg';
@@ -284,7 +286,7 @@ function ParentView() {
           <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
             <div>
               <p className="text-purple-400 text-xs uppercase tracking-widest font-bold mb-1">Viewing Progress For</p>
-              <h2 className="text-2xl sm:text-3xl font-black text-white">{childName}</h2>
+              <Title className="text-2xl sm:text-3xl font-black text-white">{childName}</Title>
             </div>
             <div className="flex items-center gap-3">
               {insight?.score != null && (
@@ -436,7 +438,7 @@ function ParentView() {
                 { label: 'Mood', value: latest.mood, color: 'text-yellow-400' },
               ].map(({ label, value, color }) => (
                 <div key={label} className="text-center bg-gray-700/50 rounded-xl p-3">
-                  <p className={`text-2xl sm:text-3xl font-black ${color}`}>{value}</p>
+                  <p className={`text-2xl sm:text-3xl font-black ${color}`}><Figure value={value} /></p>
                   <p className="text-gray-500 text-xs mt-1">{label}</p>
                 </div>
               ))}
@@ -448,6 +450,7 @@ function ParentView() {
         {history.length > 0 && (
           <div className="bg-gray-800 rounded-2xl p-4 sm:p-5 border border-gray-700 mb-5">
             <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-widest mb-5">Wellness Progress</h2>
+            <WhenSeen height={220}>
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={history}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
@@ -461,6 +464,7 @@ function ParentView() {
                 <Line type="monotone" dataKey="mood" stroke="#eab308" strokeWidth={2} dot={{ r: 2 }} name="Mood" />
               </LineChart>
             </ResponsiveContainer>
+            </WhenSeen>
           </div>
         )}
 

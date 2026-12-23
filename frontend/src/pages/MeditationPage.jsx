@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Title from '../components/motion/Title';
 import { homeForRole } from '../homeRoutes';
 import { requireTrial } from '../utils/trialUtils';
 
@@ -750,7 +751,7 @@ export default function MeditationPage() {
                             className="text-gray-600 hover:text-white text-xs font-bold uppercase tracking-widest mb-4 flex items-center gap-2 transition">
                             ← Back
                         </button>
-                        <h1 className="text-3xl font-black tracking-tight">Mental Performance</h1>
+                        <Title className="text-3xl font-black tracking-tight">Mental Performance</Title>
                         <p className="text-gray-500 text-sm mt-1">Science-backed breathing & focus techniques.</p>
                     </div>
 

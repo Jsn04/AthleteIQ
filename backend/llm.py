@@ -53,8 +53,13 @@ _JSON = {"response_format": {"type": "json_object"}}
 
 def _call_llm_sync(prompt: str, max_tokens: int = 250,
                    temperature: float = 0.7, timeout: Optional[int] = None,
-                   json_mode: bool = False) -> str:
+                   json_mode: bool = False,
+                   messages: Optional[list] = None,
+                   model: Optional[str] = None) -> str:
     """One call to the configured model.
+
+    Pass `messages` (system / user / assistant turns) for a conversation;
+    `prompt` is then ignored. `model` replaces the default for this call.
 
     `timeout` overrides the pooled client's own deadline per request. The
     default suits a short insight; anything that has to come back as a long
@@ -62,18 +67,20 @@ def _call_llm_sync(prompt: str, max_tokens: int = 250,
     `json_mode`, which makes the provider guarantee the shape instead of us
     hoping the model remembered to.
     """
+    turns = messages or [{"role": "user", "content": prompt}]
+
     if AI_PROVIDER == "groq":
         client = _get_groq()
         try:
             response = client.chat.completions.create(
-                model=AI_MODEL,
+                model=model or AI_MODEL,
                 max_tokens=max_tokens,
                 temperature=temperature,
                 timeout=timeout or _LLM_TIMEOUT,
                 # gpt-oss are reasoning models: without a reasoning budget cap
                 # the thinking consumes max_tokens and content comes back empty.
                 reasoning_effort="low",
-                messages=[{"role": "user", "content": prompt}],
+                messages=turns,
                 **_JSON if json_mode else {},
             )
             return (response.choices[0].message.content or "").strip()
@@ -88,21 +95,23 @@ def _call_llm_sync(prompt: str, max_tokens: int = 250,
     elif AI_PROVIDER == "openai":
         client = _get_openai()
         response = client.chat.completions.create(
-            model=AI_MODEL,
+            model=model or AI_MODEL,
             max_tokens=max_tokens,
             temperature=temperature,
             timeout=timeout or _LLM_TIMEOUT,
-            messages=[{"role": "user", "content": prompt}],
+            messages=turns,
             **_JSON if json_mode else {},
         )
         return response.choices[0].message.content.strip()
 
     elif AI_PROVIDER == "anthropic":
         client = _get_anthropic()
+        system = "\n\n".join(t["content"] for t in turns if t["role"] == "system")
         response = client.messages.create(
-            model=AI_MODEL,
+            model=model or AI_MODEL,
             max_tokens=max_tokens,
-            messages=[{"role": "user", "content": prompt}],
+            **{"system": system} if system else {},
+            messages=[t for t in turns if t["role"] != "system"],
         )
         return response.content[0].text.strip()
 
@@ -112,7 +121,9 @@ def _call_llm_sync(prompt: str, max_tokens: int = 250,
 
 async def call_llm(prompt: str, max_tokens: int = 250,
                    temperature: float = 0.7, timeout: Optional[int] = None,
-                   json_mode: bool = False) -> str:
+                   json_mode: bool = False,
+                   messages: Optional[list] = None,
+                   model: Optional[str] = None) -> str:
     return await asyncio.to_thread(
-        _call_llm_sync, prompt, max_tokens, temperature, timeout, json_mode
+        _call_llm_sync, prompt, max_tokens, temperature, timeout, json_mode, messages, model
     )

@@ -1,0 +1,50 @@
+/* Pacer, the assistant in the corner. */
+.pacer-button {
+  position: fixed; right: 20px; bottom: 20px; z-index: 40; width: 60px; height: 60px; border-radius: 9999px;
+  display: flex; align-items: center; justify-content: center; background: #0b1020; border: 2.5px solid #6366f1;
+  box-shadow: 0 10px 28px -6px rgba(0,0,0,.6), 0 0 0 0 rgba(99,102,241,.45);
+  transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s;
+  view-transition-name: pacer;
+}
+.pacer-button:focus-visible { outline: 2px solid #c7d2fe; outline-offset: 3px; }
+.pacer-bubble {
+  position: absolute; top: -5px; right: -5px; width: 22px; height: 22px; border-radius: 9999px; background: #fff;
+  border: 2px solid #6366f1; display: flex; align-items: center; justify-content: center; gap: 2px;
+}
+.pacer-bubble i { width: 3px; height: 3px; border-radius: 9999px; background: #312e81; }
+.pacer-hint {
+  position: absolute; right: 72px; top: 50%; transform: translateY(-50%); white-space: nowrap; pointer-events: none; opacity: 0;
+  background: #0b1020; color: #e0e7ff; border: 1px solid rgba(99,102,241,.4); border-radius: 10px; padding: 6px 10px;
+  font-size: 12px; font-weight: 700; transition: opacity .2s;
+}
+@media (hover: hover) {
+  .pacer-button:hover { transform: translateY(-3px); box-shadow: 0 16px 34px -8px rgba(99,102,241,.7); }
+  .pacer-button:hover .pacer-hint { opacity: 1; }
+}
+.pacer-button[aria-expanded="true"] .pacer-hint { display: none; }
+
+.pacer-window {
+  position: fixed; right: 20px; bottom: 92px; z-index: 41; width: 400px; height: min(600px, calc(100vh - 112px));
+  display: flex; flex-direction: column; overflow: hidden; background: #111827; color: #fff;
+  border: 1px solid #374151; border-radius: 20px; box-shadow: 0 24px 60px -12px rgba(0,0,0,.75); transform-origin: 100% 100%;
+  view-transition-name: pacer-window;
+}
+.pacer-window[hidden] { display: none; }
+@media (max-width: 639px) {
+  .pacer-window { inset: 0; width: 100%; height: 100dvh; border: 0; border-radius: 0; z-index: 45; }
+}
+/* The end of a page can be scrolled clear of him. */
+body.has-pacer .page-enter { padding-bottom: 76px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes pacer-open { from { opacity: 0; transform: scale(.9) translateY(10px); } }
+  @keyframes pacer-arrive { from { opacity: 0; transform: translateY(24px) scale(.7); } }
+  @keyframes pacer-said { from { opacity: 0; transform: translate(var(--side), 14px) scale(.92); } }
+  @keyframes pacer-word { from { opacity: 0; } }
+  @keyframes pacer-dot { 0%, 60%, 100% { transform: none; opacity: .4; } 30% { transform: translateY(-4px); opacity: 1; } }
+  .pacer-window:not([hidden]) { animation: pacer-open .32s cubic-bezier(.2,.8,.2,1) backwards; }
+  .pacer-button { animation: pacer-arrive .6s cubic-bezier(.2,1.3,.4,1) .5s backwards; }
+  .pacer-said { animation: pacer-said .5s cubic-bezier(.2,.8,.2,1) backwards; }
+  .pacer-word { animation: pacer-word .3s ease-out backwards; }
+  .pacer-dot { animation: pacer-dot 1.1s ease-in-out infinite; }
+}

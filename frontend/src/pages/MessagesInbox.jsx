@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import Title from '../components/motion/Title';
 import { coachHome, isGymAcademy } from '../homeRoutes';
 import api from '../api';
 import ChatPanel from '../components/common/ChatPanel';
@@ -72,7 +73,7 @@ export default function MessagesInbox() {
 
         <div className="flex justify-between items-start mb-8 flex-wrap gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Messages</h1>
+            <Title className="text-2xl sm:text-3xl font-black tracking-tight">Messages</Title>
             <p className="text-gray-500 text-sm mt-1">Direct messages with your {isGymAcademy() ? 'members' : 'athletes'}</p>
           </div>
           <Link to={coachHome()}
