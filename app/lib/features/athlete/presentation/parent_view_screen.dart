@@ -155,7 +155,7 @@ class _ParentViewScreenState extends ConsumerState<ParentViewScreen>
 
   Widget _hero(String child, Json? insight, Json? latest) {
     final value = readinessOf(insight);
-    final level = '${insight?['risk'] ?? ''}';
+    final level = readyLevel(value);
     final message = said(insight?['athlete_message']);
     final word = switch (Tw.riskKey(level)) {
       _ when value == null =>
@@ -165,13 +165,15 @@ class _ParentViewScreenState extends ConsumerState<ParentViewScreen>
       'green' => 'Fresh and ready',
       'yellow' => 'A little tired',
       'red' => 'Needs rest',
-      _ => 'Readiness today',
+      _ => 'Their score today',
     };
     return Stage(
       light: value == null ? const Color(0xFFC084FC) : Stage.risk(level),
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
       child: Column(
         children: [
+          Text('Ready to train', style: tx(15, Stage.muted, weight: semibold)),
+          const SizedBox(height: 14),
           Dial(
             value: value,
             colour: Stage.risk(level),
@@ -182,7 +184,11 @@ class _ParentViewScreenState extends ConsumerState<ParentViewScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Figure(value ?? '–', style: score(70, Colors.white)),
-                Text('Readiness', style: tx(13, Stage.muted)),
+                Text(
+                  'out of 100',
+                  textScaler: TextScaler.noScaling,
+                  style: tx(13, Stage.muted),
+                ),
               ],
             ),
           ),

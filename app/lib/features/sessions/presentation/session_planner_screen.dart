@@ -22,14 +22,15 @@ class SquadReadiness {
   SquadReadiness(this.total, Iterable<Json?> insights) {
     var sum = 0;
     for (final i in insights) {
-      if (i == null) continue;
-      final score = (i['score'] as num?)?.round() ?? 50;
+      // Nothing recent to go on is not a 50.
+      final score = (i?['score'] as num?)?.round();
+      if (i == null || score == null) continue;
       final risk = Tw.riskKey(i['risk'] as String?);
       known++;
       sum += score;
       if (score < 45 || risk == 'red') {
         rest++;
-      } else if (score < 62 || risk == 'yellow') {
+      } else if (score < 60 || risk == 'yellow') {
         modified++;
       } else if (score >= 85) {
         push++;
@@ -219,13 +220,7 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
   }
 
   Widget _banner(SquadReadiness ready, bool waiting) {
-    final level = ready.known == 0
-        ? ''
-        : ready.average >= 70
-        ? 'green'
-        : ready.average >= 50
-        ? 'yellow'
-        : 'red';
+    final level = readyLevel(ready.known == 0 ? null : ready.average);
     return Stage(
       light: Stage.risk(level),
       padding: const EdgeInsets.all(20),
@@ -249,9 +244,10 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Squad readiness',
+                  'Ready to train',
                   style: tx(17, Colors.white, weight: bold),
                 ),
+                Text('Squad average', style: tx(13, Stage.muted)),
                 const SizedBox(height: 8),
                 if (waiting && ready.known == 0)
                   Text('Reading the squad', style: tx(14, Stage.muted))

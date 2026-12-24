@@ -28,7 +28,7 @@ void main() {
   test('low readiness is named, not the injury number', () {
     final a = attentionFor({'name': 'Swarali'}, insight(48), risk(25), fine)!;
     expect(a.level, 'yellow');
-    expect(a.cause, 'Readiness 48');
+    expect(a.cause, 'Ready to train: 48/100');
     expect(a.reason, 'Not fully recovered yet.');
   });
 

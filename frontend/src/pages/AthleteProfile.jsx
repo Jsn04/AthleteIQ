@@ -6,12 +6,14 @@ import { coachHome, isGymAcademy } from '../homeRoutes';
 import { GymLogModal } from './GymTrainerDashboard';
 import axios from 'axios';
 import API_BASE_URL from '../config';
+import { levelText, readyText } from '../components/common/risk';
 import StatCard from '../components/common/StatCard';
 import RiskBadge from '../components/common/RiskBadge';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import BulkLogModal from './BulkLogModal';
 import WeeklyReport from './WeeklyReport';
 import CoachContacts from '../components/profile/CoachContacts';
+import Performance from '../components/performance/Performance';
 import ResetPassword from '../components/profile/ResetPassword';
 import { sameName } from '../components/profile/profile';
 import TopLoader from '../components/common/TopLoader';
@@ -56,6 +58,7 @@ function AthleteProfile() {
   const retryTimerRef = useRef(null);
   const [fetchTick, setFetchTick] = useState(0);
   const [partialLoad, setPartialLoad] = useState(false);
+  const [logged, setLogged] = useState(0); // a new session can carry a new rating
 
   const fetchData = useCallback(async (isSilent = false, bustCache = false) => {
     if (!isSilent) setLoading(true);
@@ -271,18 +274,18 @@ function AthleteProfile() {
         {/* Stat Cards — Readiness and Injury Risk show /100 */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
           <StatCard
-            label="Avg Readiness"
+            label="Ready to train"
             value={
               (insight?.metrics?.readiness ?? insight?.score) != null
                 ? `${insight?.metrics?.readiness ?? insight?.score}/100`
                 : '—'
             }
-            color="text-emerald-400"
+            color={readyText(insight?.metrics?.readiness ?? insight?.score)}
           />
           <StatCard
             label="Injury Risk"
             value={injuryRisk?.injury_risk_score != null ? `${injuryRisk.injury_risk_score}/100` : '—'}
-            color={injuryRisk?.risk_level === 'red' ? 'text-rose-400' : 'text-amber-400'}
+            color={levelText(injuryRisk?.risk_level)}
           />
           {isGym ? (
             // ACWR needs dated training loads, which the gym pipeline doesn't
@@ -317,6 +320,8 @@ function AthleteProfile() {
           )}
           <StatCard label="Active Days" value={history.length} color="text-white" />
         </div>
+
+        <Performance coach academyId={academyId} name={name} className="mb-6" key={`performance-${logged}`} />
 
         <CoachContacts row={record} name={name} gym={isGym} onRetry={() => fetchData(true)} />
 
@@ -364,7 +369,7 @@ function AthleteProfile() {
               value={`${insight.deviations.hrv.value}`}
               sub={insight.deviations.hrv.status?.toUpperCase()}
               color="text-indigo-400"
-              info="Heart Rate Variability (RMSSD) — measures beat-to-beat variation. Higher HRV means better recovery and readiness to train."
+              info="Heart Rate Variability (RMSSD) — measures beat-to-beat variation. Higher HRV means better recovery."
             />
           </div>
         )}
@@ -545,7 +550,7 @@ function AthleteProfile() {
                     <YAxis domain={[0, 10]} tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '12px' }} />
                     <Area type="monotone" dataKey="readiness" stroke="#3b82f6" strokeWidth={3}
-                      fillOpacity={1} fill="url(#colorRead)" name="Readiness Score" />
+                      fillOpacity={1} fill="url(#colorRead)" name="Wellness" />
                     <Line type="monotone" dataKey="energy" stroke="#3b82f660" strokeWidth={1} dot={false} />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -876,7 +881,7 @@ function AthleteProfile() {
           onSaved={() => fetchData(true, true)}
         />
       ) : (
-        <BulkLogModal athletes={singleAthleteList} onClose={() => setShowBulkModal(false)} onSuccess={() => fetchData(false, true)} />
+        <BulkLogModal athletes={singleAthleteList} onClose={() => setShowBulkModal(false)} onSuccess={() => { setLogged(n => n + 1); fetchData(false, true); }} />
       ))}
       {showWeeklyReport && (
         <WeeklyReport athleteName={name} academyId={academyId} onClose={() => setShowWeeklyReport(false)} />

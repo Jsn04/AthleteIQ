@@ -23,6 +23,8 @@ import '../../auth/application/auth_providers.dart';
 import '../../checkin/presentation/widgets/chips.dart' show DropIn;
 import '../../gym/presentation/widgets/gym_log_modal.dart';
 import '../../gym/presentation/widgets/gym_parts.dart';
+import '../../performance/application/performance_providers.dart';
+import '../../performance/presentation/performance_card.dart';
 import '../../sessions/presentation/bulk_log_modal.dart';
 import '../application/squad_providers.dart';
 import 'widgets/contacts_card.dart';
@@ -60,7 +62,8 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
     refreshAthlete(ref, _name);
     ref
       ..invalidate(trainingLogsProvider(_name))
-      ..invalidate(attendanceLogProvider(_name));
+      ..invalidate(attendanceLogProvider(_name))
+      ..invalidate(performanceProvider(_name));
   }
 
   /// Has the server work its answers out again, rather than repeat them.
@@ -182,7 +185,11 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
               if (record != null) MedicalNote(record),
               ..._now(gym, insight, risk, history, logs, recorded),
             ],
-            1 => _trends(history),
+            1 => [
+              PerformanceCard(_name, coach: true),
+              const Gap(18),
+              ..._trends(history),
+            ],
             2 => _past(gym, logs, history, attendance),
             _ => _hurt(injuries),
           },
@@ -192,7 +199,7 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
   }
 
   Widget _small(num ready) => Semantics(
-    label: 'Readiness $ready',
+    label: 'Ready to train: $ready out of 100',
     excludeSemantics: true,
     child: Dial(
       value: ready,
@@ -214,7 +221,7 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
     final level = readyLevel(value);
     final colour = Stage.risk(level);
     final (word, icon) = switch (level) {
-      'green' => ('Ready', Icons.check_circle_outline_rounded),
+      'green' => ('Good to go', Icons.check_circle_outline_rounded),
       'yellow' => ('Go easier', Icons.tune_rounded),
       'red' => ('Rest', Icons.bedtime_outlined),
       _ => ('No score yet', Icons.help_outline_rounded),
@@ -232,7 +239,9 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Semantics(
-                label: 'Readiness ${value ?? 'not available'} out of 100',
+                label: value == null
+                    ? 'Ready to train: no score yet'
+                    : 'Ready to train: $value out of 100',
                 child: ScoreRing(
                   name: _name,
                   value: value,
@@ -248,7 +257,7 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Readiness', style: tx(13, Stage.muted)),
+                  Text('Ready to train', style: tx(13, Stage.muted)),
                   const Gap(4),
                   Row(
                     mainAxisSize: MainAxisSize.min,

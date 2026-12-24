@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 
 READINESS_ALERT_BELOW = 60
+READINESS_RED_BELOW = 45
 INJURY_YELLOW_AT = 40
 INJURY_RED_AT = 70
 
@@ -10,6 +11,19 @@ def injury_level(score):
     if score is None:
         return "unknown"
     return "red" if score >= INJURY_RED_AT else "yellow" if score >= INJURY_YELLOW_AT else "green"
+
+
+
+def ready_level(score):
+    """The colour of a ready to train score. The app (verdict.dart) and the website (risk.js) use the same steps."""
+    if score is None:
+        return "unknown"
+    return "green" if score >= READINESS_ALERT_BELOW else "yellow" if score >= READINESS_RED_BELOW else "red"
+
+
+def worst_level(*levels):
+    return next((c for c in ("red", "yellow", "green") if c in levels), "unknown")
+
 
 LOAD_LOW = 0.8
 LOAD_CAUTION = 1.3

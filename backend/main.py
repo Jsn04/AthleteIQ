@@ -12,7 +12,7 @@ from slowapi.middleware import SlowAPIMiddleware
 load_dotenv()
 
 from limiter import limiter
-from routes import athletes, wellness, ai, auth, session_planner, injuries, attendance, reports, payments, vitals, messages, devices, assistant
+from routes import athletes, wellness, ai, auth, session_planner, injuries, attendance, reports, payments, vitals, messages, devices, assistant, performance
 
 app = FastAPI()
 
@@ -59,6 +59,7 @@ app.include_router(vitals.router, prefix="/vitals")
 app.include_router(devices.router, prefix="/devices")
 app.include_router(messages.router, prefix="/messages")
 app.include_router(assistant.router, prefix="/assistant")
+app.include_router(performance.router, prefix="/performance")
 
 @app.api_route("/health", methods=["GET", "HEAD"])
 async def health():

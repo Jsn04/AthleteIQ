@@ -302,8 +302,8 @@ function Login() {
       {/* Marquee */}
       <div className="relative z-10 border-b border-white/5 py-2 overflow-hidden">
         <div className="marquee-track text-xs text-gray-600 uppercase tracking-widest" style={{ display: 'flex', gap: '3rem' }}>
-          {['Daily Wellness Tracking', 'AI Powered Insights', 'Injury Prevention', 'Match Readiness', 'Performance Analytics', 'Real-time Monitoring', 'Squad Management', 'Recovery Optimization',
-            'Daily Wellness Tracking', 'AI Powered Insights', 'Injury Prevention', 'Match Readiness', 'Performance Analytics', 'Real-time Monitoring', 'Squad Management', 'Recovery Optimization'].map((t, i) => (
+          {['Daily Wellness Tracking', 'AI Powered Insights', 'Injury Prevention', 'Ready to Train Scores', 'Performance Analytics', 'Real-time Monitoring', 'Squad Management', 'Recovery Optimization',
+            'Daily Wellness Tracking', 'AI Powered Insights', 'Injury Prevention', 'Ready to Train Scores', 'Performance Analytics', 'Real-time Monitoring', 'Squad Management', 'Recovery Optimization'].map((t, i) => (
               <span key={i} className="whitespace-nowrap flex items-center gap-3">
                 <span className="w-1 h-1 bg-blue-500 rounded-full inline-block" />
                 {t}
@@ -330,8 +330,8 @@ function Login() {
             </h1>
             <p className="hero-sub body-font text-gray-400 text-lg leading-relaxed mb-10 max-w-md font-light">
               {isGym
-                ? "The AI-powered wellness platform built for serious trainers. Track your members' readiness in real-time and get actionable insights before every session."
-                : "The AI-powered wellness platform built for serious coaches. Track your squad's readiness in real-time and get actionable insights before every session."}
+                ? "The AI-powered wellness platform built for serious trainers. See which members are ready to train and get actionable insights before every session."
+                : "The AI-powered wellness platform built for serious coaches. See who in your squad is ready to train and get actionable insights before every session."}
             </p>
             <div className="hero-cta flex gap-4 flex-wrap">
               <button onClick={() => openRole('coach')}
@@ -449,7 +449,7 @@ function Login() {
             <ul className="space-y-2 mb-6 body-font text-sm text-gray-300">
               {(isGym
                 ? ['Real-time member dashboard', 'Log sessions per member', 'AI workout planning']
-                : ['Real-time athlete dashboard', 'AI insights and injury alerts', 'Match readiness overview']
+                : ['Real-time athlete dashboard', 'AI insights and injury alerts', 'See who is ready to train']
               ).map(item => (
                 <li key={item} className="flex items-center gap-2"><span className="text-blue-400">→</span> {item}</li>
               ))}
@@ -470,8 +470,8 @@ function Login() {
             </p>
             <ul className="space-y-2 mb-6 body-font text-sm text-gray-300">
               {(isGym
-                ? ['Daily recovery check-in', 'Log muscle groups & workout type', 'Personal readiness score']
-                : ['30 second daily check-in', 'Track your own wellness trends', 'Personal readiness score']
+                ? ['Daily recovery check-in', 'Log muscle groups & workout type', 'Personal ready to train score']
+                : ['30 second daily check-in', 'Track your own wellness trends', 'Personal ready to train score']
               ).map(item => (
                 <li key={item} className="flex items-center gap-2"><span className="text-green-400">→</span> {item}</li>
               ))}
@@ -490,7 +490,7 @@ function Login() {
                 Stay informed about your child's training wellness and get the AI coach's message for them.
               </p>
               <ul className="space-y-2 mb-6 body-font text-sm text-gray-300">
-                {["7-day wellness trend chart", 'AI readiness score', "Coach AI message for your child"].map(item => (
+                {["7-day wellness trend chart", 'AI ready to train score', "Coach AI message for your child"].map(item => (
                   <li key={item} className="flex items-center gap-2"><span className="text-purple-400">→</span> {item}</li>
                 ))}
               </ul>

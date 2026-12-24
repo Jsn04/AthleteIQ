@@ -59,8 +59,11 @@ class ApiClient {
         .replace(queryParameters: q == null || q.isEmpty ? null : q);
   }
 
-  Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
-      _send(() => _client.get(_uri(path, query), headers: _headers));
+  Future<dynamic> get(
+    String path, {
+    Map<String, dynamic>? query,
+    Duration? timeout,
+  }) => _send(() => _client.get(_uri(path, query), headers: _headers), timeout);
 
   Future<dynamic> post(
     String path,

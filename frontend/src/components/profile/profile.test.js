@@ -30,7 +30,9 @@ test('an athlete the coach added can save without a date of birth or a name chan
     expect(problems('about', d, false, false)).toEqual({});
     const body = toBody(d);
     expect(body).toMatchObject({ age: 19, date_of_birth: null, level: 'State' });
-    expect(body).not.toHaveProperty('name');
+    expect(body.name).toBe('Kanan');
+    expect(toBody({ ...d, name: ' Kanan  Rao ' }).name).toBe('Kanan Rao');
+    expect(problems('about', { ...d, name: ' ' }, false, false).name).toBeTruthy();
     expect(body).not.toHaveProperty('password');
 });
 

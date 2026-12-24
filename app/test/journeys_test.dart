@@ -206,7 +206,7 @@ void main() {
   testWidgets('the welcome page goes through its mornings', (tester) async {
     await openApp(tester, api: FakeApi());
     for (final (i, word) in [
-      'Ready to train',
+      'Good to go',
       'Go a little easier',
       'Rest today',
     ].indexed) {
@@ -558,6 +558,124 @@ void main() {
     await shot(tester, 'reset_done');
     await press(tester, find.text('Done'), 16);
     expect(find.text('kfu7-m3xq'), findsNothing);
+    await closeApp(tester);
+  });
+
+  testWidgets('a coach sees who is improving and adds a result', (
+    tester,
+  ) async {
+    final api = FakeApi();
+    final router = await openApp(tester, api: api, stored: signedIn('coach'));
+    router.push(AppRoutes.athlete('Bilal Khan'));
+    await play(tester);
+    await bring(tester, find.text('Trends'));
+    await press(tester, find.text('Trends'), 20);
+    await bring(tester, find.text('6.9% faster'));
+    expect(find.text('From 52.1 sec to 48.5 sec'), findsOneWidget);
+    await play(tester, 20);
+    await shot(tester, 'perf_coach');
+    await bring(tester, find.text('Squat'));
+    await press(tester, find.text('Squat'), 16);
+    expect(find.text('11.1% lower'), findsOneWidget);
+    await bring(tester, find.text('Add result'));
+    await press(tester, find.text('Add result'), 16);
+    await press(tester, find.text('500 m').last);
+    await press(tester, find.text('Save result'));
+    expect(find.text('Enter a number.'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField).hitTestable().at(1),
+      '1:05.3',
+    );
+    await shot(tester, 'perf_add');
+    await press(tester, find.text('Save result'), 20);
+    final sent = api.sent.where(
+      (r) => r.method == 'POST' && r.path == '/performance',
+    );
+    expect(sent.single.body, {
+      'athlete_name': 'Bilal Khan',
+      'metric': '500 m',
+      'value': 65.3,
+      'unit': 'sec',
+    });
+    expect(find.text('Saved 1:05.3 for 500 m'), findsOneWidget);
+    await press(tester, find.text('Undo'), 12);
+    expect(api.sent.any((r) => r.path == '/performance/new1'), isTrue);
+    await closeApp(tester);
+  });
+
+  testWidgets('how well a session went is kept with it', (tester) async {
+    final api = FakeApi();
+    final router = await openApp(tester, api: api, stored: signedIn('coach'));
+    router.push(AppRoutes.athlete('Bilal Khan'));
+    await play(tester);
+    await bring(tester, find.text('Log session'));
+    await press(tester, find.text('Log session'), 16);
+    await press(tester, find.text('Next'), 16);
+    await press(tester, find.bySemanticsLabel('4 out of 5, Good'), 8);
+    expect(find.text('Good'), findsOneWidget);
+    await shot(tester, 'perf_rate');
+    await press(tester, find.text('Review'), 16);
+    await press(tester, find.text('Save session'), 20);
+    final body =
+        api.sent
+                .singleWhere((r) => r.path == '/wellness/bulk-training-log')
+                .body!
+            as Map;
+    expect((body['logs'] as List).single, containsPair('rating', 4));
+    await play(tester, 40);
+    await closeApp(tester);
+  });
+
+  testWidgets('an athlete sees their own results, with nothing to add', (
+    tester,
+  ) async {
+    await openApp(tester, api: FakeApi(), stored: signedIn('athlete'));
+    await press(tester, find.text('Progress'), 20);
+    await bring(tester, find.text('6.9% faster'));
+    await play(tester, 20);
+    await shot(tester, 'perf_athlete');
+    expect(find.text('Add result'), findsNothing);
+    await closeApp(tester);
+  });
+
+  testWidgets('an athlete changes their name and stays signed in', (
+    tester,
+  ) async {
+    final api = FakeApi();
+    final router = await openApp(tester, api: api, stored: signedIn('athlete'));
+    router.push(AppRoutes.editProfile);
+    await play(tester, 16);
+    final name = find.byType(TextField).first;
+    await tester.enterText(name, ' ');
+    await press(tester, find.text('Save changes'), 12);
+    expect(find.text('Enter your name.'), findsWidgets);
+    await tester.enterText(name, '  Bilal   Ahmed Khan ');
+    await shot(tester, 'edit_name');
+    await press(tester, find.text('Save changes'), 20);
+    final sent = api.sent.where((r) => r.method == 'PATCH').single;
+    expect(sent.body, containsPair('name', 'Bilal Ahmed Khan'));
+    await play(tester, 10);
+    // From now on everything is asked for under the new name.
+    expect(
+      api.sent.any((r) => r.path == '/wellness/history/Bilal Ahmed Khan'),
+      isTrue,
+    );
+    await closeApp(tester);
+  });
+
+  testWidgets('a report can be read before the week is over', (tester) async {
+    final api = FakeApi()..midWeek = true;
+    final router = await openApp(tester, api: api, stored: signedIn('coach'));
+    router.push(AppRoutes.athlete('Bilal Khan'));
+    await play(tester);
+    await bring(tester, find.text('Weekly report'));
+    await press(tester, find.text('Weekly report'), 30);
+    await bring(tester, find.text('See the week so far'));
+    await shot(tester, 'report_wait');
+    await press(tester, find.text('See the week so far'), 30);
+    expect(find.textContaining('Day 4 of 7'), findsWidgets);
+    await shot(tester, 'report_so_far');
+    expect(find.text('Save note'), findsNothing);
     await closeApp(tester);
   });
 }

@@ -89,8 +89,8 @@ class _ScoreRevealState extends State<ScoreReveal>
     final done = _fall.isCompleted && widget.value != null;
     return Semantics(
       label: widget.value == null
-          ? 'No readiness score yet'
-          : 'Readiness ${widget.value} out of 100',
+          ? 'Ready to train: no score yet'
+          : 'Ready to train: ${widget.value} out of 100',
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: _box,

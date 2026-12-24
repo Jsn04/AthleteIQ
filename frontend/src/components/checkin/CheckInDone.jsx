@@ -1,10 +1,10 @@
 import React from 'react';
+import { readyFill } from '../common/risk';
 import Figure from '../motion/Figure';
 import Title from '../motion/Title';
 import { METRICS, wordFor, TONE } from './metrics';
 
 const ROUND = 2 * Math.PI * 34;
-const RING = { red: '#f43f5e', yellow: '#f59e0b', green: '#10b981' };
 
 /** After sending: the new readiness score, and each answer against last time. */
 export default function CheckInDone({ name, form, last, insight, tip, coach, onHome }) {
@@ -30,13 +30,13 @@ export default function CheckInDone({ name, form, last, insight, tip, coach, onH
                     <div className="relative w-20 h-20 shrink-0">
                         <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90" aria-hidden="true">
                             <circle cx="40" cy="40" r="34" fill="none" stroke="#374151" strokeWidth="6" />
-                            {score != null && <circle className="ring-draw" cx="40" cy="40" r="34" fill="none" stroke={RING[insight.risk] || '#6366f1'} strokeWidth="6"
+                            {score != null && <circle className="ring-draw" cx="40" cy="40" r="34" fill="none" stroke={readyFill(score)} strokeWidth="6"
                                 strokeLinecap="round" strokeDasharray={ROUND} strokeDashoffset={ROUND * (1 - score / 100)} />}
                         </svg>
                         <span className="absolute inset-0 flex items-center justify-center text-2xl font-black">{score != null ? <Figure value={score} /> : '–'}</span>
                     </div>
                     <div className="min-w-0">
-                        <p className="text-white font-black">Your readiness</p>
+                        <p className="text-white font-black">Ready to train</p>
                         <p className="text-gray-300 text-sm leading-relaxed mt-1">
                             {insight === undefined ? 'Working it out from your training and today\'s answers...'
                                 : insight?.athlete_message || (score != null ? 'Out of 100, from your training and check-ins.' : 'It will be on your dashboard in a moment.')}

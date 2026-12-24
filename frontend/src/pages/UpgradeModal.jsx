@@ -6,7 +6,7 @@ import API_BASE_URL from '../config';
 // more when an academy is bigger, we don't withhold functionality.
 const FEATURES = [
   'Daily athlete check-ins',
-  'AI readiness scores',
+  'AI ready to train scores',
   'ACWR injury risk engine',
   'Deception flag analytics',
   'Bulk session logger',

@@ -155,7 +155,7 @@ class CheckInDone extends ConsumerWidget {
             child: Column(
               children: [
                 Text(
-                  'Your readiness',
+                  'Ready to train',
                   textAlign: TextAlign.center,
                   style: tx(18, Colors.white, weight: bold, height: 1.3),
                 ),

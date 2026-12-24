@@ -232,6 +232,11 @@ def _match_athlete(athletes: list, password: str, name: Optional[str]) -> Option
     )
 
 
+def hash_password_text(password: str) -> str:
+    """Hashes a password as it is. The default ones can be shorter than a new one may be."""
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+
 def _athlete_password(name: str) -> str:
     """The default athlete password: first name + surname initial + 123.
 

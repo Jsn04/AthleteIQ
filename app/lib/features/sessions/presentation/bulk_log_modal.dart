@@ -12,6 +12,7 @@ import '../../../core/widgets/motion.dart' show PressScale, stillness;
 import '../../athlete/application/athlete_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../squad/application/squad_providers.dart';
+import '../../performance/data/performance.dart' show ratingWords;
 import '../../profile/presentation/widgets/athlete_avatar.dart';
 
 /// Logs today's session for everybody marked present, one athlete at a time.
@@ -28,6 +29,9 @@ const _efforts = [
 class EffortEntry {
   int effort = 1;
   bool satOut = false;
+
+  /// How well they trained, out of 5, when the coach said.
+  int? rating;
   final note = TextEditingController();
 
   /// One row for the server. Sitting out is logged as no work at all, so it
@@ -42,6 +46,7 @@ class EffortEntry {
       'rpe': satOut ? 0 : rpe,
       'coach_notes': satOut ? 'Sat out. $said'.trim() : said,
       'attended': !satOut,
+      if (!satOut && rating != null) 'rating': rating,
     };
   }
 }
@@ -261,7 +266,16 @@ class _BulkLogState extends ConsumerState<BulkLog> {
                   ],
                 ],
               ),
-              const SizedBox(height: 10),
+              if (!e.satOut) ...[
+                const SizedBox(height: 18),
+                _Rating(
+                  first,
+                  e.rating,
+                  onPick: (n) =>
+                      setState(() => e.rating = e.rating == n ? null : n),
+                ),
+              ],
+              const SizedBox(height: 14),
               AppButton(
                 e.satOut ? 'Sat out today' : 'Sat out or injured',
                 icon: e.satOut ? Icons.check_rounded : Icons.event_busy_rounded,
@@ -418,6 +432,58 @@ class _BulkLogState extends ConsumerState<BulkLog> {
         ),
       ],
     ),
+  );
+}
+
+/// How well, not how hard. This is what the performance chart is made of.
+class _Rating extends StatelessWidget {
+  const _Rating(this.first, this.picked, {required this.onPick});
+
+  final String first;
+  final int? picked;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Text(
+        'How well did $first do?',
+        textAlign: TextAlign.center,
+        style: tx(16, Tw.ink, weight: semibold, height: 1.3),
+      ),
+      const SizedBox(height: 6),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var n = 1; n <= 5; n++)
+            Semantics(
+              button: true,
+              selected: picked == n,
+              label: '$n out of 5, ${ratingWords[n - 1]}',
+              excludeSemantics: true,
+              child: PressScale(
+                scale: .9,
+                haptic: HapticFeedback.selectionClick,
+                onTap: () => onPick(n),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(
+                    n <= (picked ?? 0)
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    size: 38,
+                    color: n <= (picked ?? 0) ? Tw.amber500 : Tw.gray600,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      Text(
+        picked == null ? 'Optional' : ratingWords[picked! - 1],
+        style: tx(13, Tw.gray500),
+      ),
+    ],
   );
 }
 

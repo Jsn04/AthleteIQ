@@ -119,7 +119,7 @@ class AlertsTest(unittest.TestCase):
              patch.object(alerts, "send_to_tokens", return_value=1) as send:
             alerts.check_coach_alerts("a", "Riya")
             send.assert_called_once_with(["phone"], "Riya needs a look",
-                "Readiness 48 today. Injury risk is high.",
+                "Ready to train: 48/100 today. Injury risk is high.",
                 {"type": "risk", "athlete_name": "Riya"}, "athlete_alerts")
             send.side_effect = RuntimeError("offline")
             with patch.object(alerts, "_release") as release, patch.object(alerts.log, "warning"):

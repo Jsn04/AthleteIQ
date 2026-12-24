@@ -15,6 +15,13 @@ class FakeApi {
   /// Every request comes back as a server error.
   final bool fail;
 
+  /// The week is not over yet, so its report is not ready.
+  bool midWeek = false;
+  bool _soFar = false;
+
+  /// What the second athlete is called now, once they have changed it.
+  String? renamed;
+
   final sent = <({String method, String path, Object? body})>[];
 
   static const names = [
@@ -34,6 +41,10 @@ class FakeApi {
       path: path,
       body: r.body.isEmpty ? null : jsonDecode(r.body),
     ));
+    _soFar = r.url.queryParameters['so_far'] == 'true';
+    if (r.method == 'PATCH' && path == '/athletes/2') {
+      renamed = (sent.last.body! as Map)['name'] as String?;
+    }
     if (fail) return http.Response('{"detail":"Server is resting."}', 500);
     if (sent.last.body case {'current_password': final Object typed}
         when typed != 'old-test-pass') {
@@ -99,6 +110,7 @@ class FakeApi {
       'athlete_name': 'Bilal Khan',
       'sport': 'Skating',
     },
+    '/performance' => {'id': 'new1'},
     '/auth/athlete-reset' => {'password': 'kfu7-m3xq'},
     '/athletes/join' => {'id': 99, 'name': 'Meera Joshi', 'sport': 'Skating'},
     '/session-planner/generate' => {
@@ -151,7 +163,7 @@ class FakeApi {
         for (final (i, n) in names.indexed)
           {
             'id': i + 1,
-            'name': n,
+            'name': i == 1 ? renamed ?? n : n,
             'sport': gym
                 ? (i.isEven ? 'Muscle Gain' : 'Weight Loss, Endurance')
                 : (i < 4 ? 'Skating' : 'Cricket'),
@@ -325,9 +337,62 @@ class FakeApi {
         ],
       };
     }
+    if (path.startsWith('/performance')) {
+      Map<String, Object?> result(
+        String metric,
+        String unit,
+        String direction,
+        List<num> then,
+        List<num> values,
+      ) => {
+        'metric': metric,
+        'unit': unit,
+        'lower_is_better': unit == 'sec',
+        'then': then[0],
+        'now': then[1],
+        'percent': then[2],
+        'best': then[1],
+        'direction': direction,
+        'points': [
+          for (final (i, v) in values.indexed)
+            {'id': 'p$i', 'date': _date((values.length - i) * 7), 'value': v},
+        ],
+      };
+      return {
+        'results': [
+          if (!blank) ...[
+            result('Coach rating', '/5', 'better', [3, 4.7, 56], [3, 3, 4, 5]),
+            result(
+              '500 m',
+              'sec',
+              'better',
+              [52.1, 48.5, 6.9],
+              [52.8, 52.1, 51.4, 49.9, 49.1, 48.4, 47.9],
+            ),
+            result('Squat', 'kg', 'worse', [45, 40, 11.1], [45, 42.5, 40]),
+          ],
+        ],
+        'weeks': [
+          for (final n in blank ? [0, 0] : [2, 3, 0, 4, 3, 4, 4, 3])
+            {'week': _date(7), 'sessions': n, 'minutes': n * 60},
+        ],
+      };
+    }
+    if (path.startsWith('/reports/weekly') && midWeek && !_soFar) {
+      return {
+        'week_in_progress': true,
+        'week_start': _date(3),
+        'week_end': _date(-3),
+        'days_remaining': 3,
+        'checkins_so_far': 4,
+        'sessions_so_far': 3,
+      };
+    }
     if (path.startsWith('/reports/weekly')) {
       return {
-        'report_id': 7,
+        'week_in_progress': false,
+        if (midWeek) 'so_far': {'day': 4, 'of': 7},
+        'report_id': midWeek ? null : 7,
         'week_start': _date(9),
         'week_end': _date(3),
         'generated_at': _ago(2),

@@ -18,7 +18,7 @@ const copy = (me, about) => {
         return {
             sub: "Help with your child's page",
             hello: `Hi, I'm Pacer. Ask me how ${first(me.athlete)} is doing, or what any number on this page means.`,
-            chips: ['Is my child ready to train?', 'How can we help recovery at home?', 'What does readiness mean?', 'Where is the weekly report?'],
+            chips: ['Is my child ready to train?', 'How can we help recovery at home?', 'What is the ready to train score?', 'Where is the weekly report?'],
             note: "AI answer from your child's check-ins. It doesn't replace their coach or a doctor.",
         };
     }

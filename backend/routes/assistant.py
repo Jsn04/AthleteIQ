@@ -229,12 +229,12 @@ def _describe(name: str, sport: str, data: dict, academy_id: str) -> str:
         or _ai_cache_get("injury-risk", name, academy_id) or {}
 
     # The dashboards show the worse of the two levels; so does this.
-    levels = {_RISK_TIER_TO_LEVEL.get(metrics.get("risk_tier", ""), ""), risk.get("risk_level")}
+    levels = {metrics.get("level") or _RISK_TIER_TO_LEVEL.get(metrics.get("risk_tier", ""), ""), risk.get("risk_level")}
     status = next((_COLOUR[c] for c in ("red", "yellow", "green") if c in levels), "not worked out yet")
 
     parts = [f"status {status}"]
     if metrics.get("readiness") is not None:
-        parts.append(f"readiness {metrics['readiness']}/100")
+        parts.append(f"ready to train score {metrics['readiness']}/100")
     if risk.get("injury_risk_score") is not None:
         parts.append(f"injury risk {risk['injury_risk_score']}/100")
     if risk.get("acwr"):
@@ -282,10 +282,10 @@ def _week(name: str, data: dict) -> str:
 
 MEANINGS = """WHAT THE NUMBERS MEAN
 Check-in ratings are 1 to 10. Higher is better for energy, sleep and mood; higher is WORSE for soreness.
-Readiness is 0 to 100 from training load and check-ins together: 60 and over is fine, 45 to 59 needs watching, under 45 is a concern.
+The ready to train score (it used to be called readiness; always say ready to train score) is 0 to 100 from training load and check-ins together: 60 and over is fine, 45 to 59 needs watching, under 45 is a concern.
 ACWR compares the last 7 days of training load with the 28-day average: 0.8 to 1.3 is the safe zone, over 1.3 is caution, over 1.5 is high risk, under 0.8 is undertraining. It needs a few weeks of logged sessions first.
 The personal baseline switches on after 14 check-ins; from then on an athlete is compared with their own normal.
-HIGH RISK / CAUTION / OK is the worse of the readiness level and the injury-risk level."""
+HIGH RISK / CAUTION / OK is the worse of the ready to train level and the injury-risk level."""
 
 GUIDES = {
     "coach": """HOW THE COACH PORTAL WORKS
@@ -299,9 +299,9 @@ Each member's card has attendance buttons and Log Session (body parts, workout t
     "athlete": """HOW THE ATHLETE PORTAL WORKS
 Buttons at the top: + Check-in (energy, sleep, soreness, mood and a note, once a day), Meditate (breathing and focus exercises), Messages (chat with the coach), Profile (their details and a parent's phone number), Logout.
 The check-in page also has a Vitals Scan, which reads heart rate and HRV with the phone camera.
-The dashboard shows readiness, injury risk, ACWR, the weekly trend, 7-day averages, recent check-ins and injuries.""",
+The dashboard shows the ready to train score, injury risk, ACWR, the weekly trend, 7-day averages, recent check-ins and injuries.""",
     "parent": """HOW THE PARENT PAGE WORKS
-It shows the child's readiness, the coach's message, active injuries, the latest check-in, a progress chart and the full history.
+It shows the child's ready to train score, the coach's message, active injuries, the latest check-in, a progress chart and the full history.
 View Report opens the weekly report, which can be downloaded as a PDF. Get Advice gives home recovery steps for today. Open Meditation & Breathing has guided exercises to do together.
 Parents can't message the coach from this page.""",
 }
@@ -329,13 +329,13 @@ A: {{"answer": "", "confident": false}}"""
 
 EXAMPLES = {
     "coach": """Q: who needs attention today
-A: {"answer": "Start with Athlete_0991: readiness is 38/100 and they have an active ankle sprain, so keep them off full training. Athlete_0992 is on caution because soreness was 8 in today's check-in. Everyone else is OK.", "confident": true}
+A: {"answer": "Start with Athlete_0991: their ready to train score is 38/100 and they have an active ankle sprain, so keep them off full training. Athlete_0992 is on caution because soreness was 8 in today's check-in. Everyone else is OK.", "confident": true}
 Q: who hasn't checked in
 A: {"answer": "Athlete_0993 and Athlete_0994 haven't checked in today. Athlete_0994 last did it 3 days ago, so they are worth a message.", "confident": true}""",
     "athlete": """Q: how am I doing
-A: {"answer": "You're in good shape: your readiness is 78/100 and your training load is in the safe zone. Sleep was your lowest rating today at 5, so aim for an earlier night.", "confident": true}""",
+A: {"answer": "You're in good shape: your ready to train score is 78/100 and your training load is in the safe zone. Sleep was your lowest rating today at 5, so aim for an earlier night.", "confident": true}""",
     "parent": """Q: is my child ok to train
-A: {"answer": "Yes, today looks fine: your child's readiness is 74/100 and there are no active injuries. Soreness is a little up at 6, so a proper warm-up will help.", "confident": true}""",
+A: {"answer": "Yes, today looks fine: your child's ready to train score is 74/100 and there are no active injuries. Soreness is a little up at 6, so a proper warm-up will help.", "confident": true}""",
 }
 
 WHO = {

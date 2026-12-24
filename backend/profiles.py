@@ -50,6 +50,14 @@ def age_on(born: date, today: date | None = None) -> int:
     return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
 
 
+def clean_name(raw) -> str:
+    """A changed name. Some squads go by first names, so one word is enough."""
+    name = " ".join(str(raw or "").split())
+    if not 2 <= len(name) <= 80:
+        raise ProfileError("Enter your full name.")
+    return name
+
+
 def _birth(raw) -> date:
     try:
         born = date.fromisoformat(str(raw or "")[:10])

@@ -36,7 +36,9 @@ Attention? attentionFor(Json athlete, Json? insight, Json? risk, Json? today) {
   return (
     athlete: athlete,
     level: injury == 'red' || rest == 'red' ? 'red' : 'yellow',
-    cause: byInjury ? 'Injury risk ${danger ?? ''}'.trim() : 'Readiness $ready',
+    cause: byInjury
+        ? 'Injury risk ${danger ?? ''}'.trim()
+        : 'Ready to train: $ready/100',
     reason: today == null
         ? 'No check-in today. This is from earlier answers.'
         : weakSpots(today, who: name) ??

@@ -12,7 +12,7 @@ import './landing.css';
 
 const FEATURES = [
     { n: '01', icon: '✓', title: '30-second check-in', text: 'Athletes rate energy, sleep, soreness and mood on four sliders, from any phone browser.', tint: 'text-indigo-300' },
-    { n: '02', icon: '◔', title: 'One readiness score', text: 'A single 0 to 100 number per athlete per day, with the reasons sitting beside it.', tint: 'text-green-400' },
+    { n: '02', icon: '◔', title: 'One ready to train score', text: 'A single 0 to 100 number per athlete per day, with the reasons sitting beside it.', tint: 'text-green-400' },
     { n: '03', icon: '↗', title: 'Workload and ACWR', text: 'Acute against chronic workload, so a sudden jump in training load shows up before it hurts.', tint: 'text-blue-300' },
     { n: '04', icon: '!', title: 'Injury risk signals', text: 'Wellness, workload and recent history combine into a green, amber or red tier for each athlete.', tint: 'text-amber-300' },
     { n: '05', icon: '♥', title: 'Parent recovery reports', text: 'Parents see a weekly recovery summary and get updates on WhatsApp, with no extra app.', tint: 'text-violet-300' },
@@ -22,7 +22,7 @@ const FEATURES = [
 const STEPS = [
     { n: '1', title: 'Create your academy', text: 'Two minutes. Add your sports and your squad.' },
     { n: '2', title: 'Athletes check in', text: 'Thirty seconds each, before training.' },
-    { n: '3', title: 'You see who needs a word', text: 'Readiness, workload and risk for the whole squad, sorted.' },
+    { n: '3', title: 'You see who needs a word', text: 'Who is ready to train, workload and risk for the whole squad, sorted.' },
 ];
 
 const SPORTS = ['Skating', 'Cricket', 'Football', 'Badminton', 'Basketball', 'Tennis', 'Swimming', 'Gymnastics', 'Athletics', 'Gym and fitness'];
@@ -54,7 +54,7 @@ export default function ProductStory({ stats, onStart }) {
                 <Reveal><p className="text-indigo-400 text-[11px] uppercase tracking-[0.25em] font-bold mb-6">Why it exists</p></Reveal>
                 <LitWords
                     className="display text-4xl sm:text-6xl leading-[1.05] tracking-wide"
-                    text="Most coaches hear about an injury after it happens. AthleteIQ turns thirty second check-ins into readiness scores and early warnings, so the conversation starts first."
+                    text="Most coaches hear about an injury after it happens. AthleteIQ turns thirty second check-ins into a ready to train score and early warnings, so the conversation starts first."
                 />
             </section>
 

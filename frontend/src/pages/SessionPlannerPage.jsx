@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
+import { readyText } from '../components/common/risk';
 import axios from 'axios';
 import API_BASE_URL from '../config';
 import SessionPlanOutput from '../components/SessionPlanOutput';
@@ -33,10 +34,8 @@ function SquadBanner({ summary }) {
   return (
     <div className="bg-gray-800 border border-gray-700 rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3 mb-6">
       <div className="flex items-center gap-2">
-        <span className="text-gray-400 text-sm">Squad avg readiness today:</span>
-        <span className={`text-lg font-black ${summary.avgReadiness >= 70 ? 'text-green-400' :
-          summary.avgReadiness >= 50 ? 'text-yellow-400' : 'text-red-400'
-          }`}>{summary.avgReadiness}/100</span>
+        <span className="text-gray-400 text-sm">Ready to train, squad average today:</span>
+        <span className={`text-lg font-black ${readyText(summary.avgReadiness)}`}>{summary.avgReadiness ?? '–'}/100</span>
       </div>
       <div className="flex gap-2 flex-wrap">
         {summary.restCount > 0 && (
@@ -139,24 +138,24 @@ export default function SessionPlannerPage() {
         );
 
         let restCount = 0, modifiedCount = 0, pushCount = 0;
-        let totalReadiness = 0;
+        let totalReadiness = 0, known = 0;
 
         insightResults.forEach(result => {
           if (result.status === 'fulfilled') {
-            const score = result.value.data?.score ?? 50;
+            const score = result.value.data?.score;
+            if (score == null) return; // nothing recent to go on
+            known++;
             const risk = result.value.data?.risk ?? 'unknown';
             totalReadiness += score;
             if (score < 45 || risk === 'red') restCount++;
-            else if (score < 62 || risk === 'yellow') modifiedCount++;
+            else if (score < 60 || risk === 'yellow') modifiedCount++;
             else if (score >= 85) pushCount++;
           }
         });
 
         setSquadSummary({
           total: athletes.length,
-          avgReadiness: athletes.length
-            ? Math.round(totalReadiness / athletes.length)
-            : 0,
+          avgReadiness: known ? Math.round(totalReadiness / known) : null,
           restCount,
           modifiedCount,
           pushCount,

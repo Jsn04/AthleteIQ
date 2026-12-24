@@ -43,13 +43,13 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
     } catch { }
   };
 
-  const fetchReport = async () => {
+  const fetchReport = async (soFar = false) => {
     setLoading(true);
-    setGenerating(false);
+    setGenerating(soFar);
     try {
       const res = await api.get(
         `/reports/weekly/${encodeURIComponent(athleteName)}`,
-        { params: { academy_id: academyId } }
+        { params: { academy_id: academyId, ...(soFar && { so_far: true }) }, ...(soFar && { timeout: 90000 }) }
       );
       setReport(res.data);
       setCoachNote(res.data.coach_note || '');
@@ -202,8 +202,8 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
   };
 
   // chart data — map readiness scores to 0-100 scale
-  const chartData = (report?.readiness_scores || []).map((r, i) => ({
-    day: DAYS[i] || r.date,
+  const chartData = (report?.readiness_scores || []).map((r) => ({
+    day: DAYS[(new Date(`${r.date}T00:00:00`).getDay() + 6) % 7],
     score: Math.round(r.score * 10),
   }));
 
@@ -249,7 +249,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
             {generating ? `Building ${athleteName}'s report...` : 'Loading report...'}
           </p>
           <p className="text-gray-500 text-xs">
-            {generating ? 'Analysing 7 days of data — this takes about 10 seconds' : ''}
+            {generating ? 'Reading the check-ins and sessions — this takes about 10 seconds' : ''}
           </p>
         </div>
       </div>
@@ -330,6 +330,12 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
             </p>
           </div>
 
+          {report.checkins_so_far + report.sessions_so_far > 0 && (
+            <button onClick={() => fetchReport(true)}
+              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl text-sm font-black transition">
+              See the week so far
+            </button>
+          )}
           <button onClick={onClose}
             className="w-full bg-gray-800 hover:bg-gray-700 text-white py-3 rounded-xl text-sm font-black transition">
             Got it
@@ -346,7 +352,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
         <div>
           <p className="text-white font-black text-sm">{athleteName} — Weekly Report</p>
           <p className="text-gray-500 text-[10px]">
-            {report.already_existed
+            {report.so_far ? `The week so far, day ${report.so_far.day} of ${report.so_far.of}` : report.already_existed
               ? `Generated on ${new Date(report.generated_at).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}`
               : 'Just generated'}
           </p>
@@ -398,6 +404,11 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
               </p>
             </div>
           </div>
+          {report.so_far && (
+            <div className="text-xs font-black px-4 py-2 rounded-full border bg-indigo-500/10 border-indigo-500/30 text-indigo-300">
+              Day {report.so_far.day} of {report.so_far.of}
+            </div>
+          )}
           <div className={`text-xs font-black px-4 py-2 rounded-full border ${report.delta >= 1 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' :
               report.delta <= -1 ? 'bg-rose-500/10 border-rose-500/30 text-rose-400' :
                 'bg-gray-700 border-gray-600 text-gray-300'
@@ -410,7 +421,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
             <p className="text-gray-500 text-[10px] uppercase font-bold mb-2">Average energy this week</p>
-            <p className={`text-3xl font-black ${report.avg_readiness >= 7 ? 'text-emerald-400' : report.avg_readiness >= 5 ? 'text-amber-400' : 'text-rose-400'}`}>
+            <p className={`text-3xl font-black ${report.avg_readiness >= 6 ? 'text-emerald-400' : report.avg_readiness >= 4.5 ? 'text-amber-400' : 'text-rose-400'}`}>
               {Math.round(report.avg_readiness * 10)}<span className="text-sm text-gray-500 font-bold">/100</span>
             </p>
             <p className={`text-xs mt-1 font-bold ${deltaColor}`}>
@@ -458,7 +469,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
                   <Line type="monotone" dataKey="score" stroke="#3b82f6" strokeWidth={2.5}
                     dot={({ cx, cy, payload }) => (
                       <circle key={cx} cx={cx} cy={cy} r={4}
-                        fill={payload.score < 50 ? '#E24B4A' : payload.score < 65 ? '#EF9F27' : '#1D9E75'}
+                        fill={payload.score < 45 ? '#E24B4A' : payload.score < 60 ? '#EF9F27' : '#1D9E75'}
                         stroke="none" />
                     )} />
                 </LineChart>
@@ -591,12 +602,12 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
             />
             <div className="flex items-center justify-between mt-3">
               <p className="text-gray-600 text-[10px]">This note will appear at the bottom of the PDF</p>
-              <button
+              {report.report_id && <button
                 onClick={handleSaveNote}
                 disabled={savingNote}
                 className="bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 text-white px-4 py-2 rounded-xl text-xs font-black transition">
                 {noteSaved ? '✓ Saved' : savingNote ? 'Saving...' : 'Save Note'}
-              </button>
+              </button>}
             </div>
           </div>
         )}

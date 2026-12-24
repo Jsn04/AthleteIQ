@@ -122,8 +122,12 @@ class ProfileDraft extends ChangeNotifier {
 
     switch (step) {
       case ProfileStep.about:
-        if (t(name).split(RegExp(r'\s+')).length < 2) {
+        // Some squads go by first names, so a changed one can be a single
+        // word.
+        if (joining && t(name).split(RegExp(r'\s+')).length < 2) {
           found['name'] = 'Enter your first and last name.';
+        } else if (t(name).length < 2) {
+          found['name'] = 'Enter your name.';
         }
         if (birth == null && was.age == null) {
           found['birth'] = 'Choose your date of birth.';
@@ -158,7 +162,7 @@ class ProfileDraft extends ChangeNotifier {
   Json toJson({bool joining = false}) {
     String t(TextEditingController c) => c.text.trim();
     return {
-      if (joining) 'name': t(name).replaceAll(RegExp(r'\s+'), ' '),
+      'name': t(name).replaceAll(RegExp(r'\s+'), ' '),
       'sport': gym ? goals.join(', ') : sport,
       'date_of_birth': birth == null
           ? null
@@ -209,7 +213,6 @@ class ProfileFields extends StatelessWidget {
   final ProfileDraft draft;
   final ProfileStep step;
 
-  /// A name is how every check-in is filed, so only a new one can be typed.
   final bool joining;
 
   static const _gap = SizedBox(height: 18);
@@ -241,17 +244,25 @@ class ProfileFields extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 26),
-      AppInput(
-        controller: draft.name,
-        label: 'Full name',
-        hint: 'First and last name',
-        capitals: TextCapitalization.words,
-        autofill: const [AutofillHints.name],
-        action: TextInputAction.done,
-        error: draft.errors['name'],
-      ),
-      _gap,
     ],
+    AppInput(
+      controller: draft.name,
+      label: 'Full name',
+      hint: 'First and last name',
+      capitals: TextCapitalization.words,
+      autofill: const [AutofillHints.name],
+      action: TextInputAction.done,
+      error: draft.errors['name'],
+    ),
+    if (!joining)
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+        child: Text(
+          'You sign in with this name. Your check-ins and messages move with it.',
+          style: tx(13, Tw.gray500, height: 1.4),
+        ),
+      ),
+    _gap,
     Named(
       'Date of birth',
       child: _Pick(

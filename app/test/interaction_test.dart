@@ -179,7 +179,10 @@ void main() {
       await play(tester, 40);
       expect(tester.takeException(), isNull);
       await shot(tester, 'touch_reveal_c_$tag');
-      expect(find.bySemanticsLabel('Readiness 64 out of 100'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Ready to train: 64 out of 100'),
+        findsOneWidget,
+      );
       await closeApp(tester);
     });
   }

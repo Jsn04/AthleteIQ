@@ -94,7 +94,7 @@ def check_coach_alerts(academy_id, name):
             return
         parts = []
         if "readiness" in fresh:
-            parts.append(f"Readiness {metrics['readiness']} today.")
+            parts.append(f"Ready to train: {metrics['readiness']}/100 today.")
         if "risk_red" in fresh:
             parts.append("Injury risk is high.")
         elif "risk_yellow" in fresh:

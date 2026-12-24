@@ -4,6 +4,8 @@ import Title from '../components/motion/Title';
 import api, { warmup } from '../api';
 import StatCard from '../components/common/StatCard';
 import RiskBadge from '../components/common/RiskBadge';
+import Performance from '../components/performance/Performance';
+import { levelText, readyFill, readyText } from '../components/common/risk';
 import Figure from '../components/motion/Figure';
 import WhenSeen from '../components/motion/WhenSeen';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
@@ -192,14 +194,14 @@ export default function GymMemberDashboard() {
         {/* Stat Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <StatCard
-            label="Avg Readiness"
+            label="Ready to train"
             value={avgReadiness != null ? `${avgReadiness}/100` : '—'}
-            color="text-emerald-400"
+            color={readyText(avgReadiness)}
           />
           <StatCard
             label="Recovery Risk"
             value={injuryRiskScore != null ? `${injuryRiskScore}/100` : '—'}
-            color={injuryRiskLevel === 'red' ? 'text-rose-400' : injuryRiskLevel === 'yellow' ? 'text-amber-400' : 'text-emerald-400'}
+            color={levelText(injuryRiskLevel)}
           />
           <StatCard
             label="This Week"
@@ -258,7 +260,7 @@ export default function GymMemberDashboard() {
                           <circle
                             className="ring-draw"
                             cx="40" cy="40" r="34" fill="none"
-                            stroke={insight.risk === 'red' ? '#f43f5e' : insight.risk === 'yellow' ? '#f59e0b' : '#10b981'}
+                            stroke={readyFill(insight.score)}
                             strokeWidth="6"
                             strokeLinecap="round"
                             strokeDasharray={`${2 * Math.PI * 34}`}
@@ -268,11 +270,10 @@ export default function GymMemberDashboard() {
                         </svg>
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
                           <span className="font-black text-2xl leading-none text-white"><Figure value={insight.score} /></span>
-                          <span className="text-[9px] text-gray-500 uppercase font-bold tracking-widest mt-0.5">Ready</span>
                         </div>
                       </div>
                       <div>
-                        <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">Today's Status</p>
+                        <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">Ready to train</p>
                         <RiskBadge risk={insight.risk} />
                         {lastLog && (
                           <p className="text-gray-500 text-xs mt-2">
@@ -290,6 +291,8 @@ export default function GymMemberDashboard() {
                   </div>
                 </div>
               )}
+
+              <Performance academyId={localStorage.getItem('academyId') || ''} name={localStorage.getItem('athleteName') || ''} />
 
               {/* Recovery Insight + Recovery Risk */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

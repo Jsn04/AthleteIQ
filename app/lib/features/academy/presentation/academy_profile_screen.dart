@@ -110,7 +110,11 @@ class AcademyProfileScreen extends ConsumerWidget {
             for (final (feature, icon, always) in const [
               ('Athletes and attendance', Icons.groups_outlined, true),
               ('Daily check-ins', Icons.bolt_rounded, false),
-              ('Readiness and injury risk', Icons.insights_rounded, false),
+              (
+                'Ready to train and injury risk scores',
+                Icons.insights_rounded,
+                false,
+              ),
               ('Session planner', Icons.event_note_outlined, false),
               ('MindLab', Icons.self_improvement_rounded, false),
               ('Parent view', Icons.favorite_border_rounded, true),

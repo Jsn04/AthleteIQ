@@ -91,6 +91,7 @@ export default function MyProfile() {
         const body = toBody(draft, gym);
         try {
             await api.patch(`/athletes/${row.id}`, body, { params: { academy_id: academyId }, timeout: 90000 });
+            localStorage.setItem('athleteName', body.name);
             localStorage.setItem('athleteSport', body.sport);
             setRow((r) => ({ ...r, ...body }));
             setDraft(null);

@@ -4,6 +4,7 @@ import axios from 'axios';
 import API_BASE_URL from '../config';
 import RiskBadge from '../components/common/RiskBadge';
 import Title from '../components/motion/Title';
+import { readyText } from '../components/common/risk';
 import Figure from '../components/motion/Figure';
 import WhenSeen from '../components/motion/WhenSeen';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
@@ -36,7 +37,7 @@ const ALL_EXERCISES = [
   },
   {
     id: 'visualise', name: 'Pre-Competition Visualisation', tag: 'PERFORM', emoji: '🏆', accentColor: '#f59e0b', duration: '~12 min',
-    why: 'Used by Olympic athletes — mentally rehearsing perfect execution boosts confidence and readiness.',
+    why: 'Used by Olympic athletes — mentally rehearsing perfect execution boosts confidence and focus.',
     when: 'mood is low or a competition is approaching',
   },
 ];
@@ -291,8 +292,8 @@ function ParentView() {
             <div className="flex items-center gap-3">
               {insight?.score != null && (
                 <div className="text-center bg-gray-800 rounded-2xl px-4 py-2 border border-gray-700">
-                  <p className="text-3xl sm:text-4xl font-black text-white"><Figure value={insight.score} /></p>
-                  <p className="text-gray-500 text-xs mt-1">Readiness</p>
+                  <p className={`text-3xl sm:text-4xl font-black ${readyText(insight.score)}`}><Figure value={insight.score} /></p>
+                  <p className="text-gray-500 text-xs mt-1">Ready to train</p>
                 </div>
               )}
               <RiskBadge risk={insight?.risk} />

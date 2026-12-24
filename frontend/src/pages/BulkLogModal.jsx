@@ -31,6 +31,7 @@ const EFFORT_OPTIONS = [
     },
 ];
 
+const RATINGS = ['', 'Well below their best', 'Below usual', 'As usual', 'Good', 'Their best'];
 const INACTIVE = 'border-gray-700 bg-gray-800/60 text-gray-400';
 
 function AthleteCard({ athlete, index, total, data, onChange }) {
@@ -96,6 +97,25 @@ function AthleteCard({ athlete, index, total, data, onChange }) {
                 ))}
             </div>
 
+            {/* How well, not how hard: this is what the performance chart is made of */}
+            {!data.sat_out && (
+                <div role="group" aria-label="How well did they train, out of 5">
+                    <div className="flex justify-between items-baseline mb-2">
+                        <p className="text-gray-300 text-sm font-bold">How well did they do? <span className="text-gray-500 font-normal">(optional)</span></p>
+                        <p className="text-gray-400 text-xs">{RATINGS[data.rating] || ''}</p>
+                    </div>
+                    <div className="grid grid-cols-5 gap-2">
+                        {[1, 2, 3, 4, 5].map(n => (
+                            <button key={n} type="button" aria-pressed={data.rating === n} aria-label={`${n}, ${RATINGS[n]}`}
+                                onClick={() => onChange({ ...data, rating: data.rating === n ? null : n })}
+                                className={`py-2.5 rounded-xl border-2 text-base font-black transition-all ${n <= (data.rating || 0) ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300' : INACTIVE}`}>
+                                {n}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
+
             {/* Sat out button */}
             <button
                 onClick={() => onChange({ ...data, sat_out: !data.sat_out, intensity: data.sat_out ? 'Medium' : null, rpe: data.sat_out ? 6 : 0 })}
@@ -137,7 +157,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
     // Per-athlete data keyed by athlete id
     const [athleteData, setAthleteData] = useState(() =>
         Object.fromEntries(
-            athletes.map(a => [a.id, { intensity: 'Medium', rpe: 6, note: '', sat_out: false }])
+            athletes.map(a => [a.id, { intensity: 'Medium', rpe: 6, note: '', sat_out: false, rating: null }])
         )
     );
 
@@ -187,6 +207,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                                 ? `Sat out. ${d.note || ''}`.trim()
                                 : d.note || '',
                             attended: !d.sat_out,
+                            rating: d.sat_out ? null : d.rating,
                         };
                     }),
                 }

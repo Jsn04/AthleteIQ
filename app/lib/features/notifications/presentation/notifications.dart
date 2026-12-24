@@ -170,7 +170,7 @@ class _Why extends ConsumerWidget {
                         style: tx(15, Tw.ink, weight: semibold, height: 1.3),
                       ),
                       Text(
-                        'Readiness 48 today. Injury risk is high.',
+                        'Ready to train: 48/100 today. Injury risk is high.',
                         style: tx(13, Tw.gray400, height: 1.4),
                       ),
                     ],

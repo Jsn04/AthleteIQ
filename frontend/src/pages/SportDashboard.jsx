@@ -4,6 +4,7 @@ import Title from '../components/motion/Title';
 import axios from 'axios';
 import API_BASE_URL from '../config';
 import StatCard from '../components/common/StatCard';
+import { readyText } from '../components/common/risk';
 import RiskBadge from '../components/common/RiskBadge';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import TopLoader from '../components/common/TopLoader';
@@ -103,8 +104,8 @@ function SportDashboard() {
 
               {insights[athlete.name]?.score != null ? (
                 <div className="flex items-center justify-between bg-gray-900 rounded-xl p-3 border border-gray-700">
-                  <span className="text-xs font-bold text-gray-500 uppercase">Readiness</span>
-                  <span className={`text-2xl font-black ${insights[athlete.name]?.risk === 'red' ? 'text-red-400' : 'text-green-400'}`}>
+                  <span className="text-xs font-bold text-gray-500 uppercase">Ready to train</span>
+                  <span className={`text-2xl font-black ${readyText(insights[athlete.name].score)}`}>
                     {insights[athlete.name].score}
                   </span>
                 </div>

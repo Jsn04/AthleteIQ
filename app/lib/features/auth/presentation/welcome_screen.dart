@@ -239,7 +239,7 @@ class _Orbit extends StatefulWidget {
 class _OrbitState extends State<_Orbit> with TickerProviderStateMixin {
   /// The score, its level, what it means, and the answers behind it.
   static const _mornings = [
-    (87, 'green', 'Ready to train', [9, 8, 2, 9]),
+    (87, 'green', 'Good to go', [9, 8, 2, 9]),
     (64, 'yellow', 'Go a little easier', [7, 5, 4, 7]),
     (41, 'red', 'Rest today', [4, 5, 8, 5]),
   ];
@@ -289,7 +289,7 @@ class _OrbitState extends State<_Orbit> with TickerProviderStateMixin {
     final orbit = (widget.size - badge) / 2;
     final dial = widget.size * .6;
     return Semantics(
-      label: 'An example of a readiness score',
+      label: 'An example of a ready to train score',
       excludeSemantics: true,
       child: RepaintBoundary(
         child: SizedBox.square(

@@ -12,7 +12,7 @@ import '../../../core/widgets/motion.dart' show PressScale, stillness;
 /// Priced by size only. Both plans have every feature. The website's own
 /// list (`UpgradeModal.jsx`): change both together.
 const _features = [
-  'Daily check-ins and readiness scores',
+  'Daily check-ins and ready to train scores',
   'Injury risk from training load',
   'A flag when effort and energy disagree',
   'Session planner and squad logging',

@@ -25,7 +25,7 @@ _Talk _talk(Session me, String about) {
       chips: const [
         'Is my child ready to train?',
         'How can we help recovery at home?',
-        'What does readiness mean?',
+        'What is the ready to train score?',
         'Where is the weekly report?',
       ],
       note: "AI answer from your child's check-ins. It doesn't replace their coach or a doctor.",

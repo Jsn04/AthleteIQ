@@ -239,7 +239,7 @@ class _ReadinessSparkState extends State<ReadinessSpark> {
     final at = picked == null ? null : points[picked];
     return Semantics(
       label:
-          'Readiness trend over seven days. ${points.map((p) => '${p.$1.month}/${p.$1.day}: ${p.$2.round()}').join(', ')}',
+          'Ready to train trend over seven days. ${points.map((p) => '${p.$1.month}/${p.$1.day}: ${p.$2.round()}').join(', ')}',
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

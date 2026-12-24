@@ -51,7 +51,7 @@ export default function Terms() {
 
       <h2>4. Role of AI-Generated Output</h2>
       <p>
-        AthleteIQ uses machine-learning models to produce readiness scores, ACWR
+        AthleteIQ uses machine-learning models to produce ready to train scores, ACWR
         signals, drill suggestions, weekly reports and parent-facing narratives.
         These outputs are decision-support tools for qualified coaches and are
         <strong> not medical advice, diagnosis, or a substitute for the judgement of a

@@ -63,16 +63,19 @@ class AthleteRepository {
     return res is List ? res.whereType<Map<String, dynamic>>().toList() : [];
   }
 
-  /// This week's report. Before Saturday the backend returns a
+  /// This week's report, or with [soFar] what there is of it. Before
+  /// Saturday the backend otherwise returns a
   /// "week in progress" marker instead of a half-finished report — it will
   /// not spend tokens summarising a week that has not happened yet.
   Future<Map<String, dynamic>> weeklyReport(
     String academyId,
-    String name,
-  ) async {
+    String name, {
+    bool soFar = false,
+  }) async {
     final res = await api.get(
       '/reports/weekly/${Uri.encodeComponent(name)}',
-      query: {'academy_id': academyId},
+      query: {'academy_id': academyId, if (soFar) 'so_far': 'true'},
+      timeout: soFar ? const Duration(seconds: 90) : null,
     );
     return res is Map ? Map<String, dynamic>.from(res) : const {};
   }

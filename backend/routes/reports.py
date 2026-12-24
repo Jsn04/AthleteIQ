@@ -12,6 +12,17 @@ router = APIRouter()
 log = logging.getLogger(__name__)
 
 
+NO_SUMMARY = "Energy data collected for this week. See numbers above for details."
+
+
+def last_of_each_day(checkins: list) -> list:
+    """One check-in a day, oldest first. Somebody who answers twice has changed their answer."""
+    days = {}
+    for c in sorted(checkins, key=lambda c: c["created_at"]):
+        days[c["created_at"][:10]] = c
+    return list(days.values())
+
+
 def get_week_start(d: date = None) -> date:
     d = d or date.today()
     return d - timedelta(days=d.weekday())
@@ -57,7 +68,7 @@ def calculate_acwr(training_logs: list) -> dict:
     }
 
 
-async def build_report(athlete_name: str, academy_id: str, week_start: date) -> dict:
+async def build_report(athlete_name: str, academy_id: str, week_start: date, day: int = 7) -> dict:
     week_end = week_start + timedelta(days=6)
     week_start_str = week_start.isoformat()
     week_end_str = week_end.isoformat()
@@ -101,7 +112,7 @@ async def build_report(athlete_name: str, academy_id: str, week_start: date) -> 
             .execute())),
     )
 
-    checkins = checkins_res.data or []
+    checkins = last_of_each_day(checkins_res.data or [])
     training = training_res.data or []
     gym_sessions = gym_sessions_res.data or []
     # A gym academy writes no training_logs, so fall back to its trainer sessions
@@ -116,7 +127,7 @@ async def build_report(athlete_name: str, academy_id: str, week_start: date) -> 
         } for g in gym_sessions]
     injuries = injuries_res.data or []
     attendance = attendance_res.data or []
-    last_checkins = last_checkins_res.data or []
+    last_checkins = last_of_each_day(last_checkins_res.data or [])
 
     # --- compute numbers ---
     acwr_data = calculate_acwr(training)
@@ -208,10 +219,12 @@ async def build_report(athlete_name: str, academy_id: str, week_start: date) -> 
         for f in flags
     ]) or "No sudden drops"
 
+    so_far = "" if day >= 7 else (
+        f" (this is day {day} of 7, so write about the week so far and what to do in the days left)")
     prompt = f"""You are a friendly sports coach writing a weekly report for both a coach and a parent. Use simple, clear language — no jargon. Parents should understand every word.
 
 Athlete: {athlete_name}
-Week: {week_start_str} to {week_end_str}
+Week: {week_start_str} to {week_end_str}{so_far}
 Average energy score this week: {avg_readiness}/10 (last week: {last_avg}/10, change: {delta:+})
 Sessions attended: {sessions_present}/{sessions_total} ({attendance_pct}%)
 Training load: {acwr_data['risk_tier']} (ACWR: {acwr_data['acwr']})
@@ -275,7 +288,7 @@ Rules:
         ai_data = json.loads(clean.strip())
     except Exception:
         ai_data = {
-            "trend_summary": "Energy data collected for this week. See numbers above for details.",
+            "trend_summary": NO_SUMMARY,
             "next_steps": [
                 {"title": "Review this week's training load", "description": "Coach to check if sessions were too hard or too easy based on the numbers.", "tag": "coach"},
                 {"title": "Ensure good sleep before sessions", "description": "Parent to make sure the athlete sleeps 8+ hours before training days.", "tag": "home"},
@@ -363,8 +376,38 @@ async def upload_report_pdf(report_id: str, request: Request, academy_id: str = 
     return {"pdf_url": pdf_url, "s3_key": s3_key}
 
 
+# The week so far, kept for a while so that looking twice costs one answer.
+_SO_FAR: dict = {}
+_SO_FAR_MINUTES = 5
+
+
+async def _week_so_far(athlete_name: str, academy_id: str, week_start: date, today: date) -> dict:
+    """The report up to today, asked for before the week is over. Never stored."""
+    now = datetime.now(timezone.utc)
+    key = (academy_id, athlete_name.strip().lower(), today.isoformat())
+    for old in [k for k, (at, _) in _SO_FAR.items() if now - at > timedelta(minutes=_SO_FAR_MINUTES)]:
+        _SO_FAR.pop(old, None)
+    if key not in _SO_FAR:
+        day = today.weekday() + 1
+        report = await build_report(athlete_name, academy_id, week_start, day)
+        answer = {
+            **report,
+            "report_id": None,
+            "coach_note": "",
+            "generated_at": now.isoformat(),
+            "already_existed": False,
+            "week_in_progress": False,
+            "so_far": {"day": day, "of": 7},
+        }
+        # Without the written part it is worth asking again straight away.
+        if report["trend_summary"] == NO_SUMMARY:
+            return answer
+        _SO_FAR[key] = (now, answer)
+    return _SO_FAR[key][1]
+
+
 @router.get("/weekly/{athlete_name}")
-async def get_weekly_report(athlete_name: str, academy_id: str = ""):
+async def get_weekly_report(athlete_name: str, academy_id: str = "", so_far: bool = False):
     if not academy_id:
         raise HTTPException(status_code=400, detail="academy_id required")
 
@@ -376,6 +419,8 @@ async def get_weekly_report(athlete_name: str, academy_id: str = ""):
     # Return a lightweight signal so the frontend can show the "check back" screen.
     # We never generate or cache a partial-week report — that data is incomplete
     # and would just sit stale until overwritten, burning tokens for nothing.
+    if today.weekday() < 5 and so_far:
+        return await _week_so_far(athlete_name, academy_id, week_start, today)
     if today.weekday() < 5:  # 5 = Saturday, 6 = Sunday
         days_remaining = week_end.weekday() - today.weekday() + 1  # days until Sunday incl.
         # quick data counts so the frontend can show "X sessions logged so far"

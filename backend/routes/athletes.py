@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Query, HTTPException, Request
 
 import profiles
+from routes.ai import invalidate_ai_cache
 from db import safe_query
 from limiter import limiter
 from trial import require_active_trial, enforce_athlete_cap
@@ -182,13 +183,59 @@ def delete_athlete(athlete_id: str, academy_id: str = Query(...)):
         raise HTTPException(status_code=500, detail="Could not delete athlete. Try again.")
 
 
+def _rename(athlete_id: str, academy_id: str, name: str):
+    """Gives an athlete a new name, and takes everything filed under the old one along."""
+    try:
+        people = safe_query(
+            lambda sb: sb.table("athletes")
+            .select("id, name, is_deleted, password_hash")
+            .eq("academy_id", academy_id)
+            .execute().data
+        ) or []
+        me = next((a for a in people if str(a["id"]) == str(athlete_id) and not a.get("is_deleted")), None)
+        if not me:
+            raise HTTPException(status_code=404, detail="Athlete not found.")
+        if me["name"] == name:
+            return
+        # Somebody who has left still has check-ins under their name, so
+        # taking it over would mix two people's records.
+        if any(a is not me and profiles.same_name(a["name"], name) for a in people):
+            raise HTTPException(
+                status_code=409,
+                detail="That name is already used at this academy. Add a middle name or an initial.",
+            )
+        if not me.get("password_hash"):
+            # The first password is made from the name. Keep the one they know.
+            from routes.auth import _athlete_password, hash_password_text
+            kept = hash_password_text(_athlete_password(me["name"]))
+            safe_query(
+                lambda sb: sb.table("athletes").update({"password_hash": kept})
+                .eq("id", athlete_id).eq("academy_id", academy_id).execute()
+            )
+        safe_query(
+            lambda sb: sb.rpc("rename_athlete", {
+                "p_athlete": str(athlete_id), "p_academy": academy_id, "p_name": name,
+            }).execute()
+        )
+        invalidate_ai_cache(me["name"], academy_id)
+        invalidate_ai_cache(name, academy_id)
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error("renaming athlete %s failed: %s", athlete_id, e)
+        raise HTTPException(status_code=500, detail="Your name didn't change. Try again.")
+
+
 @router.patch("/{athlete_id}")
 def update_athlete(athlete_id: str, updates: dict, academy_id: str = Query(...)):
     require_academy(academy_id)
     try:
         allowed = profiles.changes(updates)
+        name = profiles.clean_name(allowed.pop("name")) if "name" in allowed else None
     except profiles.ProfileError as e:
         raise HTTPException(status_code=422, detail=str(e))
+    if name:
+        _rename(athlete_id, academy_id, name)
     if not allowed:
         return {"status": "updated"}
     try:

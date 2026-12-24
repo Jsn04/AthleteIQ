@@ -34,7 +34,7 @@ export default function Privacy() {
         <li>Daily wellness check-ins (sleep, soreness, mood, energy, stress)</li>
         <li>Training session logs (RPE, duration, type)</li>
         <li>Attendance records, injury logs, notes left by coaches</li>
-        <li>Readiness scores and ACWR derived by our AI engine</li>
+        <li>Ready to train scores and ACWR derived by our AI engine</li>
       </ul>
 
       <h3>Technical data</h3>
@@ -53,7 +53,7 @@ export default function Privacy() {
 
       <h2>3. Purposes of Processing</h2>
       <ul>
-        <li>To provide dashboards, readiness scoring, ACWR analysis, weekly reports and planner outputs to authorised users of the academy</li>
+        <li>To provide dashboards, ready to train scoring, ACWR analysis, weekly reports and planner outputs to authorised users of the academy</li>
         <li>To authenticate users and secure the account</li>
         <li>To process subscription payments and issue invoices</li>
         <li>To send service-related communications (billing, security, outages, material changes to terms)</li>

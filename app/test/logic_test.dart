@@ -90,10 +90,12 @@ void main() {
     test('averages who is known and counts who should ease off', () {
       final s = SquadReadiness(5, [
         {'score': 90, 'risk': 'green'},
-        {'score': 60, 'risk': 'green'},
+        {'score': 59, 'risk': 'yellow'},
         {'score': 80, 'risk': 'red'},
         {'score': 70, 'risk': 'green'},
         null,
+        // Nothing recent to go on.
+        {'score': null, 'risk': 'unknown'},
       ]);
       expect((s.known, s.average), (4, 75));
       expect((s.rest, s.modified, s.push), (1, 1, 1));

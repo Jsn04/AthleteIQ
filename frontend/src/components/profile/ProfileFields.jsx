@@ -32,8 +32,7 @@ const Pick = ({ label, optional, error, children }) => (
 const Heading = ({ children }) => <h3 className="text-white font-black text-sm pt-3">{children}</h3>;
 
 /**
- * The questions of one step. `set` takes the changed fields. A name is how
- * every check-in is filed, so it can only be typed when `joining`.
+ * The questions of one step. `set` takes the changed fields.
  */
 export default function ProfileFields({ step, draft: d, set, errors = {}, gym, joining, photo, onPhoto }) {
     const text = (key, label, more) => (
@@ -46,12 +45,9 @@ export default function ProfileFields({ step, draft: d, set, errors = {}, gym, j
         const years = d.date_of_birth ? yearsOf(d) : null;
         return (
             <div className="space-y-5">
-                {joining && (
-                    <>
-                        <div className="flex justify-center"><PhotoCircle name={d.name} photo={photo} onPick={onPhoto} /></div>
-                        {text('name', 'Full name', { placeholder: 'First and last name', autoComplete: 'name', maxLength: 80 })}
-                    </>
-                )}
+                {joining && <div className="flex justify-center"><PhotoCircle name={d.name} photo={photo} onPick={onPhoto} /></div>}
+                {text('name', 'Full name', { placeholder: 'First and last name', autoComplete: 'name', maxLength: 80 })}
+                {!joining && <p className="text-gray-500 text-xs !mt-2">You log in with this name. Your check-ins and messages move with it.</p>}
                 {text('date_of_birth', 'Date of birth', { type: 'date', ...birthRange(), end: years > 0 && years < 100 ? `${years} years` : '', style: { colorScheme: 'dark' } })}
                 <Pick label="Gender" optional><Chips label="Gender" options={GENDERS} picked={[d.gender]} onToggle={one('gender')} /></Pick>
             </div>

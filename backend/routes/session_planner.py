@@ -40,11 +40,11 @@ def check_trial_access(academy_id: str):
 def hardcoded_recovery_plan(sport: str, squad_size: int):
     return {
         "session_title": "Full Squad Recovery Session",
-        "coach_note": "Squad readiness is critically low today. "
+        "coach_note": "The squad's ready to train score is very low today. "
                       "High intensity training will increase injury risk. "
                       "Focus entirely on recovery and mental work.",
         "intensity_level": "Recovery",
-        "warning": "Average squad readiness below 45 — "
+        "warning": "Average ready to train score below 45 — "
                    "AI plan skipped. Recovery session auto-assigned.",
         "blocks": [
             {
@@ -110,18 +110,19 @@ def process_squad_data(athletes: list, recent_sessions: list, sport: str, age_gr
     if not athletes:
         return None
 
-    readiness_scores = [a.get("readiness", 50) for a in athletes]
-    avg_readiness = round(sum(readiness_scores) / len(readiness_scores))
+    # Somebody who hasn't checked in today is not a 50.
+    known = [a for a in athletes if a.get("readiness") is not None]
+    avg_readiness = round(sum(a["readiness"] for a in known) / len(known)) if known else 60
 
     flagged = []
-    for a in athletes:
-        r = a.get("readiness", 50)
+    for a in known:
+        r = a["readiness"]
         acwr = a.get("acwr_status", "Optimal")
         name = a.get("name", "Unknown")
 
         if r < 45 or acwr == "High Risk":
             flagged.append({"athlete_name": name, "readiness": r, "acwr_status": acwr, "flag": "REST"})
-        elif r < 62 or acwr == "Caution":
+        elif r < 60 or acwr == "Caution":
             flagged.append({"athlete_name": name, "readiness": r, "acwr_status": acwr, "flag": "MODIFIED"})
         elif r >= 85 and acwr == "Optimal":
             flagged.append({"athlete_name": name, "readiness": r, "acwr_status": acwr, "flag": "PUSH"})
@@ -149,7 +150,7 @@ def build_gym_session_prompt(coach_input: dict, squad: dict) -> str:
     flagged_lines = []
     for f in squad.get("flagged_athletes", []):
         flagged_lines.append(
-            f"- {f['athlete_name']}: readiness {f['readiness']}, flag {f['flag']}"
+            f"- {f['athlete_name']}: ready to train score {f['readiness']}, flag {f['flag']}"
         )
     flagged_text = "\n".join(flagged_lines) if flagged_lines else "None — all members cleared"
 
@@ -158,7 +159,7 @@ Generate a complete structured gym workout plan for a {session_type}.
 
 SESSION CONTEXT:
 - Session Type: {session_type}
-- Average Recovery Readiness Today: {avg_readiness}/100
+- Average Ready To Train Score Today: {avg_readiness}/100
 - Session Focus: {focus}
 - Duration: {duration} minutes
 - Target Muscle Groups: {muscle_targets}
@@ -212,7 +213,7 @@ def build_session_prompt(coach_input: dict, squad: dict) -> str:
         lines = []
         for f in squad["flagged_athletes"]:
             lines.append(
-                f"- {f['athlete_name']}: readiness {f['readiness']}, "
+                f"- {f['athlete_name']}: ready to train score {f['readiness']}, "
                 f"ACWR {f['acwr_status']}, flag {f['flag']}"
             )
         flagged_text = "\n".join(lines)
@@ -228,7 +229,7 @@ SQUAD:
 - Sport: {squad['sport']}
 - Age Group: {squad['age_group']}
 - Squad Size: {squad['squad_size']}
-- Avg Readiness Today: {squad['avg_readiness']}/100
+- Avg Ready To Train Score Today: {squad['avg_readiness']}/100
 - Recent Sessions:
 {recent}
 
@@ -321,7 +322,7 @@ def fetch_squad_data(academy_id: str):
 
     for a in athletes:
         key = (a.get("name") or "").lower().strip()
-        a["readiness"] = checkin_map.get(key, 50)
+        a["readiness"] = checkin_map.get(key)
         a["acwr_status"] = "Optimal"
 
     try:

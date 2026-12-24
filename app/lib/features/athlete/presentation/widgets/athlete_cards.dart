@@ -62,15 +62,15 @@ List<Widget> headlineCards(Json? insight, Json? risk, int days) {
   final acwr = risk?['acwr'] as num?;
   return [
     StatCard(
-      label: 'Readiness',
+      label: 'Ready to train',
       value: score ?? '–',
-      colour: Tw.emerald400,
+      colour: Tw.risk(readyLevel(score), none: Tw.gray500),
       sub: 'Out of 100, higher is better',
     ),
     StatCard(
       label: 'Injury risk',
       value: danger ?? '–',
-      colour: Tw.risk(risk?['risk_level'] as String?),
+      colour: Tw.risk(risk?['risk_level'] as String?, none: Tw.gray500),
       sub: 'Out of 100, lower is better',
     ),
     StatCard(

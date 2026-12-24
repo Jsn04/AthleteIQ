@@ -83,6 +83,8 @@ export function problems(step, d, gym = false, joining = true) {
     };
     if (step === 'about') {
         if (joining && words(d.name).length < 2) found.name = 'Enter your first and last name.';
+        // Some squads go by first names, so a changed one can be a single word.
+        if (!joining && words(d.name).join(' ').length < 2) found.name = 'Enter your name.';
         const { min, max } = birthRange();
         if (!d.date_of_birth) {
             if (d.age == null) found.date_of_birth = 'Choose your date of birth.';
@@ -115,6 +117,7 @@ export function toBody(d, gym = false, joining = false) {
     const t = (k) => String(d[k] || '').trim();
     const number = (k) => (t(k) ? Number(t(k)) : null);
     const body = {
+        name: words(d.name).join(' '),
         sport: gym ? d.goals.join(', ') : d.sport,
         date_of_birth: d.date_of_birth || null,
         age: yearsOf(d),
@@ -132,7 +135,7 @@ export function toBody(d, gym = false, joining = false) {
         medical_notes: t('medical_notes'),
     };
     return joining
-        ? { ...body, name: words(d.name).join(' '), password: d.password.trim() }
+        ? { ...body, password: d.password.trim() }
         : { ...body, level: t('level') };
 }
 

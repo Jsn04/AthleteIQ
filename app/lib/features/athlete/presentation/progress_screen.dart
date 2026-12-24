@@ -9,6 +9,8 @@ import '../../../core/ui/live_motion.dart';
 import '../../../core/ui/trend_chart.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../gym/presentation/widgets/gym_parts.dart';
+import '../../performance/application/performance_providers.dart';
+import '../../performance/presentation/performance_card.dart';
 import '../application/athlete_providers.dart';
 import 'widgets/athlete_cards.dart';
 import 'widgets/member_cards.dart';
@@ -37,6 +39,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
 
     Future<void> refresh() async {
       refreshAthlete(ref, name);
+      ref.invalidate(performanceProvider(name));
       await ref
           .read(historyProvider(name).future)
           .then((_) {}, onError: (_) {});
@@ -103,6 +106,8 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             const Gap(12),
           ],
           PairGrid(children: cards),
+          const Gap(12),
+          PerformanceCard(name),
           if (own.isNotEmpty) ...[
             const Gap(26),
             const SectionLabel('Recent check-ins'),

@@ -156,7 +156,7 @@ export default function AcademyLogin() {
             <div className="relative z-10 border-b border-white/5 py-2.5 marquee-wrap">
                 <div className="marquee-track text-[11px] text-gray-700 uppercase tracking-[0.18em] font-semibold">
                     {[...Array(2)].map((_, gi) =>
-                        ['Workload Management', 'Injury Signals', 'Session Logging', 'Readiness Scores', 'Parent Insights', 'Squad Analytics', 'ACWR Tracking', 'Mental Performance', 'Drill Planning', 'Deception Detection'].map((t, i) => (
+                        ['Workload Management', 'Injury Signals', 'Session Logging', 'Ready to Train Scores', 'Parent Insights', 'Squad Analytics', 'ACWR Tracking', 'Mental Performance', 'Drill Planning', 'Deception Detection'].map((t, i) => (
                             <span key={`${gi}-${i}`} className="flex items-center gap-2.5 whitespace-nowrap">
                                 <span className="w-1 h-1 bg-indigo-500/50 rounded-full" />
                                 {t}
@@ -187,7 +187,7 @@ export default function AcademyLogin() {
                             {[
                                 { val: 3, suf: ' min', label: 'Squad Logged', color: 'text-indigo-400' },
                                 { val: 15, suf: '+', label: 'Sports', color: 'text-blue-400' },
-                                { val: 100, suf: '', label: 'Readiness Scale', color: 'text-green-400' },
+                                { val: 100, suf: '', label: 'Ready to Train', color: 'text-green-400' },
                             ].map(s => (
                                 <HoverLight key={s.label} className="bg-white/[0.02] border border-white/5 rounded-2xl p-4 text-center">
                                     <p className={`display text-4xl ${s.color} tracking-wider`}><CountUp value={s.val} suffix={s.suf} /></p>
@@ -235,7 +235,7 @@ export default function AcademyLogin() {
                             {[
                                 { val: '3 min', label: 'Squad Log', color: 'text-indigo-400' },
                                 { val: '15+', label: 'Sports', color: 'text-blue-400' },
-                                { val: '100', label: 'Readiness', color: 'text-green-400' },
+                                { val: '100', label: 'Ready to Train', color: 'text-green-400' },
                             ].map(s => (
                                 <div key={s.label} className="bg-white/[0.02] border border-white/5 rounded-xl p-2 text-center">
                                     <p className={`display text-2xl ${s.color} tracking-wider`}>{s.val}</p>
@@ -379,7 +379,7 @@ export default function AcademyLogin() {
                                     {[
                                         { tag: '01', text: 'Data isolated per academy — never shared' },
                                         { tag: '02', text: 'Live dashboard — squad check-ins in 30s' },
-                                        { tag: '03', text: 'Injury signals, ACWR & readiness scoring' },
+                                        { tag: '03', text: 'Injury signals, ACWR & ready to train scores' },
                                         { tag: '04', text: 'Parent recovery portal — included by default' },
                                     ].map((f, i) => (
                                         <HoverLight key={i} className="flex items-start gap-2.5 bg-white/[0.02] rounded-xl p-3 border border-white/5">

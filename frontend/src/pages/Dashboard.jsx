@@ -3,6 +3,7 @@ import { whatsappNumber } from '../components/profile/profile';
 import { Link, useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
 import api, { warmup } from '../api';
+import { readyText } from '../components/common/risk';
 import Figure from '../components/motion/Figure';
 import StatCard from '../components/common/StatCard';
 import RiskBadge from '../components/common/RiskBadge';
@@ -253,9 +254,9 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {insight?.score != null && isCheckedIn && (
-                    <div className="text-center bg-gray-900 rounded-xl px-3 py-1.5 border border-gray-700">
-                      <p className={`text-xl sm:text-2xl font-black ${risk === 'red' ? 'text-rose-400' : risk === 'yellow' ? 'text-amber-400' : 'text-emerald-400'}`}><Figure value={insight.score} /></p>
-                      <p className="text-[10px] text-gray-500 font-bold uppercase">Ready</p>
+                    <div className="text-center bg-gray-900 rounded-xl px-1.5 sm:px-3 py-1.5 border border-gray-700">
+                      <p className={`text-xl sm:text-2xl font-black ${readyText(insight.score)}`}><Figure value={insight.score} /></p>
+                      <p className="text-[9px] sm:text-[10px] text-gray-500 font-bold uppercase leading-tight">Ready<br />to train</p>
                     </div>
                   )}
                   <RiskBadge risk={risk} checkedIn={isCheckedIn} />
@@ -494,12 +495,9 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {insight?.score != null && isCheckedIn && (
-                      <div className="text-center bg-gray-900 rounded-xl px-3 py-1.5 border border-gray-700">
-                        <p className={`text-xl sm:text-2xl font-black ${getCombinedRisk(athlete.name) === 'red' ? 'text-rose-400'
-                            : getCombinedRisk(athlete.name) === 'yellow' ? 'text-amber-400'
-                              : 'text-emerald-400'
-                          }`}><Figure value={insight.score} /></p>
-                        <p className="text-[10px] text-gray-500 font-bold uppercase">Ready</p>
+                      <div className="text-center bg-gray-900 rounded-xl px-1.5 sm:px-3 py-1.5 border border-gray-700">
+                        <p className={`text-xl sm:text-2xl font-black ${readyText(insight.score)}`}><Figure value={insight.score} /></p>
+                        <p className="text-[9px] sm:text-[10px] text-gray-500 font-bold uppercase leading-tight">Ready<br />to train</p>
                       </div>
                     )}
                     <RiskBadge risk={getCombinedRisk(athlete.name)} checkedIn={isCheckedIn} />

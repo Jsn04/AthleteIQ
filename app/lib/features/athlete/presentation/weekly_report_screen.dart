@@ -58,6 +58,10 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
   final _sheet = GlobalKey();
   final _note = TextEditingController();
   bool _noteLoaded = false;
+
+  /// The unfinished week, once somebody asked to see it.
+  Json? _soFar;
+  bool _asking = false;
   bool _saving = false;
   bool _saved = false;
   bool _printing = false;
@@ -72,8 +76,29 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
 
   void _close() => Navigator.of(context).pop();
 
+  Future<void> _askSoFar() async {
+    final me = ref.read(sessionProvider);
+    if (me == null || _asking) return;
+    setState(() => _asking = true);
+    Json? got;
+    try {
+      got = await ref
+          .read(athleteRepositoryProvider)
+          .weeklyReport(me.academyId, widget.name, soFar: true);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      if (got != null && got['week_in_progress'] == false) _soFar = got;
+    });
+    if (_soFar == null) {
+      await say(context, "The report didn't load. Try again in a minute.");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_soFar case final r?) return _report(r);
     final report = ref.watch(weeklyReportProvider(widget.name));
     return report.when(
       skipLoadingOnRefresh: true,
@@ -168,6 +193,18 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
           StatCard(label: 'Sessions so far', value: r['sessions_so_far'] ?? 0),
         ],
       ),
+      if ((r['checkins_so_far'] as num? ?? 0) +
+              (r['sessions_so_far'] as num? ?? 0) >
+          0) ...[
+        const Gap(18),
+        AppButton(
+          _asking ? 'Writing it' : 'See the week so far',
+          onTap: _askSoFar,
+          busy: _asking,
+          fill: Tw.indigo600,
+          wide: true,
+        ),
+      ],
     ], sub: '${widget.name}  ·  from ${_on(r['week_start'], 'd MMMM')}');
   }
 
@@ -229,8 +266,10 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
     );
   }
 
-  String _span(Json r) =>
-      '${_on(r['week_start'], 'd MMM')} to ${_on(r['week_end'], 'd MMM')}';
+  String _span(Json r) => switch (r['so_far']) {
+    {'day': final day, 'of': final of} => 'Day $day of $of, the week so far',
+    _ => '${_on(r['week_start'], 'd MMM')} to ${_on(r['week_end'], 'd MMM')}',
+  };
 
   Widget _card(String title, List<Widget> children) => Padding(
     padding: const EdgeInsets.only(top: 12),
@@ -251,9 +290,9 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
     final steps = rowsOf(r['next_steps']);
     final told = r['flag_descriptions'] as List? ?? const [];
     final alerts = flags.length + hurt.length;
-    final level = energy >= 70
+    final level = energy >= 60
         ? 'green'
-        : energy >= 50
+        : energy >= 45
         ? 'yellow'
         : 'red';
     final load = switch (acwr) {
@@ -416,17 +455,18 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                AppButton(
-                  _saved
-                      ? 'Saved'
-                      : _saving
-                      ? 'Saving'
-                      : 'Save note',
-                  icon: _saved ? Icons.check_rounded : null,
-                  onTap: () => _saveNote(r),
-                  busy: _saving,
-                  fill: Tw.indigo600,
-                ),
+                if (r['report_id'] != null)
+                  AppButton(
+                    _saved
+                        ? 'Saved'
+                        : _saving
+                        ? 'Saving'
+                        : 'Save note',
+                    icon: _saved ? Icons.check_rounded : null,
+                    onTap: () => _saveNote(r),
+                    busy: _saving,
+                    fill: Tw.indigo600,
+                  ),
               ],
             ),
           ])

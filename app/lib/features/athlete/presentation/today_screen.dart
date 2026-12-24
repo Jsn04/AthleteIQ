@@ -72,7 +72,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with Polling {
       badge: ready == null
           ? null
           : Semantics(
-              label: 'Readiness $ready',
+              label: 'Ready to train: $ready out of 100',
               excludeSemantics: true,
               child: Dial(
                 value: ready,
@@ -260,33 +260,41 @@ class _Ready extends StatelessWidget {
         everCheckedIn
             ? 'Working out your score'
             : 'Your first score is one check-in away',
-      'green' => 'Ready to train',
+      'green' => 'Good to go today',
       'yellow' => 'Take it a little easier',
       'red' => 'Recovery comes first',
-      _ => 'Your readiness',
+      _ => 'Your score today',
     };
     return Stage(
       light: colour,
-      padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
       child: Column(
         children: [
+          ExcludeSemantics(
+            child: Text(
+              'Ready to train',
+              style: tx(15, Stage.muted, weight: semibold),
+            ),
+          ),
+          const SizedBox(height: 10),
           Semantics(
             label: value == null
-                ? 'No readiness score yet'
-                : 'Readiness $value out of 100',
+                ? 'Ready to train: no score yet'
+                : 'Ready to train: $value out of 100',
             excludeSemantics: true,
             child: Dial(
               value: value,
               colour: colour,
-              size: 208,
+              size: 184,
               stroke: 14,
               track: Stage.track,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Figure(value ?? '–', style: score(84, Colors.white)),
+                  Figure(value ?? '–', style: score(76, Colors.white)),
                   Text(
-                    'Readiness',
+                    'out of 100',
+                    textScaler: TextScaler.noScaling,
                     style: tx(13, Stage.muted, weight: FontWeight.w500),
                   ),
                 ],

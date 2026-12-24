@@ -59,10 +59,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       await ref
           .read(profileRepositoryProvider)
           .save(me.academyId, id, draft.toJson());
-      ref.invalidate(recordProvider(me.athleteName));
+      final body = draft.toJson();
+      // Everything is read by name, so the new one goes in before a refresh.
       await ref
           .read(sessionProvider.notifier)
-          .setRole(me.role, sport: '${draft.toJson()['sport']}');
+          .setRole(
+            me.role,
+            athleteName: '${body['name']}',
+            sport: '${body['sport']}',
+          );
+      ref.invalidate(recordProvider('${body['name']}'));
       HapticFeedback.mediumImpact();
       if (mounted) context.pop();
       return;

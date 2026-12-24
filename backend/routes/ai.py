@@ -12,7 +12,7 @@ from trial import check_trial_access
 from llm import call_llm, RATE_LIMIT_MSG
 import ml_model
 import ses_utils
-from alert_thresholds import injury_level, LOAD_LOW, LOAD_CAUTION, LOAD_HIGH, INJURY_YELLOW_AT, very_sore_run
+from alert_thresholds import injury_level, LOAD_LOW, LOAD_CAUTION, LOAD_HIGH, INJURY_YELLOW_AT, READINESS_ALERT_BELOW, ready_level, very_sore_run, worst_level
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -308,7 +308,59 @@ def calculate_confidence(checkins: list, training_logs=None, now=None) -> dict:
     }
 
 
+# How far back a row still says something about today.
+CURRENT_DAYS = 28
+# How far back a coach's note or a check-in still counts towards injury risk.
+RISK_DAYS = 14
+
+
+def _within(rows, days, now) -> list:
+    return [r for r in rows or [] if -1 <= _days_ago(r, now) <= days]
+
+
+def _recent_answers(checkins: list, now) -> dict:
+    """How they feel now, from up to three check-ins in the week before the
+    newest. The newest counts most, so one better morning moves the score
+    without wiping out the days before it."""
+    current = _within(checkins, CURRENT_DAYS, now)
+    if not current:
+        return {}
+    newest = _days_ago(current[0], now)
+    current = [c for c in current if _days_ago(c, now) - newest <= 7][:3]
+    out = {}
+    for metric in ("energy", "sleep", "soreness", "mood"):
+        got = [(w, c[metric]) for w, c in zip((5, 3, 2), current) if c.get(metric) is not None]
+        out[metric] = sum(w * v for w, v in got) / sum(w for w, _ in got) if got else 5
+    return out
+
+
 def calculate_readiness(training_logs: list, checkins=None, vitals=None, now=None) -> dict:
+    """The ready to train score with everything behind it, agreeing with the injury risk.
+
+    The two are worked out from the same rows but measure different things, so
+    they used to be able to contradict each other. Somebody at high risk of
+    injury, whose load is spiking, or who is very sore day after day is never
+    shown as ready: their score stops just under the green.
+    """
+    now = now or datetime.now(timezone.utc)
+    metrics = _score_readiness(training_logs, checkins, vitals, now)
+    risk = _score_injury(training_logs or [], checkins or [], metrics, now)
+    held_back = (
+        risk["risk_level"] == "red"
+        or (metrics["acwr"] or 0) > LOAD_HIGH
+        or very_sore_run(checkins or [], now)
+    )
+    if metrics["readiness"] is not None and held_back:
+        metrics["readiness"] = min(metrics["readiness"], READINESS_ALERT_BELOW - 1)
+    if not metrics["has_acwr"]:
+        # No workload to judge, so the tier follows the score.
+        metrics["risk_tier"] = {"green": "Optimal", "yellow": "Caution", "red": "High Risk"}.get(
+            ready_level(metrics["readiness"]), "No Data")
+    metrics["level"] = worst_level(ready_level(metrics["readiness"]), risk["risk_level"])
+    return metrics
+
+
+def _score_readiness(training_logs: list, checkins, vitals, now) -> dict:
     """
     Multi-factor readiness score with personal baseline system.
 
@@ -317,8 +369,13 @@ def calculate_readiness(training_logs: list, checkins=None, vitals=None, now=Non
         generic thresholds. This eliminates false alerts for athletes
         whose "normal" differs from the population average.
 
+    An athlete who always feels bad has a bad baseline, so half of the
+    athlete pillar is what they answered and half is how unusual that is.
+
     Weight split: 60% coach / 40% athlete (default)
       - If confidence < 70%: shifts to 80% coach / 20% athlete
+      - With only one of the two in the last four weeks, that one is the score.
+        With neither there is no score.
 
     Coach pillar:
       - Load trend: last session vs 3-session baseline (always available)
@@ -331,7 +388,9 @@ def calculate_readiness(training_logs: list, checkins=None, vitals=None, now=Non
       - Energy 25%, Sleep 25%, Soreness 20%, Mood 10%, HRV 20%
     """
     checkins = checkins or []
-    now = now or datetime.now(timezone.utc)
+    # What was logged months ago says nothing about today.
+    training_logs = _within(training_logs, CURRENT_DAYS, now)
+    answers = _recent_answers(checkins, now)
 
     # ── PERSONAL BASELINE ────────────────────────────────────────────────────
     baseline = _compute_baseline(checkins)
@@ -350,7 +409,12 @@ def calculate_readiness(training_logs: list, checkins=None, vitals=None, now=Non
         coach_weight = 0.60
         athlete_weight = 0.40
 
-    weight_split = f"{int(coach_weight * 100)}/{int(athlete_weight * 100)}"
+    if not training_logs:
+        coach_weight, athlete_weight = 0.0, 1.0
+    elif not answers:
+        coach_weight, athlete_weight = 1.0, 0.0
+
+    weight_split = f"{round(coach_weight * 100)}/{round(athlete_weight * 100)}"
 
     # ── ACWR: proper 7-day / 28-day windows ──────────────────────────────────
     loads_7d    = [_session_load(l) for l in training_logs if _days_ago(l, now) <=  7]
@@ -447,12 +511,14 @@ def calculate_readiness(training_logs: list, checkins=None, vitals=None, now=Non
     wellness_score = 70
     deviations = {}
 
-    if checkins:
-        recent = checkins[:3]
-        avg_energy   = sum(c.get("energy",   5) for c in recent) / len(recent)
-        avg_sleep    = sum(c.get("sleep",    5) for c in recent) / len(recent)
-        avg_soreness = sum(c.get("soreness", 5) for c in recent) / len(recent)
-        avg_mood     = sum(c.get("mood",     5) for c in recent) / len(recent)
+    if answers:
+        avg_energy, avg_sleep = answers["energy"], answers["sleep"]
+        avg_soreness, avg_mood = answers["soreness"], answers["mood"]
+        # What they said, out of 100.
+        said = {
+            "energy": avg_energy * 10, "sleep": avg_sleep * 10,
+            "soreness": (10 - avg_soreness) * 10, "mood": avg_mood * 10,
+        }
 
         if baseline_active:
             # ── Z-SCORE BASED SCORING (personal baseline) ────────────────────
@@ -490,20 +556,17 @@ def calculate_readiness(training_logs: list, checkins=None, vitals=None, now=Non
                 elif ez <= 1.5:  return 90
                 else:            return 95
 
-            e_score  = z_to_score(deviations["energy"]["z_score"])
-            sl_score = z_to_score(deviations["sleep"]["z_score"])
-            so_score = z_to_score(deviations["soreness"]["z_score"], invert=True)
-            m_score  = z_to_score(deviations["mood"]["z_score"])
+            e_score, sl_score, so_score, m_score = (
+                (said[k] + z_to_score(deviations[k]["z_score"], invert=k == "soreness")) / 2
+                for k in ("energy", "sleep", "soreness", "mood")
+            )
         else:
             # ── GENERIC SCORING (no baseline yet) ────────────────────────────
-            e_score  = int((avg_energy          / 10) * 100)
-            sl_score = int((avg_sleep           / 10) * 100)
-            so_score = int(((10 - avg_soreness) / 10) * 100)
-            m_score  = int((avg_mood            / 10) * 100)
+            e_score, sl_score, so_score, m_score = (said[k] for k in ("energy", "sleep", "soreness", "mood"))
 
         # ── HRV from vitals scan (if available today) ────────────────────────
         hrv_score = None
-        vitals = vitals or []
+        vitals = _within(vitals, 2, now)
         if vitals:
             latest_vital = vitals[0]
             hr = latest_vital.get("heart_rate")
@@ -562,9 +625,9 @@ def calculate_readiness(training_logs: list, checkins=None, vitals=None, now=Non
             )
 
     # ── FINAL SCORE: dynamic weight split ────────────────────────────────────
-    final_readiness = max(5, min(98, int(
+    final_readiness = max(5, min(98, round(
         coach_score * coach_weight + wellness_score * athlete_weight
-    )))
+    ))) if training_logs or answers else None
 
     if has_acwr and acwr_val > 0:
         if   acwr_val > LOAD_HIGH:  risk_tier = "High Risk"
@@ -572,12 +635,7 @@ def calculate_readiness(training_logs: list, checkins=None, vitals=None, now=Non
         elif acwr_val < LOAD_LOW:  risk_tier = "Undertraining"
         else:                  risk_tier = "Optimal"
     else:
-        # Readiness-only risk tier (no ACWR data available)
-        # Thresholds aligned with injury risk so badges are consistent:
-        # >= 60 is fine, 45-59 warrants monitoring, <45 is concerning
-        if   final_readiness >= 60: risk_tier = "Optimal"
-        elif final_readiness >= 45: risk_tier = "Caution"
-        else:                        risk_tier = "High Risk"
+        risk_tier = "No Data"  # settled once the score is
 
     return {
         "readiness":          final_readiness,
@@ -817,15 +875,16 @@ async def _get_cached_insight(athlete_name: str, academy_id: str):
 
         metrics = cached.get("metrics") or {}
         # Invalidate cache entries saved before baseline system was added
-        # and those from before the advice was written in plain words.
-        if any(k not in metrics for k in ("baseline_days", "readiness_trend", "athlete_advice")):
+        # those from before the advice was written in plain words, and those
+        # scored before the two scores agreed with each other.
+        if any(k not in metrics for k in ("baseline_days", "readiness_trend", "athlete_advice", "level")):
             return None
         athlete_message = metrics.get("athlete_message", "")
         return {
             "insight": cached["insight"],
             "metrics": metrics,
             "score": metrics.get("readiness"),
-            "risk": _RISK_TIER_TO_LEVEL.get(metrics.get("risk_tier", ""), "unknown"),
+            "risk": metrics["level"],
             "athlete_message": athlete_message,
             "athlete_advice": metrics.get("athlete_advice", ""),
             "coach_advice": metrics.get("coach_advice", ""),
@@ -898,7 +957,7 @@ def _get_cached_injury_risk(athlete_name: str, academy_id: str):
         age_hours = (datetime.now(timezone.utc) - cached_at).total_seconds() / 3600
         if age_hours >= 12:
             return None
-        if "load_bands" not in (cached["result"].get("metrics") or {}):
+        if "level" not in (cached["result"].get("metrics") or {}):
             return None
         return _sanitise_verdict(
             {**cached["result"], "cached": True,
@@ -940,7 +999,8 @@ def profile_visual_history(checkins, training, vitals):
             def before(rows):
                 return [r for r in rows if r.get("created_at") and _parse_timestamp(r["created_at"]) <= at]
             score = calculate_readiness(before(training), before(checkins), before(vitals), now=at)
-            trend.append({"date": day.isoformat(), "score": score["readiness"]})
+            if score["readiness"] is not None:
+                trend.append({"date": day.isoformat(), "score": score["readiness"]})
         except (ValueError, TypeError, KeyError):
             continue
     usual = {}
@@ -1049,7 +1109,8 @@ async def get_athlete_insight(athlete_name: str, academy_id: str = ""):
         training = training_result.data or []
         vitals = vitals_result.data or []
 
-        if not checkins and not training:
+        today = datetime.now(timezone.utc)
+        if not _within(checkins, CURRENT_DAYS, today) and not _within(training, CURRENT_DAYS, today):
             return {"insight": "No data yet", "risk": "unknown", "score": None, "cached": False,
                     "baseline_active": False, "baseline_days": 0,
                     "confidence": {"score": 100, "flags": [], "label": "New", "enough_data": False},
@@ -1073,7 +1134,7 @@ async def get_athlete_insight(athlete_name: str, academy_id: str = ""):
         prompt = f"""You help a sports coach and an athlete understand today's wellness check.
 
 Athlete: {athlete_name}
-Readiness: {metrics['readiness']}/100
+Ready to train score: {metrics['readiness']}/100
 Recent training compared with normal: {_LOAD_WORDS.get(metrics['risk_tier'], 'not known')}
 Latest check-in - Energy: {latest_checkin.get('energy', 'N/A')}/10, Sleep: {latest_checkin.get('sleep', 'N/A')}/10, Soreness: {latest_checkin.get('soreness', 'N/A')}/10 (10 is very sore), Mood: {latest_checkin.get('mood', 'N/A')}/10
 Usual for this athlete - {usual_line}
@@ -1101,6 +1162,10 @@ SCORE: [{metrics['readiness']}]"""
 
         text   = await call_llm(prompt, max_tokens=350)
         result = {"cached": False, "cache_age_mins": 0, **_read_insight(text, metrics["readiness"])}
+        # The score never depends on the assistant, so a busy minute there
+        # must not leave a page without one, or change its colour.
+        result["score"] = metrics["readiness"]
+        result["risk"] = metrics["level"]
 
         for key in ("athlete_advice", "coach_advice"):
             metrics[key] = result.get(key, "")
@@ -1127,7 +1192,7 @@ SCORE: [{metrics['readiness']}]"""
             )
             return {
                 "insight": "Insight temporarily unavailable",
-                "risk": "unknown",
+                "risk": fallback_metrics["level"],
                 "score": fallback_metrics["readiness"],
                 "metrics": fallback_metrics,
                 "cached": False,
@@ -1251,7 +1316,7 @@ async def get_weekly_summary(athlete_name: str, academy_id: str = ""):
         prompt = f"""You are an elite sports performance coach writing a weekly progress report.
 
 Athlete: {athlete_name}
-Workload: {metrics['risk_tier']} (ACWR {metrics['acwr']}) — Readiness {metrics['readiness']}/100
+Workload: {metrics['risk_tier']} (ACWR {metrics['acwr']}) — Ready to train score {metrics['readiness']}/100
 
 Wellness this week:
 {checkin_summary}
@@ -1259,7 +1324,7 @@ Wellness this week:
 Training this week:
 {training_summary}
 
-Write a concise 3-sentence summary: wellness trend, training load assessment, one recommendation for next week. Speak directly to a coach."""
+Write a concise 3-sentence summary: wellness trend, training load assessment, one recommendation for next week. If you mention the score, call it the "ready to train score". Speak directly to a coach."""
 
         text = await call_llm(prompt, max_tokens=250)
         result = {"summary": text}
@@ -1277,13 +1342,30 @@ async def clear_cache(athlete_name: str, academy_id: str = ""):
     return {"message": f"Cache cleared for {athlete_name}"}
 
 
-def score_injury_risk(training: list, checkins: list, vitals: list, metrics=None) -> dict:
+def score_injury_risk(training: list, checkins: list, vitals: list, metrics=None, now=None) -> dict:
     """Deterministic score shared by the dashboard and background alerts."""
-    if not checkins and not training:
-        return {"injury_risk_score": None, "risk_level": "unknown", "signals": []}
-    metrics = metrics or calculate_readiness(training, checkins, vitals)
+    now = now or datetime.now(timezone.utc)
+    return _score_injury(training or [], checkins or [],
+                         metrics or calculate_readiness(training, checkins, vitals, now), now)
+
+
+def _everyday_risk(checkins: list) -> int:
+    """The risk anybody who trains carries, a little more when sore or short of sleep. Never 0."""
+    def mean(metric, usual):
+        got = [c[metric] for c in checkins if c.get(metric) is not None]
+        return sum(got) / len(got) if got else usual
+    return round(4 + mean("soreness", 4) * 1.5 + (10 - mean("sleep", 6)) + (10 - mean("energy", 6)) * 0.5)
+
+
+def _score_injury(training: list, checkins: list, metrics: dict, now) -> dict:
+    now_utc = now
+    training = _within(training, CURRENT_DAYS, now)
+    if not training and not _within(checkins, CURRENT_DAYS, now):
+        return {"injury_risk_score": None, "risk_level": "unknown", "signals": [],
+                "deception_flag": False, "sessions_28d": 0, "days_with_data": 0}
+    every_checkin = checkins
+    checkins = _within(checkins, RISK_DAYS, now)
     acwr    = metrics["acwr"]
-    now_utc = datetime.now(timezone.utc)
 
     # Sessions with valid load in last 28 days
     loads_28d = [l for l in training if _days_ago(l, now_utc) <= 28 and _session_load(l) > 0]
@@ -1296,7 +1378,7 @@ def score_injury_risk(training: list, checkins: list, vitals: list, metrics=None
     ))
 
     coach_notes_combined = " ".join([
-        t.get("coach_notes", "").lower() for t in training[:7] if t.get("coach_notes")
+        t.get("coach_notes", "").lower() for t in _within(training, RISK_DAYS, now)[:7] if t.get("coach_notes")
     ])
 
     notes_score, notes_signals       = 0, []
@@ -1350,6 +1432,9 @@ def score_injury_risk(training: list, checkins: list, vitals: list, metrics=None
             elif avg_soreness >= 7:
                 athlete_score += 13
                 athlete_signals.append(f"High average soreness: {round(avg_soreness, 1)}/10")
+            elif soreness_vals[0] >= 8:
+                athlete_score += 13
+                athlete_signals.append(f"Very sore at the latest check-in: {soreness_vals[0]}/10")
             elif avg_soreness >= 5:
                 athlete_score += 6
                 athlete_signals.append(f"Moderate soreness trend: {round(avg_soreness, 1)}/10")
@@ -1368,7 +1453,8 @@ def score_injury_risk(training: list, checkins: list, vitals: list, metrics=None
                 athlete_score += 5
                 athlete_signals.append(f"Below average sleep: avg {round(avg_sleep, 1)}/10")
 
-    if training and recent_checkins:
+    # Only a check-in soon after a session can disagree with it.
+    if training and recent_checkins and 0 <= _days_ago(training[0], now) - _days_ago(recent_checkins[0], now) <= 2:
         latest_training  = training[0]
         latest_checkin   = recent_checkins[0]
         coach_rpe        = latest_training.get("rpe")
@@ -1438,7 +1524,11 @@ def score_injury_risk(training: list, checkins: list, vitals: list, metrics=None
     baseline_risk_add = min(15, len(baseline_signals) * 8)
     vitals_risk_add = min(10, len(vitals_signals) * 6)
     total_score = min(notes_score + athlete_score + acwr_score + baseline_risk_add + vitals_risk_add, 100)
-    if very_sore_run(checkins):
+    # The signals come on top of the everyday risk. What is left of the scale
+    # shrinks as they add up, so it never runs past 100.
+    everyday = _everyday_risk(recent_checkins)
+    total_score = min(98, round(total_score + everyday * (1 - total_score / 100)))
+    if very_sore_run(every_checkin, now):
         total_score = max(total_score, INJURY_YELLOW_AT)
     risk_level = injury_level(total_score)
 
@@ -1506,7 +1596,8 @@ async def get_injury_risk(athlete_name: str, academy_id: str = ""):
         vitals = _data(vitals_result)
         injury_history = _data(injuries_result)
 
-        if not checkins and not training:
+        if not _within(checkins, CURRENT_DAYS, datetime.now(timezone.utc)) and \
+                not _within(training, CURRENT_DAYS, datetime.now(timezone.utc)):
             return {"injury_risk_score": None, "acwr": None, "signals": [],
                     "verdict": "No data available yet", "verdict_status": "no_data",
                     "risk_level": "unknown",
