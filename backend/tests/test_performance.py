@@ -189,6 +189,13 @@ class PerformanceTest(unittest.TestCase):
             self.assertGreater(note_sentiment.read(note), 0, note)
         for note in bad:
             self.assertLess(note_sentiment.read(note), 0, note)
+        for note in ("PB in 500m", "Not bad today", "Aaj accha tha", "Khup chan session", "Worked hard on crossovers", "Not tired at all"):
+            self.assertGreater(note_sentiment.read(note), 0, note)
+        for note in ("Bad session", "Worst session in weeks", "Fell twice, looked scared", "Lost balance on corner 3", "Did not hold form",
+                     "Needs improvement", "Needs to push harder", "No energy today", "Didn't listen", "Ghutne mein dard", "Not good"):
+            self.assertLess(note_sentiment.read(note), 0, note)
+        for note in ("Did 20 laps", "Sprint + technique block", "Regular session"):
+            self.assertEqual(note_sentiment.read(note), 0, note)
         self.assertGreater(note_sentiment.read("Slightly tired"), note_sentiment.read("Tired"))
         self.assertEqual(note_sentiment.read("Light laps before the weekend"), 0)
         self.assertIsNone(note_sentiment.read(""))
@@ -286,6 +293,14 @@ class PerformanceTest(unittest.TestCase):
             one = self.client.get(f"/performance/{n}?academy_id=a1").json()["picture"]
             self.assertEqual((one["title"], one["level"]), (by[n]["title"], by[n]["level"]))
         self.assertEqual(self.client.get("/performance?academy_id=a2").json()["team"], [])
+
+    def test_sitting_out_is_not_a_bad_session(self):
+        day = lambda d, note, **k: {"coach_notes": note, "created_at": f"2026-12-{d:02d}T12:00:00", **k}
+        good = [day(d, "Strong session, held form") for d in range(1, 7)]
+        before = performance.notes_part(good, {})
+        after = performance.notes_part(good + [day(8, "Sat out. Exams"), day(9, "Sat out."), day(10, "Fever", attended=False)], {})
+        self.assertEqual((before["text"], before["signal"]), (after["text"], after["signal"]))
+        self.assertIsNone(performance.notes_part([day(1, "Sat out."), day(2, "Sat out. Knee")], {}))
 
     def test_wellness_nudges_but_does_not_decide(self):
         part = lambda v: {"signal": v}

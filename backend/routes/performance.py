@@ -163,7 +163,9 @@ def notes_part(sessions: list, read_by_ai: dict) -> dict | None:
     """How the coach's notes have sounded. Sessions are oldest first."""
     tones = []
     for s in sessions:
-        if not (s.get("coach_notes") or "").strip():
+        said = (s.get("coach_notes") or "").strip()
+        # Sitting out says nothing about how well somebody trains; an exam isn't a bad session.
+        if not said or s.get("attended") is False or said.casefold().startswith("sat out"):
             continue
         tone = read_by_ai.get((_when(s).date().isoformat()))
         tone = note_sentiment.read(s["coach_notes"]) if tone is None else tone
