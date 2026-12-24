@@ -412,11 +412,14 @@ class _TabButton extends StatelessWidget {
               weight: on ? semibold : FontWeight.w500,
               height: 1.2,
             ),
-            child: Text(
-              tab.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textScaler: TextScaler.noScaling,
+            // A long one gets smaller rather than cut off.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                tab.label,
+                maxLines: 1,
+                textScaler: TextScaler.noScaling,
+              ),
             ),
           ),
         ],

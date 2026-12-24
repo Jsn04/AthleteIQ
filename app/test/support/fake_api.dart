@@ -337,6 +337,34 @@ class FakeApi {
         ],
       };
     }
+    if (path == '/performance') {
+      Map<String, Object?> line(int i, String group, num percent) => {
+        'id': i + 1,
+        'name': names[i],
+        'sport': i < 4 ? 'Skating' : 'Cricket',
+        'group': blank ? 'none' : group,
+        'results': blank || group == 'none' ? i % 2 : 8,
+        'percent': percent,
+        'level': group == 'slipping' ? 'red' : 'green',
+        'title': group == 'slipping' ? 'Slipping, and worn out' : 'Improving',
+        'text': 'Results are getting better and their body is coping.',
+        'headline':
+            '500 m: $percent% ${group == 'slipping' ? 'slower' : 'faster'}.',
+      };
+      return {
+        'team': [
+          line(0, 'improving', 7),
+          line(1, 'slipping', 4.9),
+          line(2, 'steady', 0),
+          line(3, 'none', 0),
+          line(4, 'none', 0),
+        ],
+        'measured': [
+          if (!blank) {'metric': '500 m', 'unit': 'sec', 'count': 3},
+          if (!blank) {'metric': 'Squat', 'unit': 'kg', 'count': 1},
+        ],
+      };
+    }
     if (path.startsWith('/performance')) {
       Map<String, Object?> result(
         String metric,
@@ -424,6 +452,7 @@ class FakeApi {
     if (path.startsWith('/reports/weekly')) {
       return {
         'week_in_progress': false,
+        'performance': '500 m: 7% faster, and 200 m too.',
         if (midWeek) 'so_far': {'day': 4, 'of': 7},
         'report_id': midWeek ? null : 7,
         'week_start': _date(9),

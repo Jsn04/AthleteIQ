@@ -10,6 +10,7 @@ import RiskBadge from '../components/common/RiskBadge';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import CheckinSignals from '../components/common/CheckinSignals';
 import CoachSidebar from '../components/squad/CoachSidebar';
+import TeamPerformance from '../components/performance/TeamPerformance';
 import Overview from '../components/squad/Overview';
 import { today } from '../components/squad/squad';
 import BulkLogModal from './BulkLogModal';
@@ -686,9 +687,9 @@ function Dashboard() {
   const [sessionStart, setSessionStart] = useState('17:00');
   const [sessionEnd, setSessionEnd] = useState('19:00');
   const [savingSessionTime, setSavingSessionTime] = useState(false);
-  // Two pages of one component, so the scores are only loaded once.
+  // Pages of one component, so the scores are only loaded once.
   const [params] = useSearchParams();
-  const view = params.get('view') === 'athletes' ? 'athletes' : 'dashboard';
+  const view = ['athletes', 'performance'].includes(params.get('view')) ? params.get('view') : 'dashboard';
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
   const navigate = useNavigate();
   const prevCheckinsRef = useRef(null);
@@ -1156,6 +1157,8 @@ function Dashboard() {
               )}
             </div>
           )
+        ) : view === 'performance' ? (
+          <TeamPerformance academyId={academyId} sport={coachSport} />
         ) : view === 'dashboard' ? (
           <Overview athletes={visibleAthletes} checkins={checkins} insights={insights} risks={injuryRisks} attendance={attendance} gym={isGym} />
         ) : isGym ? (

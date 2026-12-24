@@ -103,7 +103,7 @@ class HomeScreen extends ConsumerWidget {
         page: TodayScreen(),
       ),
       ShellTab(
-        label: 'Progress',
+        label: 'Performance',
         icon: Icons.insights_rounded,
         active: Icons.insights_rounded,
         page: ProgressScreen(),

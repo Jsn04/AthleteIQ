@@ -331,10 +331,15 @@ class GlideBar extends StatelessWidget {
                               weight: semibold,
                               height: 1.2,
                             ),
-                            child: Text(
-                              o,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            // A long one gets smaller rather than cut off.
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                ),
+                                child: Text(o, maxLines: 1),
+                              ),
                             ),
                           ),
                         ),

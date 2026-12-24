@@ -219,51 +219,169 @@ async def read_notes(academy_id: str, logs: list):
             log.warning("note tones not saved: %s", e)
 
 
+def _look(logs: list, sessions: list, checkins: list, you: bool = False) -> dict:
+    """Everything the performance pages say about one athlete. Rows are oldest first."""
+    by_metric: dict = {}
+    read_by_ai = {}
+    for r in logs:
+        if r["metric"] == NOTE:
+            read_by_ai[_when(r).date().isoformat()] = (float(r["value"]) - 3) / 2
+            continue
+        by_metric.setdefault(r["metric"].strip().casefold(), []).append(r)
+    results = [trend(r) for r in by_metric.values()]
+    # The coach's own rating first, then whatever was measured last.
+    results.sort(key=lambda t: t["points"][-1]["date"], reverse=True)
+    results.sort(key=lambda t: t["metric"] != RATING)
+
+    cut = datetime.now(_IST) - timedelta(days=_PICTURE_DAYS)
+    lately = lambda found: [r for r in found if _when(r) >= cut]
+    checkins = [c for c in checkins if not c.get("logged_by")]
+    # What the coach wrote is for the coach.
+    notes = None if you else notes_part(lately(sessions), read_by_ai)
+    from routes.ai import calculate_readiness, score_injury_risk
+    newest = (sessions[::-1][:28], checkins[::-1][:28], [])
+    at_risk = score_injury_risk(*newest, calculate_readiness(*newest))["risk_level"] == "red"
+    timing = timing_part(results, you)
+    return {
+        "results": results,
+        "weeks": weeks_of(sessions, datetime.now(_IST).date()),
+        "timing": timing,
+        "picture": picture(timing, notes, wellness_part(lately(checkins), you), you, at_risk),
+    }
+
+
+def _since(days: int) -> str:
+    return (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+
+
+def _whole_team(table: str, academy_id: str, days: int) -> dict:
+    """An academy's rows by athlete, oldest first. The database hands out 1000 at a time."""
+    found, page = [], 1000
+    while True:
+        rows = safe_query(
+            lambda sb: sb.table(table).select("*").eq("academy_id", academy_id)
+            .gte("created_at", _since(days)).order("created_at").order("id")
+            .range(len(found), len(found) + page - 1).execute()
+        ).data or []
+        found += rows
+        if len(rows) < page or len(found) >= 20000:
+            break
+    by_name: dict = {}
+    for r in found:
+        by_name.setdefault((r.get("athlete_name") or "").strip().casefold(), []).append(r)
+    return by_name
+
+
+_GROUPS = {"better": "improving", "same": "steady", "worse": "slipping"}
+
+
+@router.get("")
+def get_team(academy_id: str = Query(...)):
+    """Who is improving and who is not, for the whole team at once."""
+    if not academy_id:
+        raise HTTPException(status_code=400, detail="academy_id is required")
+    try:
+        athletes = safe_query(
+            lambda sb: sb.table("athletes").select("id, name, sport")
+            .eq("academy_id", academy_id).eq("is_deleted", False).execute()
+        ).data or []
+        logs = _whole_team("performance_logs", academy_id, 180)
+        sessions = _whole_team("training_logs", academy_id, _PICTURE_DAYS + 7)
+        checkins = _whole_team("checkins", academy_id, _PICTURE_DAYS + 7)
+        team, measured = [], {}
+        for a in athletes:
+            key = (a.get("name") or "").strip().casefold()
+            look = _look(logs.get(key, []), sessions.get(key, []), checkins.get(key, []))
+            for r in look["results"]:
+                if r["metric"] != RATING:
+                    known = measured.setdefault(r["metric"].casefold(), {"metric": r["metric"], "unit": r["unit"], "count": 0})
+                    known["count"] += 1
+            timing, pic = look["timing"], look["picture"]
+            best = max((r["percent"] for r in look["results"]
+                        if timing and r["metric"] != RATING and r["direction"] == timing["direction"]), default=0)
+            team.append({
+                "id": a["id"], "name": a["name"], "sport": a.get("sport") or "",
+                "group": _GROUPS[timing["direction"]] if timing else "none",
+                "results": sum(len(r["points"]) for r in look["results"] if r["metric"] != RATING),
+                "percent": best,
+                "level": pic["level"] if pic else "unknown",
+                "title": pic["title"] if pic else "",
+                "text": pic["text"] if pic else "",
+                "headline": timing["text"] if timing else "",
+                "points": timing["points"] if timing else [],
+            })
+        team.sort(key=lambda t: (-t["percent"], t["name"].casefold()))
+        return {"team": team, "measured": sorted(measured.values(), key=lambda m: -m["count"])}
+    except Exception as e:
+        log.error("GET /performance failed: %s", e)
+        raise HTTPException(status_code=500, detail="Performance didn't load. Try again.")
+
+
 @router.get("/{athlete_name}")
 def get_performance(athlete_name: str, academy_id: str = Query(...), view: str = "coach"):
     name = athlete_name.strip()
-    since = (datetime.now(timezone.utc) - timedelta(days=180)).isoformat()
 
     def rows(table):
         found = safe_query(
             lambda sb: sb.table(table).select("*")
             .eq("academy_id", academy_id).eq("athlete_name", name)
-            .gte("created_at", since)
+            .gte("created_at", _since(180))
             .order("created_at", desc=True).limit(400).execute()
         ).data or []
         return found[::-1]
 
     try:
-        by_metric: dict = {}
-        read_by_ai = {}
-        for r in rows("performance_logs"):
-            if r["metric"] == NOTE:
-                read_by_ai[_when(r).date().isoformat()] = (float(r["value"]) - 3) / 2
-                continue
-            by_metric.setdefault(r["metric"].strip().casefold(), []).append(r)
-        results = [trend(r) for r in by_metric.values()]
-        # The coach's own rating first, then whatever was measured last.
-        results.sort(key=lambda t: t["points"][-1]["date"], reverse=True)
-        results.sort(key=lambda t: t["metric"] != RATING)
-        sessions = rows("training_logs")
-        you = view == "athlete"
-        cut = datetime.now(_IST) - timedelta(days=_PICTURE_DAYS)
-        lately = lambda found: [r for r in found if _when(r) >= cut]
-        # What the coach wrote is for the coach.
-        notes = None if you else notes_part(lately(sessions), read_by_ai)
-        checkins = [c for c in rows("checkins") if not c.get("logged_by")]
-        own = lately(checkins)
-        from routes.ai import calculate_readiness, score_injury_risk
-        newest = (sessions[::-1][:28], checkins[::-1][:28], [])
-        at_risk = score_injury_risk(*newest, calculate_readiness(*newest))["risk_level"] == "red"
-        return {
-            "results": results,
-            "weeks": weeks_of(sessions, datetime.now(_IST).date()),
-            "picture": picture(timing_part(results, you), notes, wellness_part(own, you), you, at_risk),
-        }
+        found = _look(rows("performance_logs"), rows("training_logs"), rows("checkins"), view == "athlete")
+        found.pop("timing")
+        return found
     except Exception as e:
         log.error("GET /performance/%s failed: %s", name, e)
         raise HTTPException(status_code=500, detail="Performance didn't load. Try again.")
+
+
+def _measured(body: dict) -> tuple:
+    """What was measured and its unit, once they make sense."""
+    metric = " ".join(str(body.get("metric") or "").split())
+    unit = str(body.get("unit") or "").strip()
+    if not metric or len(metric) > 40 or metric.casefold() in (RATING.casefold(), NOTE.casefold()):
+        raise HTTPException(status_code=422, detail="Say what was measured, such as 500 m.")
+    if unit not in UNITS:
+        raise HTTPException(status_code=422, detail="Choose a unit.")
+    return metric, unit
+
+
+def _value(raw) -> float:
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        value = -1
+    if not 0 < value < 100000:
+        raise HTTPException(status_code=422, detail="Enter the result as a number.")
+    return value
+
+
+@router.post("/squad")
+@limiter.limit("30/minute")
+def add_squad_results(request: Request, body: dict, academy_id: str = Query(...)):
+    """One thing measured for many athletes at once. All of them are saved, or none."""
+    require_active_trial(academy_id)
+    metric, unit = _measured(body)
+    given = body.get("results")
+    if not isinstance(given, list) or not given or len(given) > 300:
+        raise HTTPException(status_code=422, detail="Enter at least one result.")
+    rows = []
+    for r in given:
+        name = str((r or {}).get("athlete_name") or "").strip()
+        if not name:
+            raise HTTPException(status_code=422, detail="Choose an athlete.")
+        rows.append({"academy_id": academy_id, "athlete_name": name, "metric": metric, "value": _value(r.get("value")),
+                     "unit": unit, "lower_is_better": unit in _LOWER})
+    try:
+        saved = safe_query(lambda sb: sb.table("performance_logs").insert(rows).execute().data)
+        return {"saved": len(saved)}
+    except Exception as e:
+        log.error("POST /performance/squad failed: %s", e)
+        raise HTTPException(status_code=500, detail="Could not save those results. Try again.")
 
 
 @router.post("")
@@ -271,20 +389,10 @@ def get_performance(athlete_name: str, academy_id: str = Query(...), view: str =
 def add_result(request: Request, body: dict, academy_id: str = Query(...)):
     require_active_trial(academy_id)
     name = str(body.get("athlete_name") or "").strip()
-    metric = " ".join(str(body.get("metric") or "").split())
-    unit = str(body.get("unit") or "").strip()
     if not name:
         raise HTTPException(status_code=422, detail="Choose an athlete.")
-    if not metric or len(metric) > 40 or metric.casefold() in (RATING.casefold(), NOTE.casefold()):
-        raise HTTPException(status_code=422, detail="Say what was measured, such as 500 m.")
-    if unit not in UNITS:
-        raise HTTPException(status_code=422, detail="Choose a unit.")
-    try:
-        value = float(body.get("value"))
-    except (TypeError, ValueError):
-        value = -1
-    if not 0 < value < 100000:
-        raise HTTPException(status_code=422, detail="Enter the result as a number.")
+    metric, unit = _measured(body)
+    value = _value(body.get("value"))
     try:
         saved = safe_query(lambda sb: sb.table("performance_logs").insert({
             "academy_id": academy_id, "athlete_name": name, "metric": metric, "value": value,

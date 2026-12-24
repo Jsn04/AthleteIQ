@@ -12,6 +12,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/utils/json.dart';
 import '../../athlete/presentation/widgets/athlete_cards.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../performance/presentation/team_performance_card.dart';
 import '../../squad/application/squad_providers.dart';
 import '../../squad/presentation/widgets/add_athlete.dart';
 import '../../squad/presentation/widgets/athlete_card.dart';
@@ -70,6 +71,8 @@ class _GymTrainerScreenState extends ConsumerState<GymTrainerScreen>
           )
         else ...[
           SquadToday(key: const ValueKey('today'), gym: true, sessions: today),
+          const Gap(12),
+          const TeamPerformanceCard(key: ValueKey('performance')),
           const Gap(26),
           const SectionLabel('Members', key: ValueKey('members')),
           const Gap(12),

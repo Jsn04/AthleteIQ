@@ -20,3 +20,18 @@ final performanceProvider = FutureProvider.family<Performance, String>((
       .read(performanceRepositoryProvider)
       .of(academy, name, coach: coach);
 });
+
+/// The whole team at once, or only the sport this coach looks after.
+final teamPerformanceProvider = FutureProvider<TeamPerformance>((ref) async {
+  final (academy, sport) = ref.watch(
+    sessionProvider.select((s) => (s?.academyId, s?.coachSport ?? '')),
+  );
+  if (academy == null) return TeamPerformance(const {});
+  final all = await ref.read(performanceRepositoryProvider).team(academy);
+  if (sport.isEmpty) return all;
+  final mine = sport.trim().toLowerCase();
+  return TeamPerformance.of([
+    for (final t in all.team)
+      if (t.sport.trim().toLowerCase() == mine) t,
+  ], all.measured);
+});

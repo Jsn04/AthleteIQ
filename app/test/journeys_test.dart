@@ -28,7 +28,7 @@ void main() {
   }
 
   for (final (role, gym, tabs) in [
-    ('athlete', false, ['Progress', 'MindLab', 'Profile', 'Today']),
+    ('athlete', false, ['Performance', 'MindLab', 'Profile', 'Today']),
     ('coach', false, ['Athletes', 'Inbox', 'Account', 'Home']),
     ('coach', true, ['Members', 'Inbox', 'Account', 'Home']),
     ('parent', false, ['MindLab', 'Account', 'Today']),
@@ -368,7 +368,7 @@ void main() {
     );
     router.push(AppRoutes.athlete('Bilal Khan'));
     await play(tester);
-    for (final part in ['Trends', 'History', 'Injuries', 'Now']) {
+    for (final part in ['Performance', 'History', 'Injuries', 'Now']) {
       await press(tester, find.text(part), 16);
       await shot(tester, 'athlete_$part');
     }
@@ -568,8 +568,8 @@ void main() {
     final router = await openApp(tester, api: api, stored: signedIn('coach'));
     router.push(AppRoutes.athlete('Bilal Khan'));
     await play(tester);
-    await bring(tester, find.text('Trends'));
-    await press(tester, find.text('Trends'), 20);
+    await bring(tester, find.text('Performance'));
+    await press(tester, find.text('Performance'), 20);
     await play(tester, 30);
     await shot(tester, 'picture');
     expect(find.text('Slipping, and worn out'), findsOneWidget);
@@ -634,14 +634,14 @@ void main() {
     tester,
   ) async {
     await openApp(tester, api: FakeApi(), stored: signedIn('athlete'));
-    await press(tester, find.text('Progress'), 20);
+    await press(tester, find.text('Performance'), 20);
     await shot(tester, 'progress_top');
     // The numbers, then the advice, then everything over time.
     double top(String text) => tester.getTopLeft(find.text(text).first).dy;
     expect(top('Injury risk'), lessThan(top('What we noticed')));
     expect(top('What we noticed'), lessThan(top('What to do today')));
-    expect(top('What to do today'), lessThan(top('Performance')));
-    expect(top('Performance'), lessThan(top('7 days')));
+    expect(top('What to do today'), lessThan(top('Performance management')));
+    expect(top('Performance management'), lessThan(top('7 days')));
     expect(top('7 days'), lessThan(top('Recent check-ins')));
     await bring(tester, find.text('6.9% faster'));
     await play(tester, 20);
@@ -688,6 +688,52 @@ void main() {
     expect(find.textContaining('Day 4 of 7'), findsWidgets);
     await shot(tester, 'report_so_far');
     expect(find.text('Save note'), findsNothing);
+    await closeApp(tester);
+  });
+
+  testWidgets('a coach sees the whole team and times the squad', (
+    tester,
+  ) async {
+    final api = FakeApi();
+    await openApp(tester, api: api, stored: signedIn('coach'));
+    await tester.scrollUntilVisible(
+      find.text('Performance management'),
+      250,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
+    await play(tester, 20);
+    await shot(tester, 'team_home');
+    await press(tester, find.text('Performance management'), 30);
+    expect(find.text('Performance Management'), findsWidgets);
+    await shot(tester, 'team_page');
+    double top(String text) => tester.getTopLeft(find.text(text).last).dy;
+    expect(top('500 m: 4.9% slower.'), lessThan(top('500 m: 7% faster.')));
+
+    await press(tester, find.text('Time the squad'), 20);
+    await shot(tester, 'team_time');
+    await bring(tester, find.text('Save results'));
+    await press(tester, find.text('Save results'));
+    expect(find.text('Enter at least one result.'), findsOneWidget);
+    // The first box is what was measured, then everybody by name.
+    final boxes = find.byType(TextField);
+    await tester.enterText(boxes.at(1), '47.2');
+    await tester.enterText(boxes.at(2), 'fast');
+    await bring(tester, find.text('Save results'));
+    await press(tester, find.text('Save results'));
+    expect(find.text('Check Bilal.'), findsOneWidget);
+    expect(api.sent.any((r) => r.path == '/performance/squad'), isFalse);
+    await tester.enterText(boxes.at(2), '1:05.3');
+    await bring(tester, find.text('Save results'));
+    await press(tester, find.text('Save results'), 30);
+    final body =
+        api.sent.singleWhere((r) => r.path == '/performance/squad').body!
+            as Map;
+    expect((body['metric'], body['unit']), ('500 m', 'sec'));
+    expect(body['results'], [
+      {'athlete_name': 'Asha Rane', 'value': 47.2},
+      {'athlete_name': 'Bilal Khan', 'value': 65.3},
+    ]);
+    expect(find.text('Saved 500 m for 2 people.'), findsOneWidget);
     await closeApp(tester);
   });
 }

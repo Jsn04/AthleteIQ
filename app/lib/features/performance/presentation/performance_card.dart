@@ -99,7 +99,7 @@ class _PerformanceCardState extends ConsumerState<PerformanceCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Performance',
+                      'Performance management',
                       style: tx(18, Tw.ink, weight: bold, tracking: tight),
                     ),
                     Text(

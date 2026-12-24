@@ -162,7 +162,7 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
               children: [
                 for (final (i, label) in [
                   'Now',
-                  'Trends',
+                  'Performance',
                   'History',
                   'Injuries',
                 ].indexed)
@@ -175,7 +175,7 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
             )
           else
             GlideBar(
-              options: const ['Now', 'Trends', 'History', 'Injuries'],
+              options: const ['Now', 'Performance', 'History', 'Injuries'],
               picked: _part,
               onPick: (i) => setState(() => _part = i),
             ),
@@ -187,7 +187,9 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
             ],
             1 => [
               PerformanceCard(_name, coach: true),
-              const Gap(18),
+              const Gap(26),
+              const SectionLabel('Wellness over time'),
+              const Gap(12),
               ..._trends(history),
             ],
             2 => _past(gym, logs, history, attendance),

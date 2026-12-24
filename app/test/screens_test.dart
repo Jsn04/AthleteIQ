@@ -32,6 +32,7 @@ final _pages = <({String who, bool gym, String at})>[
     (who: 'coach', gym: false, at: at),
   (who: 'coach', gym: true, at: AppRoutes.home),
   (who: 'coach', gym: true, at: AppRoutes.trainingLog),
+  (who: 'coach', gym: false, at: AppRoutes.performance),
   (who: 'coach', gym: true, at: AppRoutes.athlete(FakeApi.names[2])),
   (who: 'athlete', gym: true, at: AppRoutes.home),
 ];

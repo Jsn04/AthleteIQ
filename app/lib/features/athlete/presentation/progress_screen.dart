@@ -62,8 +62,8 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
         : null;
 
     return AppPage(
-      title: 'Progress',
-      sub: 'How you are trending',
+      title: 'Performance',
+      sub: 'How you are doing over time',
       onRefresh: refresh,
       children: [
         if (!loaded.hasValue)

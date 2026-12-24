@@ -98,6 +98,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
     msg += `\n`;
 
     msg += `📅 *Attendance:* ${report.sessions_present}/${report.sessions_total} sessions (${report.attendance_pct}%)\n`;
+    if (report.performance) msg += `⏱ *Performance:* ${report.performance}\n`;
 
     if (report.acwr > 0) {
       const acwrLabel = report.acwr > 1.5 ? 'Too much — rest needed'
@@ -450,6 +451,13 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
             </p>
           </div>
         </div>
+
+        {report.performance && (
+          <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
+            <p className="text-gray-500 text-[10px] uppercase font-bold mb-2">Performance over time</p>
+            <p className="text-gray-100 text-sm font-bold leading-relaxed">{report.performance}</p>
+          </div>
+        )}
 
         {/* trend graph */}
         <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">

@@ -12,6 +12,7 @@ import '../../features/gym/presentation/training_log_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/messages/presentation/messages_screen.dart';
 import '../../features/mindlab/presentation/mindlab_screen.dart';
+import '../../features/performance/presentation/team_performance_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/join_screen.dart';
 import '../../features/sessions/presentation/session_planner_screen.dart';
@@ -33,6 +34,7 @@ const _staffOnly = {
   AppRoutes.planner,
   AppRoutes.messages,
   AppRoutes.trainingLog,
+  AppRoutes.performance,
 };
 
 /// Where somebody has to be instead of [at], or null if they may stay.
@@ -95,6 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page(AppRoutes.planner, (_) => const SessionPlannerScreen()),
       page(AppRoutes.messages, (_) => const MessagesScreen()),
       page('/messages/:name', (s) => MessagesScreen(initialName: name(s))),
+      page(AppRoutes.performance, (_) => const TeamPerformanceScreen()),
       page(AppRoutes.trainingLog, (_) => const TrainingLogScreen()),
       page(AppRoutes.academy, (_) => const AcademyProfileScreen()),
       page('/athlete/:name', (s) => AthleteProfileScreen(name: name(s))),

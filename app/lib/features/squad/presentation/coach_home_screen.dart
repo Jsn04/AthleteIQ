@@ -9,6 +9,8 @@ import '../../../core/ui/ping_dot.dart';
 import '../../../core/ui/polling.dart';
 import '../../athlete/presentation/widgets/athlete_cards.dart' show LoadFailed;
 import '../../auth/application/auth_providers.dart';
+import '../../performance/application/performance_providers.dart';
+import '../../performance/presentation/team_performance_card.dart';
 import '../application/squad_providers.dart';
 import 'widgets/add_athlete.dart';
 import 'widgets/dashboard.dart';
@@ -30,7 +32,10 @@ class _CoachHomeScreenState extends ConsumerState<CoachHomeScreen>
   String? _answers;
 
   @override
-  void poll() => refreshSquad(ref);
+  void poll() {
+    refreshSquad(ref);
+    ref.invalidate(teamPerformanceProvider);
+  }
 
   @override
   void initState() {
@@ -103,6 +108,8 @@ class _CoachHomeScreenState extends ConsumerState<CoachHomeScreen>
           const Gap(14),
           const LookFirst(key: ValueKey('first')),
           const Gap(22),
+          const TeamPerformanceCard(key: ValueKey('performance')),
+          const Gap(12),
           const PlanToday(key: ValueKey('plan')),
           const Gap(12),
           const SquadFeels(key: ValueKey('feels')),

@@ -20,6 +20,7 @@ class AppRoutes {
   static const meditation = '/meditation';
   static const vitals = '/vitals';
   static const athletes = '/athletes';
+  static const performance = '/performance';
   static const planner = '/session-planner';
   static const messages = '/messages';
   static const trainingLog = '/training-log';

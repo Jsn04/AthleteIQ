@@ -481,7 +481,7 @@ class _StatCardState extends State<StatCard> {
       children: [
         Row(
           children: [
-            Expanded(child: Label(widget.label)),
+            Expanded(child: Label(widget.label, size: 14.5)),
             if (widget.icon != null || widget.info != null)
               Icon(
                 widget.icon ?? Icons.info_outline_rounded,
@@ -496,13 +496,13 @@ class _StatCardState extends State<StatCard> {
           alignment: Alignment.centerLeft,
           child: Figure(
             widget.value,
-            style: score(40, widget.colour ?? Tw.ink),
+            style: score(46, widget.colour ?? Tw.ink),
           ),
         ),
         if (widget.sub != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(widget.sub!, style: tx(12, Tw.gray500, height: 1.35)),
+            child: Text(widget.sub!, style: tx(13.5, Tw.gray500, height: 1.35)),
           ),
         AnimatedSize(
           duration: const Duration(milliseconds: 220),

@@ -48,7 +48,11 @@ class Query:
         return self
 
     def order(self, _, desc=False):
-        self.down = desc
+        self.down = self.down or desc
+        return self
+
+    def range(self, a, b):
+        self.part = slice(a, b + 1)
         return self
 
     def limit(self, _):
@@ -80,6 +84,7 @@ class Query:
         elif kind == "delete":
             self.rows[:] = [r for r in self.rows if r not in found]
         found = sorted(found, key=lambda r: str(r.get("created_at")), reverse=self.down)
+        found = found[getattr(self, "part", slice(None))]
         return types.SimpleNamespace(data=[dict(r) for r in found], count=len(found))
 
 
@@ -250,6 +255,48 @@ class PerformanceTest(unittest.TestCase):
                                    created_at=(datetime.now(timezone.utc) - timedelta(days=d, hours=2)).isoformat()) for d in range(13, -1, -1)]
         T["checkins"] = [{**c, "energy": 9, "sleep": 3, "soreness": 8} for c in T["checkins"]]
         self.assertEqual(self.see()["title"], "Improving, but at a cost")
+
+    def test_the_whole_team_agrees_with_each_page(self):
+        now = datetime.now(timezone.utc)
+        T["athletes"] = [dict(id=str(i), academy_id="a1", name=n, sport="Skating", is_deleted=n == "Gone")
+                         for i, n in enumerate(("Asha", "Bilal", "Chitra", "Dev", "Gone"))]
+        times = {"Asha": (52, 50), "Bilal": (50, 52), "Chitra ": (50, 50), "Dev": (50,), "Gone": (50, 40)}
+        T["performance_logs"] = [
+            dict(id=f"{n}{i}", academy_id="a1", athlete_name=n, metric="500 m", unit="sec", value=v, lower_is_better=True,
+                 created_at=(now - timedelta(days=20 - 7 * i)).isoformat()) for n, vs in times.items() for i, v in enumerate(vs)]
+        # More rows than the database hands out in one go.
+        T["checkins"] = [dict(id=i, academy_id="a1", athlete_name="Bilal" if i % 2 else "Asha", energy=8, sleep=8, soreness=2, mood=8,
+                              created_at=(now - timedelta(minutes=30 * i)).isoformat()) for i in range(2300)]
+        got = self.client.get("/performance?academy_id=a1").json()
+        by = {t["name"]: t for t in got["team"]}
+        self.assertEqual({n: t["group"] for n, t in by.items()},
+                         {"Asha": "improving", "Bilal": "slipping", "Chitra": "steady", "Dev": "none"})
+        self.assertEqual((by["Dev"]["results"], by["Asha"]["headline"]), (1, "500 m: 3.8% faster."))
+        self.assertEqual(got["measured"], [{"metric": "500 m", "unit": "sec", "count": 4}])
+        self.assertEqual(len(performance._whole_team("checkins", "a1", 63)["asha"]), 1150)
+        for n in ("Asha", "Bilal"):
+            one = self.client.get(f"/performance/{n}?academy_id=a1").json()["picture"]
+            self.assertEqual((one["title"], one["level"]), (by[n]["title"], by[n]["level"]))
+        self.assertEqual(self.client.get("/performance?academy_id=a2").json()["team"], [])
+
+    def test_timing_the_squad_saves_everybody_or_nobody(self):
+        send = lambda results, **k: self.client.post("/performance/squad?academy_id=a1", json={
+            "metric": "500 m", "unit": "sec", "results": results, **k}).status_code
+        two = [{"athlete_name": "Asha", "value": 47.2}, {"athlete_name": " Bilal ", "value": 51}]
+        self.assertEqual(send([two[0], {"athlete_name": "Dev", "value": "fast"}]), 422)
+        for bad in ([], None, [{"value": 5}], ["x" and {}]):
+            self.assertEqual(send(bad), 422)
+        self.assertEqual((send(two, unit="miles"), send(two, metric="Coach rating")), (422, 422))
+        self.assertEqual(T.get("performance_logs", []), [])
+        self.assertEqual(send(two), 200)
+        self.assertEqual([(r["athlete_name"], r["value"], r["lower_is_better"]) for r in T["performance_logs"]],
+                         [("Asha", 47.2, True), ("Bilal", 51.0, True)])
+
+    def test_the_report_has_a_line_about_results(self):
+        self.history([52, 51, 50, 49, 48, 47], [], [])
+        with patch.dict(sys.modules, {"routes.performance": performance}):
+            self.assertEqual(reports._timed_results("Asha", "a1"), "500 m: 5.9% faster.")
+            self.assertEqual(reports._timed_results("Nobody", "a1"), "")
 
     def test_what_the_coach_wrote_is_not_shown_to_the_athlete(self):
         self.history([47, 48, 49, 50, 51, 52], ["Sore and tired, struggled"] * 8, [3] * 10)

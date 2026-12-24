@@ -122,7 +122,7 @@ export default function Performance({ academyId, name, coach = false, className 
         <section className={`bg-gray-800 rounded-2xl p-5 sm:p-6 border border-gray-700 ${className}`} aria-label="Performance">
             <div className="flex justify-between items-start gap-4 flex-wrap mb-5">
                 <div>
-                    <h2 className="text-lg font-black text-white tracking-tight">Performance</h2>
+                    <h2 className="text-lg font-black text-white tracking-tight">Performance management</h2>
                     <p className="text-gray-500 text-xs mt-0.5">{coach ? "Results, your notes and their check-ins together" : 'Your results and check-ins together'}</p>
                 </div>
                 {coach && data && !adding && (

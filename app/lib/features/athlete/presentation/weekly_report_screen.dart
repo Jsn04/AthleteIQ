@@ -383,6 +383,14 @@ class _WeeklyReportState extends ConsumerState<WeeklyReport> {
             ),
           ],
         ),
+        if ('${r['performance'] ?? ''}'.isNotEmpty)
+          _card('Performance over time', [
+            const SizedBox(height: 8),
+            Text(
+              '${r['performance']}',
+              style: tx(16, Tw.ink, weight: semibold, height: 1.45),
+            ),
+          ]),
         _card('Energy through the week', [
           const SizedBox(height: 16),
           _energy(r),

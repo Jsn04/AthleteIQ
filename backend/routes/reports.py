@@ -52,6 +52,25 @@ def week_verdict(average: float, change: float, last: float) -> str:
     return "Slightly below last week" if change > -1.5 else "Needs attention this week"
 
 
+def _timed_results(athlete_name: str, academy_id: str) -> str:
+    """How their times have moved, in one line for a parent. Blank until there are two."""
+    try:
+        since = (datetime.now(timezone.utc) - timedelta(days=180)).isoformat()
+        rows = safe_query(lambda sb: sb.table("performance_logs").select("*")
+                          .eq("athlete_name", athlete_name).eq("academy_id", academy_id)
+                          .gte("created_at", since).order("created_at").limit(400).execute()).data or []
+        from routes.performance import NOTE, timing_part, trend
+        by_metric: dict = {}
+        for r in rows:
+            if r["metric"] != NOTE:
+                by_metric.setdefault(r["metric"].strip().casefold(), []).append(r)
+        part = timing_part([trend(r) for r in by_metric.values()], False)
+        return part["text"] if part else ""
+    except Exception as e:
+        log.warning("results left out of the report: %s", e)
+        return ""
+
+
 async def build_report(athlete_name: str, academy_id: str, week_start: date, day: int = 7) -> dict:
     week_end = week_start + timedelta(days=6)
     week_start_str = week_start.isoformat()
@@ -64,7 +83,7 @@ async def build_report(athlete_name: str, academy_id: str, week_start: date, day
     # --- fetch all data in parallel ---
     (
         checkins_res, training_res, gym_sessions_res, injuries_res,
-        attendance_res, last_checkins_res, month_res
+        attendance_res, last_checkins_res, month_res, results_res
     ) = await asyncio.gather(
         asyncio.to_thread(lambda: safe_query(lambda sb: sb.table("checkins").select("*")
             .eq("athlete_name", athlete_name).eq("academy_id", academy_id)
@@ -98,6 +117,7 @@ async def build_report(athlete_name: str, academy_id: str, week_start: date, day
         asyncio.to_thread(lambda: safe_query(lambda sb: sb.table("training_logs").select("*")
             .eq("athlete_name", athlete_name).eq("academy_id", academy_id)
             .order("created_at", desc=True).limit(60).execute())),
+        asyncio.to_thread(lambda: _timed_results(athlete_name, academy_id)),
     )
 
     checkins = last_of_each_day(checkins_res.data or [])
@@ -301,6 +321,7 @@ Rules:
         "trend_summary": ai_data.get("trend_summary", ""),
         "next_steps": ai_data.get("next_steps", []),
         "flag_descriptions": ai_data.get("flag_descriptions", []),
+        "performance": results_res,
     }
 
     return report_data

@@ -169,6 +169,50 @@ class Performance {
       picture == null && results.isEmpty && weeks.every((w) => w == 0);
 }
 
+/// One athlete's line on the team page.
+class TeamLine {
+  TeamLine(Json r)
+    : id = r['id'],
+      name = '${r['name'] ?? ''}',
+      sport = '${r['sport'] ?? ''}',
+      group = '${r['group'] ?? 'none'}',
+      results = (r['results'] as num? ?? 0).toInt(),
+      level = '${r['level'] ?? ''}',
+      title = '${r['title'] ?? ''}',
+      text = '${r['text'] ?? ''}',
+      headline = '${r['headline'] ?? ''}';
+
+  final Object? id;
+  final String name;
+  final String sport;
+
+  /// improving, steady, slipping, or none before there are two results.
+  final String group;
+  final int results;
+  final String level;
+  final String title;
+  final String text;
+  final String headline;
+}
+
+typedef Measured = ({String metric, String unit});
+
+class TeamPerformance {
+  TeamPerformance(Json r)
+    : team = [for (final t in rowsOf(r['team'])) TeamLine(t)],
+      measured = [
+        for (final m in rowsOf(r['measured']))
+          (metric: '${m['metric']}', unit: '${m['unit']}'),
+      ];
+
+  TeamPerformance.of(this.team, this.measured);
+
+  final List<TeamLine> team;
+
+  /// What has been measured before, the most common first.
+  final List<Measured> measured;
+}
+
 class PerformanceRepository {
   PerformanceRepository(this._api);
 
@@ -186,6 +230,30 @@ class PerformanceRepository {
     );
     return Performance(r is Json ? r : const {});
   }
+
+  Future<TeamPerformance> team(String academyId) async {
+    final r = await _api.get('/performance', query: {'academy_id': academyId});
+    return TeamPerformance(r is Json ? r : const {});
+  }
+
+  /// One thing measured for several athletes. All are saved, or none.
+  Future<void> addSquad(
+    String academyId, {
+    required String metric,
+    required String unit,
+    required Map<String, num> results,
+  }) => _api.post(
+    '/performance/squad',
+    {
+      'metric': metric,
+      'unit': unit,
+      'results': [
+        for (final MapEntry(:key, :value) in results.entries)
+          {'athlete_name': key, 'value': value},
+      ],
+    },
+    query: {'academy_id': academyId},
+  );
 
   /// Returns the saved result's id, so that it can be taken back.
   Future<Object?> add(
