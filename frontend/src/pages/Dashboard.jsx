@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { whatsappNumber } from '../components/profile/profile';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Title from '../components/motion/Title';
 import api, { warmup } from '../api';
 import { readyText } from '../components/common/risk';
@@ -9,6 +9,9 @@ import StatCard from '../components/common/StatCard';
 import RiskBadge from '../components/common/RiskBadge';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import CheckinSignals from '../components/common/CheckinSignals';
+import CoachSidebar from '../components/squad/CoachSidebar';
+import Overview from '../components/squad/Overview';
+import { today } from '../components/squad/squad';
 import BulkLogModal from './BulkLogModal';
 import TopLoader from '../components/common/TopLoader';
 
@@ -683,6 +686,10 @@ function Dashboard() {
   const [sessionStart, setSessionStart] = useState('17:00');
   const [sessionEnd, setSessionEnd] = useState('19:00');
   const [savingSessionTime, setSavingSessionTime] = useState(false);
+  // Two pages of one component, so the scores are only loaded once.
+  const [params] = useSearchParams();
+  const view = params.get('view') === 'athletes' ? 'athletes' : 'dashboard';
+  useEffect(() => { window.scrollTo(0, 0); }, [view]);
   const navigate = useNavigate();
   const prevCheckinsRef = useRef(null);
   const retryTimerRef = useRef(null);
@@ -928,10 +935,14 @@ function Dashboard() {
     </div>
   );
 
+  const attention = visibleAthletes.filter(a => today(a, checkins, insights[a.name], injuryRisks[a.name]).look).length;
+
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 sm:p-6 md:p-10">
+    <div className="min-h-screen bg-gray-900 text-white lg:flex">
+      <CoachSidebar page={view} attention={attention} total={visibleAthletes.length} />
+      <div className="flex-1 min-w-0 p-4 sm:p-6 md:p-10">
       <TopLoader loading={loading} />
-      <div className="page-enter max-w-6xl mx-auto">
+      <div className="page-enter max-w-6xl mx-auto" key={view}>
 
         {/* ── Header ── */}
         <div className="mb-8">
@@ -1046,7 +1057,7 @@ function Dashboard() {
         </div>
 
         {/* ── Stat Cards ── */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-10">
+        {view === 'athletes' && <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-10">
           <StatCard label={isGym ? 'Total Members' : (coachSport ? `${coachSport} Athletes` : 'Total Athletes')} value={visibleAthletes.length} color="text-white" />
           <StatCard label={isGym ? 'Checked In Today' : 'Active Today'} value={checkedInToday} color="text-emerald-400" />
           <StatCard label="High Risk" value={highRiskCount} color="text-rose-400" />
@@ -1056,7 +1067,7 @@ function Dashboard() {
             value={Object.values(attendance).filter(s => s === 'absent').length}
             color="text-gray-400"
           />
-        </div>
+        </div>}
 
         {/* ── Session Logging Reminder ── */}
         {sessionStatus && sessionStatus.reminder_level !== 'none' && !sessionStatus.logged_today && (
@@ -1145,6 +1156,8 @@ function Dashboard() {
               )}
             </div>
           )
+        ) : view === 'dashboard' ? (
+          <Overview athletes={visibleAthletes} checkins={checkins} insights={insights} risks={injuryRisks} attendance={attendance} gym={isGym} />
         ) : isGym ? (
           <GymSection
             athletes={visibleAthletes}
@@ -1174,6 +1187,7 @@ function Dashboard() {
             ))}
           </div>
         )}
+      </div>
       </div>
 
       {showBulkModal && (
