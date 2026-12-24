@@ -29,43 +29,27 @@ def get_week_start(d: date = None) -> date:
 
 
 
-def calculate_acwr(training_logs: list) -> dict:
-    if not training_logs:
-        return {"acwr": 0.0, "acute_load": 0, "chronic_load": 0, "risk_tier": "No Data"}
-    intensity_map = {"Low": 0.6, "Medium": 1.0, "High": 1.4}
+def training_load(rows: list, now=None) -> dict:
+    """The training load ratio, the same one the dashboard shows."""
+    from routes.ai import calculate_readiness
+    m = calculate_readiness(rows, [], now=now)
+    if not m["has_acwr"]:
+        return {"acwr": 0.0, "acute_load": m["acute_load"], "chronic_load": 0, "risk_tier": "No Data"}
+    return {"acwr": m["acwr"], "acute_load": m["acute_load"],
+            "chronic_load": round(m["chronic_load"] / 4), "risk_tier": m["risk_tier"]}
 
-    def session_load(log):
-        duration = log.get("duration") or 0
-        if duration == 0:
-            return 0
-        rpe = log.get("rpe") or 5
-        multiplier = intensity_map.get(log.get("intensity", "Medium"), 1.0)
-        return duration * rpe * multiplier
 
-    all_loads = [session_load(l) for l in training_logs if session_load(l) > 0]
-    if not all_loads:
-        return {"acwr": 0.0, "acute_load": 0, "chronic_load": 0, "risk_tier": "No Data"}
-
-    acute_count = min(3, len(all_loads))
-    acute_load = sum(all_loads[:acute_count])
-    chronic_load = sum(all_loads) / len(all_loads) * acute_count
-    acwr = round(acute_load / chronic_load, 2) if chronic_load else 0.0
-
-    if acwr < 0.8:
-        risk_tier = "Undertraining"
-    elif acwr <= 1.3:
-        risk_tier = "Optimal"
-    elif acwr <= 1.5:
-        risk_tier = "Caution"
-    else:
-        risk_tier = "High Risk"
-
-    return {
-        "acwr": acwr,
-        "acute_load": round(acute_load),
-        "chronic_load": round(chronic_load),
-        "risk_tier": risk_tier,
-    }
+def week_verdict(average: float, change: float, last: float) -> str:
+    """How the week went, from scores out of 10."""
+    if last and change >= 1.5:
+        return "Much better than last week"
+    if last and change >= 0.5:
+        return "Doing better than last week"
+    if average and average < 4.5:
+        return "Still low, needs attention" if last and last < 4.5 else "Low this week, needs attention"
+    if not last or change > -0.5:
+        return "About the same as last week" if last else "First week of check-ins"
+    return "Slightly below last week" if change > -1.5 else "Needs attention this week"
 
 
 async def build_report(athlete_name: str, academy_id: str, week_start: date, day: int = 7) -> dict:
@@ -80,7 +64,7 @@ async def build_report(athlete_name: str, academy_id: str, week_start: date, day
     # --- fetch all data in parallel ---
     (
         checkins_res, training_res, gym_sessions_res, injuries_res,
-        attendance_res, last_checkins_res
+        attendance_res, last_checkins_res, month_res
     ) = await asyncio.gather(
         asyncio.to_thread(lambda: safe_query(lambda sb: sb.table("checkins").select("*")
             .eq("athlete_name", athlete_name).eq("academy_id", academy_id)
@@ -110,6 +94,10 @@ async def build_report(athlete_name: str, academy_id: str, week_start: date, day
             .is_("logged_by", "null")
             .gte("created_at", last_week_start).lte("created_at", last_week_end + "T23:59:59")
             .execute())),
+        # The load is this week against the last four, so it needs all of them.
+        asyncio.to_thread(lambda: safe_query(lambda sb: sb.table("training_logs").select("*")
+            .eq("athlete_name", athlete_name).eq("academy_id", academy_id)
+            .order("created_at", desc=True).limit(60).execute())),
     )
 
     checkins = last_of_each_day(checkins_res.data or [])
@@ -130,7 +118,7 @@ async def build_report(athlete_name: str, academy_id: str, week_start: date, day
     last_checkins = last_of_each_day(last_checkins_res.data or [])
 
     # --- compute numbers ---
-    acwr_data = calculate_acwr(training)
+    acwr_data = training_load(month_res.data or [])
 
     readiness_scores = []
     for c in checkins:
@@ -186,16 +174,7 @@ async def build_report(athlete_name: str, academy_id: str, week_start: date, day
                 deception_count += 1
 
     # verdict
-    if delta >= 5:
-        verdict = "Much better than last week"
-    elif delta >= 1:
-        verdict = "Doing better than last week"
-    elif delta >= -1:
-        verdict = "About the same as last week"
-    elif delta >= -5:
-        verdict = "Slightly below last week"
-    else:
-        verdict = "Needs attention this week"
+    verdict = week_verdict(avg_readiness, delta, last_avg)
 
     # --- build AI prompt ---
     readiness_text = "\n".join([
@@ -276,7 +255,8 @@ Rules:
 - If there are active injuries, one next_step must address them
 - If deception_count > 1, one next_step must mention checking in honestly"""
 
-    raw = await call_llm(prompt, max_tokens=600)
+    # Room for the whole answer, in a shape the provider guarantees.
+    raw = await call_llm(prompt, max_tokens=1400, temperature=0.4, timeout=30, json_mode=True)
 
     # parse AI response
     try:

@@ -7,9 +7,11 @@ module level for connection pooling.
 """
 
 import asyncio
+import re
+import time
 from typing import Optional
 
-from config import AI_PROVIDER, AI_MODEL, GROQ_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY
+from config import AI_PROVIDER, AI_MODEL, ASSISTANT_MODEL, GROQ_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY
 
 _LLM_TIMEOUT = 15  # seconds — fail fast on Render free tier
 
@@ -48,6 +50,18 @@ def _get_anthropic():
 RATE_LIMIT_MSG = "AI coach is resting — refresh in a moment."
 _RATE_LIMIT_MSG = RATE_LIMIT_MSG
 
+# Each model has a daily allowance of its own. One that is used up is left
+# alone until the provider said to come back, and the other answers meanwhile.
+_resting: dict = {}
+
+
+def _rest(model: str, err: str):
+    wait = re.search(r"try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(m?)s)?", err)
+    h, m, sec, milli = wait.groups() if wait else (None, None, None, None)
+    seconds = int(h or 0) * 3600 + int(m or 0) * 60 + float(sec or 0) / (1000 if milli else 1)
+    _resting[model] = time.monotonic() + min(max(seconds, 1), 900)
+
+
 _JSON = {"response_format": {"type": "json_object"}}
 
 
@@ -71,26 +85,32 @@ def _call_llm_sync(prompt: str, max_tokens: int = 250,
 
     if AI_PROVIDER == "groq":
         client = _get_groq()
-        try:
-            response = client.chat.completions.create(
-                model=model or AI_MODEL,
-                max_tokens=max_tokens,
-                temperature=temperature,
-                timeout=timeout or _LLM_TIMEOUT,
-                # gpt-oss are reasoning models: without a reasoning budget cap
-                # the thinking consumes max_tokens and content comes back empty.
-                reasoning_effort="low",
-                messages=turns,
-                **_JSON if json_mode else {},
-            )
-            return (response.choices[0].message.content or "").strip()
-        except Exception as e:
-            err = str(e)
-            if "rate_limit_exceeded" in err or "429" in err:
-                return _RATE_LIMIT_MSG
-            if "timeout" in err.lower() or "timed out" in err.lower():
-                return _RATE_LIMIT_MSG
-            raise
+        first = model or AI_MODEL
+        for name in dict.fromkeys((first, AI_MODEL, ASSISTANT_MODEL)):
+            if _resting.get(name, 0) > time.monotonic():
+                continue
+            try:
+                response = client.chat.completions.create(
+                    model=name,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                    timeout=timeout or _LLM_TIMEOUT,
+                    # gpt-oss are reasoning models: without a reasoning budget cap
+                    # the thinking consumes max_tokens and content comes back empty.
+                    reasoning_effort="low",
+                    messages=turns,
+                    **_JSON if json_mode else {},
+                )
+                return (response.choices[0].message.content or "").strip()
+            except Exception as e:
+                err = str(e)
+                if "rate_limit_exceeded" in err or "429" in err:
+                    _rest(name, err)
+                    continue
+                if "timeout" in err.lower() or "timed out" in err.lower():
+                    return _RATE_LIMIT_MSG
+                raise
+        return _RATE_LIMIT_MSG
 
     elif AI_PROVIDER == "openai":
         client = _get_openai()

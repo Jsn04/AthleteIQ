@@ -189,6 +189,23 @@ class PerformanceTest(unittest.TestCase):
                 (("23T03:49:20", 8), ("23T03:16:00", 3), ("22T03:00:00", 7))]
         self.assertEqual([r["energy"] for r in reports.last_of_each_day(rows)], [7, 8])
 
+    def test_the_report_agrees_with_the_dashboard(self):
+        now = datetime(2026, 12, 24, 6, tzinfo=timezone.utc)
+        rows = [{"created_at": (now - timedelta(days=d)).isoformat(), "duration": 90, "rpe": 8, "intensity": "High"}
+                for d in range(1, 15)]
+        with patch.dict(sys.modules, {"routes.ai": ai}):
+            got = reports.training_load(rows, now)
+            self.assertEqual((got["acwr"], got["risk_tier"]), (2.0, "High Risk"))
+            self.assertEqual(ai.calculate_readiness(rows, [], [], now)["acwr"], got["acwr"])
+            self.assertEqual(reports.training_load(rows[:3], now)["risk_tier"], "No Data")
+
+    def test_the_verdict_on_a_week(self):
+        for args, start in (((3.0, -.1, 3.1), "Still low"), ((3.0, -3, 6.0), "Low this week"), ((7.6, -.2, 7.8), "About the same"),
+                            ((8, 2, 6), "Much better"), ((7, .6, 6.4), "Doing better"), ((6, -1, 7), "Slightly below"),
+                            ((5, -2, 7), "Needs attention"), ((7, 7, 0), "First week"), ((3, 1.6, 1.4), "Much better")):
+            with self.subTest(args=args):
+                self.assertTrue(reports.week_verdict(*args).startswith(start), reports.week_verdict(*args))
+
     def test_a_score_without_the_assistant(self):
         self.assertEqual(ai._read_insight("", 71), {})
 
