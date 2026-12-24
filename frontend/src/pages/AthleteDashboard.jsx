@@ -210,7 +210,7 @@ export default function AthleteDashboard() {
           />
           <StatCard
             label="Active Days"
-            value={history.length}
+            value={new Set(history.map(h => h.date)).size}
             color="text-white"
           />
         </div>

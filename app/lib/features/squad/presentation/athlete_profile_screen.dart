@@ -399,49 +399,7 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
       }
     }
     return [
-      AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Label(
-              'What we noticed',
-              size: 12,
-              icon: Icons.insights_rounded,
-            ),
-            const Gap(8),
-            Text(
-              noticed ?? 'This fills in after the first check-in.',
-              style: tx(
-                15.5,
-                noticed == null ? Tw.gray500 : Tw.ink,
-                height: 1.5,
-              ),
-            ),
-            if (todo != null) ...[
-              const Gap(14),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                decoration: BoxDecoration(
-                  color: Tw.indigo500.withValues(alpha: .12),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'What to do today',
-                      style: tx(13, Tw.indigo400, weight: semibold),
-                    ),
-                    const Gap(3),
-                    Text(todo, style: tx(15.5, Tw.ink, height: 1.45)),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+      AdviceCard(noticed, todo),
       const Gap(12),
       AppCard(
         child: Column(

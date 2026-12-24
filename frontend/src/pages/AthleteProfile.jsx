@@ -318,7 +318,7 @@ function AthleteProfile() {
             info="Acute:Chronic Workload Ratio — compares your last 7 days of training load to your 28-day average to flag injury risk from sudden spikes."
           />
           )}
-          <StatCard label="Active Days" value={history.length} color="text-white" />
+          <StatCard label="Active Days" value={new Set(history.map(h => h.date)).size} color="text-white" />
         </div>
 
         <Performance coach academyId={academyId} name={name} className="mb-6" key={`performance-${logged}`} />

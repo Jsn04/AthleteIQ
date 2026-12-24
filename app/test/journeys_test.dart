@@ -631,6 +631,14 @@ void main() {
   ) async {
     await openApp(tester, api: FakeApi(), stored: signedIn('athlete'));
     await press(tester, find.text('Progress'), 20);
+    await shot(tester, 'progress_top');
+    // The numbers, then the advice, then everything over time.
+    double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+    expect(top('Injury risk'), lessThan(top('What we noticed')));
+    expect(top('What we noticed'), lessThan(top('What to do today')));
+    expect(top('What to do today'), lessThan(top('Performance')));
+    expect(top('Performance'), lessThan(top('7 days')));
+    expect(top('7 days'), lessThan(top('Recent check-ins')));
     await bring(tester, find.text('6.9% faster'));
     await play(tester, 20);
     await shot(tester, 'perf_athlete');

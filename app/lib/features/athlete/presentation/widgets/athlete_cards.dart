@@ -21,6 +21,12 @@ List<Json> lastWeek(List<Json> rows) {
   ];
 }
 
+/// On how many different days they checked in. Twice in a day is one day.
+int daysWith(List<Json> rows) => {
+  for (final r in rows)
+    if (rowTime(r) case final at?) (at.year, at.month, at.day),
+}.length;
+
 /// Oldest first, with the date as it is printed under the chart.
 List<Json> chartRows(Iterable<Json> newestFirst) => [
   for (final r in newestFirst.toList().reversed)
@@ -80,8 +86,57 @@ List<Widget> headlineCards(Json? insight, Json? risk, int days) {
       sub: loadMeaning(acwr) ?? acwrWord(acwr),
       info: acwrInfo,
     ),
-    StatCard(label: 'Active days', value: days, sub: 'With a check-in'),
+    StatCard(
+      label: 'Active days',
+      value: days,
+      sub: 'Check-ins in the last 7 days',
+    ),
   ];
+}
+
+/// What the assistant saw in the answers, and what to do about it.
+class AdviceCard extends StatelessWidget {
+  const AdviceCard(this.noticed, this.todo, {super.key});
+
+  final String? noticed;
+  final String? todo;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Label('What we noticed', size: 12, icon: Icons.insights_rounded),
+        const Gap(8),
+        Text(
+          noticed ?? 'This fills in after the first check-in.',
+          style: tx(15.5, noticed == null ? Tw.gray500 : Tw.ink, height: 1.5),
+        ),
+        if (todo != null) ...[
+          const Gap(14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            decoration: BoxDecoration(
+              color: Tw.indigo500.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'What to do today',
+                  style: tx(13, Tw.indigo400, weight: semibold),
+                ),
+                const Gap(3),
+                Text(todo!, style: tx(15.5, Tw.ink, height: 1.45)),
+              ],
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 class InjuryPrediction extends StatelessWidget {

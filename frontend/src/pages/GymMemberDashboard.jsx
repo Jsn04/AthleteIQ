@@ -212,7 +212,7 @@ export default function GymMemberDashboard() {
           />
           <StatCard
             label="Active Days"
-            value={history.length}
+            value={new Set(history.map(h => h.date)).size}
             color="text-white"
           />
         </div>

@@ -1,3 +1,6 @@
+import 'package:athleteiq/features/athlete/presentation/widgets/athlete_cards.dart'
+    show daysWith;
+
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -84,6 +87,18 @@ void main() {
       );
       expect(rows.map((r) => r.athleteName), ['Zara', 'Dev', 'Asha', 'Bilal']);
     });
+  });
+
+  test('two check-ins in a day are one active day', () {
+    expect(
+      daysWith([
+        {'created_at': '2026-12-23T06:00:00'},
+        {'created_at': '2026-12-23T09:00:00'},
+        {'created_at': '2026-12-22T06:00:00'},
+        {'created_at': null},
+      ]),
+      2,
+    );
   });
 
   group('squad readiness', () {

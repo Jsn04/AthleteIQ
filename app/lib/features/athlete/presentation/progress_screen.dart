@@ -12,6 +12,7 @@ import '../../gym/presentation/widgets/gym_parts.dart';
 import '../../performance/application/performance_providers.dart';
 import '../../performance/presentation/performance_card.dart';
 import '../application/athlete_providers.dart';
+import '../data/plain_words.dart' show plainSummary;
 import 'widgets/athlete_cards.dart';
 import 'widgets/member_cards.dart';
 
@@ -50,8 +51,15 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       (r['logged_by'] == 'trainer' ? logs : own).add(r);
     }
     final shown = _month ? own : lastWeek(own);
-    final cards = headlineCards(insight, risk, shown.length);
+    final cards = headlineCards(insight, risk, daysWith(lastWeek(own)));
     if (me.isGym) cards[2] = weekCard(logs, 'you');
+    final latest = own.firstOrNull;
+    // The assistant's words when it has some, or the answers put plainly.
+    final noticed = insight == null || readinessOf(insight) == null
+        ? null
+        : said(insight['athlete_advice']) != null
+        ? said(insight['athlete_message'])
+        : null;
 
     return AppPage(
       title: 'Progress',
@@ -71,6 +79,26 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             onTap: () => context.push(AppRoutes.checkIn),
           )
         else ...[
+          PairGrid(children: cards),
+          const Gap(12),
+          AdviceCard(
+            noticed ??
+                (latest == null
+                    ? null
+                    : plainSummary(
+                        latest,
+                        today:
+                            daysWith([
+                              latest,
+                              {'created_at': DateTime.now().toIso8601String()},
+                            ]) ==
+                            1,
+                      )),
+            adviceFor(insight, risk, latest),
+          ),
+          const Gap(12),
+          PerformanceCard(name),
+          const Gap(18),
           GlideBar(
             options: const ['7 days', '30 days'],
             picked: _month ? 1 : 0,
@@ -105,9 +133,6 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             AveragesCard(shown, days: _month ? 30 : 7),
             const Gap(12),
           ],
-          PairGrid(children: cards),
-          const Gap(12),
-          PerformanceCard(name),
           if (own.isNotEmpty) ...[
             const Gap(26),
             const SectionLabel('Recent check-ins'),
