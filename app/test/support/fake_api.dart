@@ -359,6 +359,39 @@ class FakeApi {
         ],
       };
       return {
+        'picture': blank
+            ? null
+            : {
+                'level': 'red',
+                'title': 'Slipping, and worn out',
+                'text': 'Results are dropping while they are run down: their check-ins and the coach\'s notes both show it. Rest comes first. Speed comes back once they recover.',
+                'parts': [
+                  {
+                    'key': 'timing',
+                    'label': 'Results',
+                    'direction': 'worse',
+                    'level': 'red',
+                    'text': '500 m: 4.9% slower, and 200 m and 1000 m too.',
+                    'points': [-49.4, -49.6, -50.4, -51.8, -52.7],
+                  },
+                  {
+                    'key': 'notes',
+                    'label': "Coach's notes",
+                    'direction': 'same',
+                    'level': 'red',
+                    'text': '5 of the last 5 notes are worrying.',
+                    'points': [-.3, -.7, -.3, -1, -1],
+                  },
+                  {
+                    'key': 'wellness',
+                    'label': 'Wellness',
+                    'direction': 'same',
+                    'level': 'red',
+                    'text': 'They feel worn out (29 out of 100).',
+                    'points': [40, 36, 30, 33, 29],
+                  },
+                ],
+              },
         'results': [
           if (!blank) ...[
             result('Coach rating', '/5', 'better', [3, 4.7, 56], [3, 3, 4, 5]),

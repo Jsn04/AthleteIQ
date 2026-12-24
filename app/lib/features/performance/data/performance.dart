@@ -107,20 +107,66 @@ class Result {
       : 'From ${shownResult(then, unit)} to ${shownResult(now, unit)}';
 }
 
+/// What one side of the picture says: results, the coach's notes or wellness.
+typedef PicturePart = ({
+  String key,
+  String label,
+
+  /// better, worse or same.
+  String direction,
+
+  /// green, yellow or red.
+  String level,
+  String text,
+
+  /// Oldest first, and up is always better.
+  List<double> points,
+});
+
+/// What the three sides say together.
+class Picture {
+  Picture(Json r)
+    : level = '${r['level'] ?? ''}',
+      title = '${r['title'] ?? ''}',
+      text = '${r['text'] ?? ''}',
+      parts = [
+        for (final p in rowsOf(r['parts']))
+          (
+            key: '${p['key']}',
+            label: '${p['label']}',
+            direction: '${p['direction']}',
+            level: '${p['level']}',
+            text: '${p['text']}',
+            points: [
+              for (final n in p['points'] as List? ?? const [])
+                if (n is num) n.toDouble(),
+            ],
+          ),
+      ];
+
+  final String level;
+  final String title;
+  final String text;
+  final List<PicturePart> parts;
+}
+
 class Performance {
   Performance(Json r)
-    : results = [for (final x in rowsOf(r['results'])) Result(x)],
+    : picture = r['picture'] is Json ? Picture(r['picture'] as Json) : null,
+      results = [for (final x in rowsOf(r['results'])) Result(x)],
       weeks = [
         for (final w in rowsOf(r['weeks']))
           (w['sessions'] as num? ?? 0).toInt(),
       ];
 
+  final Picture? picture;
   final List<Result> results;
 
   /// Sessions in each of the last weeks, oldest first.
   final List<int> weeks;
 
-  bool get isEmpty => results.isEmpty && weeks.every((w) => w == 0);
+  bool get isEmpty =>
+      picture == null && results.isEmpty && weeks.every((w) => w == 0);
 }
 
 class PerformanceRepository {
@@ -128,10 +174,15 @@ class PerformanceRepository {
 
   final ApiClient _api;
 
-  Future<Performance> of(String academyId, String name) async {
+  /// An athlete is not sent anything the coach wrote.
+  Future<Performance> of(
+    String academyId,
+    String name, {
+    required bool coach,
+  }) async {
     final r = await _api.get(
       '/performance/${Uri.encodeComponent(name)}',
-      query: {'academy_id': academyId},
+      query: {'academy_id': academyId, 'view': coach ? 'coach' : 'athlete'},
     );
     return Performance(r is Json ? r : const {});
   }

@@ -7,7 +7,7 @@ from db import safe_query
 from trial import require_active_trial
 from coach_alerts import check_coach_alerts
 from routes.ai import invalidate_ai_cache, analyze_checkin_text
-from routes.performance import rating_row
+from routes.performance import rating_row, read_notes
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -86,6 +86,7 @@ def log_training(data: dict, background_tasks: BackgroundTasks, academy_id: str 
         invalidate_ai_cache(athlete, academy_id)
         if result.data:
             background_tasks.add_task(check_coach_alerts, academy_id, athlete)
+            background_tasks.add_task(read_notes, academy_id, [{"athlete_name": athlete, "coach_notes": data.get("coach_notes", "")}])
         return {"message": "Training log saved", "data": result.data}
     except Exception as e:
         log.error("POST /wellness/training-log failed: %s", e)
@@ -126,6 +127,7 @@ def bulk_log_training(data: dict, background_tasks: BackgroundTasks, academy_id:
         if result.data:
             for name in {e["athlete_name"].strip() for e in logs}:
                 background_tasks.add_task(check_coach_alerts, academy_id, name)
+            background_tasks.add_task(read_notes, academy_id, rows)
         return {"message": f"{len(rows)} training logs saved", "count": len(rows), "data": result.data}
     except Exception as e:
         log.error("POST /wellness/bulk-training-log failed: %s", e)

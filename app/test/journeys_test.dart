@@ -570,6 +570,10 @@ void main() {
     await play(tester);
     await bring(tester, find.text('Trends'));
     await press(tester, find.text('Trends'), 20);
+    await play(tester, 30);
+    await shot(tester, 'picture');
+    expect(find.text('Slipping, and worn out'), findsOneWidget);
+    expect(find.text('5 of the last 5 notes are worrying.'), findsOneWidget);
     await bring(tester, find.text('6.9% faster'));
     expect(find.text('From 52.1 sec to 48.5 sec'), findsOneWidget);
     await play(tester, 20);

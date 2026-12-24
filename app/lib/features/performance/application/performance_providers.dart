@@ -14,6 +14,9 @@ final performanceProvider = FutureProvider.family<Performance, String>((
   name,
 ) async {
   final academy = ref.watch(sessionProvider.select((s) => s?.academyId));
+  final coach = ref.watch(isCoachProvider);
   if (academy == null || name.isEmpty) return Performance(const {});
-  return ref.read(performanceRepositoryProvider).of(academy, name);
+  return ref
+      .read(performanceRepositoryProvider)
+      .of(academy, name, coach: coach);
 });

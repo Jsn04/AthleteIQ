@@ -1,4 +1,5 @@
 """Performance, changing a name and the week so far. No database connection is made."""
+import asyncio
 import sys
 import types
 import unittest
@@ -10,6 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+import note_sentiment
 
 fake_db = types.ModuleType("db")
 fake_db.safe_query = None
@@ -67,7 +70,9 @@ class Query:
         found = [r for r in self.rows if all(w(r) for w in self.where)]
         kind, row = self.act or (None, None)
         if kind == "insert":
-            found = [{"id": f"n{len(self.rows) + 1}", "created_at": datetime.now(timezone.utc).isoformat(), **row}]
+            new = row if isinstance(row, list) else [row]
+            found = [{"id": f"n{len(self.rows) + i}", "created_at": datetime.now(timezone.utc).isoformat(), **r}
+                     for i, r in enumerate(new, 1)]
             self.rows += found
         elif kind == "update":
             for r in found:
@@ -99,7 +104,7 @@ class PerformanceTest(unittest.TestCase):
             change = patch.object(target, name, value)
             change.start()
             self.addCleanup(change.stop)
-        modules = patch.dict(sys.modules, {"routes.auth": auth})
+        modules = patch.dict(sys.modules, {"routes.auth": auth, "routes.ai": ai})
         modules.start()
         self.addCleanup(modules.stop)
         app = FastAPI()
@@ -169,6 +174,101 @@ class PerformanceTest(unittest.TestCase):
         self.assertEqual(self.rename("Anybody", athlete="9").status_code, 404)
         self.assertEqual(self.rename("Jinesh", goal="Same").status_code, 200)
         self.assertEqual(len(self.renamed), 1)
+
+    def test_the_tone_of_a_note(self):
+        good = ("Excellent agility and footwork control", "No pain today, moved well", "Did not look tired at all",
+                "Started slow but finished strong", "Best session this month, strong finish")
+        bad = ("Legs very sore, looked tired from the first lap", "Good session but complained of knee pain",
+               "Not sharp today", "Sat out. Ankle swollen", "Knee still not better")
+        for note in good:
+            self.assertGreater(note_sentiment.read(note), 0, note)
+        for note in bad:
+            self.assertLess(note_sentiment.read(note), 0, note)
+        self.assertGreater(note_sentiment.read("Slightly tired"), note_sentiment.read("Tired"))
+        self.assertEqual(note_sentiment.read("Light laps before the weekend"), 0)
+        self.assertIsNone(note_sentiment.read(""))
+
+    def test_the_assistant_reads_all_notes_in_one_request(self):
+        ask = AsyncMock(return_value='{"scores": [0.8, -2, "x"]}')
+        llm = types.SimpleNamespace(call_llm=ask)
+        with patch.dict(sys.modules, {"llm": llm}):
+            self.assertEqual(asyncio.run(note_sentiment.ask(["a", "b", "c"])), [0.8, -1.0, None])
+            self.assertEqual(ask.call_count, 1)
+            ask.return_value = "AI coach is resting"
+            self.assertEqual(asyncio.run(note_sentiment.ask(["a", "b"])), [None, None])
+            ask.return_value = '{"scores": [1]}'
+            self.assertEqual(asyncio.run(note_sentiment.ask(["a", "b"])), [None, None])
+
+    def history(self, times, notes, feel):
+        now = datetime.now(timezone.utc)
+        ago = lambda d: (now - timedelta(days=d)).isoformat()
+        T["performance_logs"] = [dict(id=f"t{i}", academy_id="a1", athlete_name="Asha", metric="500 m", value=v, unit="sec",
+                                      lower_is_better=True, created_at=ago(7 * (len(times) - i))) for i, v in enumerate(times)]
+        T["training_logs"] = [dict(academy_id="a1", athlete_name="Asha", coach_notes=n, duration=60, created_at=ago(2 * (len(notes) - i)))
+                              for i, n in enumerate(notes)]
+        T["checkins"] = [dict(academy_id="a1", athlete_name="Asha", energy=e, sleep=e, soreness=11 - e, mood=e, created_at=ago(len(feel) - i))
+                         for i, e in enumerate(feel)]
+
+    def see(self, view="coach"):
+        return self.client.get(f"/performance/Asha?academy_id=a1&view={view}").json()["picture"]
+
+    def test_the_picture_tells_a_tired_athlete_from_one_who_needs_practice(self):
+        up, down = [52, 51, 50, 49, 48, 47], [47, 48, 49, 50, 51, 52]
+        fine, sore = ["Strong, sharp session"] * 8, ["Sore and tired, struggled"] * 8
+        for times, notes, feel, title, level in (
+            (up, fine, [8] * 10, "Improving", "green"),
+            (up, sore, [3] * 10, "Improving, but at a cost", "yellow"),
+            (down, sore, [3] * 10, "Slipping, and worn out", "red"),
+            (down, fine, [8] * 10, "Slipping, but not tired", "yellow"),
+            ([50] * 6, fine, [8] * 10, "Holding steady", "green"),
+            ([50] * 6, fine, [4] * 10, "Steady, but running low", "yellow"),
+            ([], sore, [8] * 10, "Running low", "yellow"),
+            ([], [], [8] * 10, "Feeling good", "green"),
+            (down, [], [], "Slipping", "yellow"),
+            ([], fine, [], "Good notes so far", "green"),
+        ):
+            with self.subTest(title=title):
+                self.history(times, notes, feel)
+                got = self.see()
+                self.assertEqual((got["title"], got["level"]), (title, level))
+        self.history([], [], [])
+        self.assertIsNone(self.see())
+
+    def test_a_high_injury_risk_is_never_told_to_carry_on(self):
+        good = [{"direction": "better", "level": "green", "text": "", "points": []}] * 3
+        for way in ("better", "same", "worse"):
+            timing = {**good[0], "direction": way}
+            for you in (False, True):
+                got = performance.picture(timing, good[1], good[2], you, at_risk=True)
+                self.assertNotEqual(got["level"], "green")
+                self.assertIn("a high injury risk shows it", got["text"])
+                self.assertNotIn("Keep the training", got["text"])
+        # A load that jumped, though they say they feel fine.
+        self.history([52, 51, 50, 49, 48, 47], [], [8] * 10)
+        T["training_logs"] = [dict(academy_id="a1", athlete_name="Asha", coach_notes="Knee pain, limping, pulled out" if d < 3 else "", rpe=9,
+                                   intensity="High", duration=150 if d < 6 else 45,
+                                   created_at=(datetime.now(timezone.utc) - timedelta(days=d, hours=2)).isoformat()) for d in range(13, -1, -1)]
+        T["checkins"] = [{**c, "energy": 9, "sleep": 3, "soreness": 8} for c in T["checkins"]]
+        self.assertEqual(self.see()["title"], "Improving, but at a cost")
+
+    def test_what_the_coach_wrote_is_not_shown_to_the_athlete(self):
+        self.history([47, 48, 49, 50, 51, 52], ["Sore and tired, struggled"] * 8, [3] * 10)
+        self.assertEqual([p["key"] for p in self.see()["parts"]], ["timing", "notes", "wellness"])
+        mine = self.see("athlete")
+        self.assertEqual([p["key"] for p in mine["parts"]], ["timing", "wellness"])
+        self.assertNotIn("coach", mine["text"].lower())
+        self.assertIn("you are run down", mine["text"])
+
+    def test_the_assistants_reading_replaces_the_quick_one_and_is_never_a_result(self):
+        self.history([], ["Sore and tired, struggled"] * 4, [])
+        before = self.see()["parts"][0]["points"]
+        rows = [{"athlete_name": "Asha", "coach_notes": "Sore and tired, struggled"}, {"athlete_name": "Asha", "coach_notes": ""}]
+        with patch.object(note_sentiment, "ask", AsyncMock(return_value=[0.9])):
+            asyncio.run(performance.read_notes("a1", rows))
+        T["performance_logs"][-1]["created_at"] = T["training_logs"][-1]["created_at"]
+        got = self.client.get("/performance/Asha?academy_id=a1").json()
+        self.assertEqual((before[-1], got["picture"]["parts"][0]["points"][-1]), (-1.0, 0.9))
+        self.assertEqual(got["results"], [])
 
     def test_the_week_so_far(self):
         reports._SO_FAR.clear()

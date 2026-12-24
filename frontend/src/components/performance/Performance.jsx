@@ -58,6 +58,38 @@ function AddResult({ academyId, name, known, onDone, onCancel }) {
     );
 }
 
+const TONES = { green: '#34d399', yellow: '#fbbf24', red: '#fb7185', unknown: '#818cf8' };
+const ARROWS = { better: '↗', worse: '↘', same: '→' };
+const WAYS = { better: 'going up', worse: 'going down', same: 'steady' };
+
+/** A tiny line. Up is always better. */
+function Spark({ points, colour }) {
+    if (points.length < 2) return null;
+    const low = Math.min(...points);
+    const gap = Math.max(...points) - low || 1;
+    const at = points.map((p, i) => `${(i / (points.length - 1)) * 100},${26 - ((p - low) / gap) * 22}`).join(' ');
+    return <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="w-full h-8 mt-3" aria-hidden="true"><polyline points={at} fill="none" stroke={colour} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></svg>;
+}
+
+/** What results, the coach's notes and the check-ins say together. */
+function Picture({ level, title, text, parts }) {
+    return (
+        <div className="rounded-2xl p-5 mb-6 border bg-gray-900/40" style={{ borderColor: `${TONES[level]}55` }}>
+            <p className="text-xl font-black tracking-tight" style={{ color: TONES[level] }}>{title}</p>
+            <p className="text-gray-200 text-sm mt-1.5 leading-relaxed max-w-2xl">{text}</p>
+            <div className="grid sm:grid-cols-3 gap-3 mt-4">
+                {parts.map((p) => (
+                    <div key={p.key} className="bg-gray-800 rounded-xl p-4 border border-gray-700/70 flex flex-col">
+                        <p className="flex justify-between text-xs font-bold text-gray-400"><span>{p.label}</span><span className="text-base leading-none" style={{ color: TONES[p.level] }} aria-label={WAYS[p.direction]}>{ARROWS[p.direction]}</span></p>
+                        <p className="text-gray-100 text-sm mt-1.5 leading-snug flex-1">{p.text}</p>
+                        <Spark points={p.points} colour={TONES[p.level]} />
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 /** Whether an athlete is getting better, from what the coach has logged. */
 export default function Performance({ academyId, name, coach = false, className = '' }) {
     const [data, setData] = useState(undefined); // undefined while loading, null when it failed
@@ -67,16 +99,16 @@ export default function Performance({ academyId, name, coach = false, className 
 
     const load = useCallback(async () => {
         try {
-            const r = await api.get(`/performance/${encodeURIComponent(name)}`, { params: { academy_id: academyId } });
+            const r = await api.get(`/performance/${encodeURIComponent(name)}`, { params: { academy_id: academyId, view: coach ? 'coach' : 'athlete' } });
             setData(r.data);
         } catch { setData((was) => was || null); }
-    }, [academyId, name]);
+    }, [academyId, name, coach]);
     useEffect(() => { setData(undefined); setPicked(''); setSaved(null); load(); }, [load]);
 
     const results = data?.results || [];
     const weeks = data?.weeks || [];
     const trained = weeks.some((w) => w.sessions);
-    if (data === undefined || (!coach && (!data || (!results.length && !trained)))) return null;
+    if (data === undefined || (!coach && (!data || (!results.length && !trained && !data.picture)))) return null;
 
     // Something measured says more than an opinion, so it opens first.
     const r = results.find((x) => x.metric === picked) || results.find((x) => x.metric !== RATING) || results[0];
@@ -91,7 +123,7 @@ export default function Performance({ academyId, name, coach = false, className 
             <div className="flex justify-between items-start gap-4 flex-wrap mb-5">
                 <div>
                     <h2 className="text-lg font-black text-white tracking-tight">Performance</h2>
-                    <p className="text-gray-500 text-xs mt-0.5">How results have changed, from the coach's log</p>
+                    <p className="text-gray-500 text-xs mt-0.5">{coach ? "Results, your notes and their check-ins together" : 'Your results and check-ins together'}</p>
                 </div>
                 {coach && data && !adding && (
                     <button type="button" onClick={() => { setAdding(true); setSaved(null); }} className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-sm font-bold transition">+ Add result</button>
@@ -108,6 +140,8 @@ export default function Performance({ academyId, name, coach = false, className 
             {saved && (
                 <p role="status" className="drop-in text-gray-300 text-sm mb-5">Saved {shown(Number(saved.value), saved.unit)} for {saved.metric}. <button type="button" onClick={undo} className="text-indigo-400 hover:text-indigo-300 font-bold">Undo</button></p>
             )}
+
+            {data?.picture && <Picture {...data.picture} />}
 
             {data && !r && (
                 <p className="text-gray-400 text-sm leading-relaxed">No results yet. Rate how they trained when you log a session, or add a time, weight or distance, and the change shows here.</p>

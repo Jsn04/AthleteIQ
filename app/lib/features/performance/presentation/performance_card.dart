@@ -10,6 +10,7 @@ import '../../auth/application/auth_providers.dart';
 import '../application/performance_providers.dart';
 import '../data/performance.dart';
 import 'add_result.dart';
+import 'picture_view.dart';
 
 /// Whether an athlete is getting better, from what the coach has logged. A
 /// coach can add to it. An athlete with nothing logged yet sees no card.
@@ -102,7 +103,9 @@ class _PerformanceCardState extends ConsumerState<PerformanceCard> {
                       style: tx(18, Tw.ink, weight: bold, tracking: tight),
                     ),
                     Text(
-                      "From the coach's log",
+                      widget.coach
+                          ? 'Results, your notes and their check-ins'
+                          : 'Your results and check-ins',
                       style: tx(13, Tw.gray500, height: 1.4),
                     ),
                   ],
@@ -152,13 +155,19 @@ class _PerformanceCardState extends ConsumerState<PerformanceCard> {
                   ),
                 ],
               ),
-          ] else if (r == null) ...[
+          ] else ...[
+            if (all?.picture case final p?) ...[
+              const SizedBox(height: 16),
+              PictureView(p),
+            ],
+          ],
+          if (loaded.hasValue && r == null) ...[
             const SizedBox(height: 12),
             Text(
               'No results yet. Rate how they trained when you log a session, or add a time, weight or distance, and the change shows here.',
               style: tx(14, Tw.gray400, height: 1.5),
             ),
-          ] else ...[
+          ] else if (r != null) ...[
             if (results.length > 1) ...[
               const SizedBox(height: 16),
               Wrap(
