@@ -95,7 +95,7 @@ export default function JoinProfile() {
         <div className="min-h-screen bg-gray-900 text-white p-4 sm:p-8">
             <div className="page-enter max-w-xl mx-auto">
                 <div className="flex items-center justify-between mb-6">
-                    <img src={logo} alt="AthleteIQ" className="h-8 w-auto opacity-80" />
+                    <img src={logo} alt="AthleteIQ" className="h-16 w-auto opacity-80" />
                     <button type="button" onClick={() => navigate('/login')} disabled={busy}
                         className="border border-gray-600 text-gray-400 px-4 py-2 rounded-xl text-sm hover:border-blue-500 hover:text-blue-400 transition">
                         Cancel

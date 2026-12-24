@@ -1,3 +1,4 @@
+import logo from '../assets/athleteiq_logo.svg';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -142,10 +143,7 @@ export default function AcademyLogin() {
 
             {/* Nav */}
             <nav className="relative z-10 flex items-center justify-between px-4 sm:px-8 py-4 sm:py-5 border-b border-white/5">
-                <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center text-white font-black text-sm shadow-lg shadow-indigo-500/30">⚡</div>
-                    <span className="display text-xl sm:text-2xl text-white tracking-wider">ATHLETEIQ</span>
-                </div>
+                <img src={logo} alt="AthleteIQ" className="h-14 sm:h-16 w-auto" />
                 <span className="relative flex items-center gap-2 bg-green-500/10 border border-green-500/20 text-green-400 text-xs px-3 py-1.5 rounded-full font-semibold">
                     <span className="live-dot relative w-2 h-2 bg-green-400 rounded-full" />
                     <span className="hidden sm:inline">System </span>Online

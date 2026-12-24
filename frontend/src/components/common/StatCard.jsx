@@ -23,7 +23,7 @@ const StatCard = ({ label, value, color, sub, icon, subtitle, info }) => {
         </div>
         <p className={`text-4xl font-black ${color}`}><Figure value={value} /></p>
         {sub && <p className="text-gray-500 text-[10px] uppercase font-bold mt-1 tracking-widest">{sub}</p>}
-        {subtitle && <p className="text-rose-400 text-[10px] font-bold mt-1 uppercase italic">{subtitle}</p>}
+        {subtitle && <p className={`${color} text-[10px] font-bold mt-1 uppercase italic`}>{subtitle}</p>}
       </div>
       {showInfo && (
         <div className="drop-in absolute top-full left-0 right-0 mt-2 z-20 bg-gray-900 border border-gray-600 rounded-xl p-3 shadow-xl">

@@ -226,7 +226,7 @@ function Login() {
         <div className="flex justify-between items-center px-5 py-4" style={{ paddingLeft: '1.25rem', paddingRight: '1.25rem' }}>
           {/* Logo + Switch Academy */}
           <div className="flex items-center gap-3">
-            <img src={logo} alt="AthleteIQ" className="h-10 w-auto cursor-pointer" 
+            <img src={logo} alt="AthleteIQ" className="h-20 w-auto cursor-pointer" 
               onClick={() => navigate('/')} />
             <button
               onClick={() => {
@@ -504,7 +504,7 @@ function Login() {
 
       {/* Footer */}
       <div className="relative z-10 border-t border-white/5 py-8 text-center flex flex-col items-center">
-        <img src={logo} alt="AthleteIQ" className="h-8 w-auto mb-2 opacity-50 grayscale hover:opacity-100 hover:grayscale-0 transition-all cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
+        <img src={logo} alt="AthleteIQ" className="h-16 w-auto mb-2 opacity-50 grayscale hover:opacity-100 hover:grayscale-0 transition-all cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
         <p className="text-gray-600 text-xs body-font">Built for serious {isGym ? 'trainers and members' : 'coaches and athletes'} · © 2026</p>
       </div>
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import logo from '../../assets/athleteiq_logo.svg';
 
 const ICONS = {
     dashboard: 'M4 13h6V4H4v9zm0 7h6v-5H4v5zm10 0h6v-9h-6v9zm0-16v5h6V4h-6z',
@@ -25,8 +26,8 @@ export default function CoachSidebar({ page, attention = 0, total }) {
     };
     return (
         <aside className="lg:w-60 lg:shrink-0 lg:h-screen lg:sticky lg:top-0 lg:border-r lg:border-gray-800 px-4 pt-4 lg:p-5">
-            <p className="hidden lg:block text-white font-black text-lg tracking-tight px-2 mt-3">AthleteIQ</p>
-            <p className="hidden lg:block text-gray-500 text-xs px-2 mb-7 truncate">{localStorage.getItem('academyName') || 'Academy'}</p>
+            <img src={logo} alt="AthleteIQ" className="hidden lg:block h-16 w-auto" />
+            <p className="hidden lg:block text-gray-400 text-sm font-bold px-2 mt-1 mb-6 truncate">{localStorage.getItem('academyName') || 'Academy'}</p>
             <nav aria-label="Coach pages" className="flex lg:flex-col gap-1.5 bg-gray-800/50 lg:bg-transparent p-1 lg:p-0 rounded-2xl">
                 {item('dashboard', 'Dashboard', '/dashboard', attention, 'bg-rose-500/15 text-rose-300')}
                 {item('performance', 'Performance', '/dashboard?view=performance')}

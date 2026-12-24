@@ -273,7 +273,7 @@ function ParentView() {
         {/* Header */}
         <div className="flex justify-between items-center mb-6 md:mb-10">
           <div>
-            <img src={logo} alt="AthleteIQ" className="h-10 w-auto mb-2 cursor-pointer" onClick={() => navigate('/')} />
+            <img src={logo} alt="AthleteIQ" className="h-20 w-auto mb-2 cursor-pointer" onClick={() => navigate('/')} />
             <p className="text-gray-400 text-xs mt-1">Parent View · Live Updates</p>
           </div>
           <button onClick={handleLogout}

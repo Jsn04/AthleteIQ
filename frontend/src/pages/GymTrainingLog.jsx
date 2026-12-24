@@ -91,7 +91,7 @@ export default function GymTrainingLog() {
         <div className="flex justify-between items-start mb-8 flex-wrap gap-4">
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <img src={logo} alt="AthleteIQ" className="h-7 w-auto opacity-80 cursor-pointer"
+              <img src={logo} alt="AthleteIQ" className="h-14 w-auto opacity-80 cursor-pointer"
                 onClick={() => navigate('/gym-dashboard')} />
               <span className="bg-purple-500/20 text-purple-400 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border border-purple-500/30">
                 Training Log

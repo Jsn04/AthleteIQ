@@ -66,7 +66,7 @@ function SportDashboard() {
         {/* Header */}
         <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
             <div className="flex items-center gap-3">
-              <img src={logo} alt="AthleteIQ" className="h-8 w-auto cursor-pointer" onClick={() => navigate('/dashboard')} />
+              <img src={logo} alt="AthleteIQ" className="h-16 w-auto cursor-pointer" onClick={() => navigate('/dashboard')} />
               <div>
                 <Title className="text-3xl font-black uppercase tracking-tight">{sportName} Dashboard</Title>
                 <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mt-1">Live Wellness Updates</p>

@@ -10,8 +10,8 @@ import { levelText, readyFill, readyText } from '../components/common/risk';
 import Figure from '../components/motion/Figure';
 import WhenSeen from '../components/motion/WhenSeen';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
+import AthleteSidebar from '../components/common/AthleteSidebar';
 import ChatPanel from '../components/common/ChatPanel';
-import logo from '../assets/athleteiq_logo.svg';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer
@@ -115,18 +115,21 @@ export default function AthleteDashboard() {
   );
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
+    <div className="min-h-screen bg-gray-900 text-white lg:flex">
+      <AthleteSidebar onLogout={handleLogout} items={[
+        { key: 'home', label: 'Dashboard', to: '/athlete-dashboard', current: true },
+        { key: 'checkin', label: doneToday ? 'Check in again' : 'Check in', to: '/checkin', main: !doneToday },
+        { key: 'vitals', label: 'Vitals Scan', to: '/vitals' },
+        { key: 'meditate', label: 'Meditate', to: '/meditation' },
+        { key: 'messages', label: 'Messages', onClick: () => setShowChat(true) },
+        { key: 'profile', label: 'Profile', to: '/my-profile' },
+      ]} />
+      <div className="flex-1 min-w-0 p-4 md:p-8">
       <div className="page-enter max-w-6xl mx-auto">
 
         {/* Header */}
         <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
           <div className="flex items-center gap-6">
-            <img
-              src={logo}
-              alt="AthleteIQ"
-              className="h-8 w-auto opacity-80 cursor-pointer"
-              onClick={() => navigate('/athlete-dashboard')}
-            />
             <div>
               <Title className="text-3xl md:text-5xl font-black tracking-tight">
                 Hey {athleteName.split(' ')[0]}
@@ -138,42 +141,6 @@ export default function AthleteDashboard() {
           </div>
           <div className="flex items-center gap-3 flex-wrap">
             {insight && <RiskBadge risk={insight.risk} />}
-            <button
-              onClick={() => navigate('/checkin')}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition"
-            >
-              {doneToday ? 'Check in again' : '+ Check-in'}
-            </button>
-            <button
-              onClick={() => navigate('/vitals')}
-              className="border border-gray-600 hover:border-gray-400 text-gray-200 px-4 py-2 rounded-xl text-xs font-bold transition"
-            >
-              Vitals Scan
-            </button>
-            <button
-              onClick={() => navigate('/meditation')}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition"
-            >
-              🧘 Meditate
-            </button>
-            <button
-              onClick={() => setShowChat(true)}
-              className="bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition"
-            >
-              💬 Messages
-            </button>
-            <button
-              onClick={() => navigate('/my-profile')}
-              className="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition border border-gray-700"
-            >
-              👤 Profile
-            </button>
-            <button
-              onClick={handleLogout}
-              className="bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-rose-400 px-4 py-2 rounded-xl text-xs font-bold transition border border-gray-700"
-            >
-              Logout
-            </button>
           </div>
         </div>
 
@@ -437,6 +404,7 @@ export default function AthleteDashboard() {
             </div>
           </div>
         )}
+      </div>
       </div>
 
       {showChat && (

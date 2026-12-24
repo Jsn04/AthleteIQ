@@ -25,7 +25,7 @@ export default function AcademyProfile() {
                 {/* Header */}
                 <div className="flex items-center justify-between mb-8">
                     <div>
-                        <img src={logo} alt="AthleteIQ" className="h-8 w-auto mb-4 cursor-pointer" onClick={() => navigate('/dashboard')} />
+                        <img src={logo} alt="AthleteIQ" className="h-16 w-auto mb-4 cursor-pointer" onClick={() => navigate('/dashboard')} />
                         <Title className="text-3xl font-black tracking-tight">Academy Profile</Title>
                         <p className="text-gray-500 text-sm mt-1">Your academy details and plan</p>
                     </div>
