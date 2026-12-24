@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api';
 import { checkedInToday } from '../components/checkin/metrics';
-import { SPORTS } from '../components/profile/profile';
+import { forgetNewAcademyPassword, newAcademyPassword, noteFirstPassword } from '../components/squad/CoachPassword';
 import logo from '../assets/athleteiq_logo.svg';
 
 const PARTICLES = Array.from({ length: 20 }, (_, i) => ({
@@ -13,21 +13,6 @@ const PARTICLES = Array.from({ length: 20 }, (_, i) => ({
   duration: Math.random() * 10 + 8,
   delay: Math.random() * 5,
 }));
-
-function detectSportCoach(password) {
-  const lower = password.trim().toLowerCase();
-  if (lower === 'admin123') return null;
-  for (const sport of SPORTS) {
-    // "Table Tennis" can be typed with or without its space.
-    if (lower.replace(/\s/g, '') === `${sport.toLowerCase().replace(/\s/g, '')}coach123`) return sport;
-  }
-  const match = lower.match(/^([a-z]+)coach123$/);
-  if (match) {
-    const raw = match[1];
-    return raw.charAt(0).toUpperCase() + raw.slice(1);
-  }
-  return undefined;
-}
 
 function Login() {
   const [role, setRole] = useState(null);
@@ -45,19 +30,31 @@ function Login() {
     setError('');
     const gymMode = (localStorage.getItem('academyType') || 'sport') === 'gym';
     if (role === 'coach') {
-      const sportCoach = detectSportCoach(password);
-      if (sportCoach === null) {
+      if (busy) return;
+      if (!password.trim()) {
+        setError('Enter your password.');
+        return;
+      }
+      setBusy(true);
+      try {
+        const academyId = localStorage.getItem('academyId') || '';
+        const { data } = await api.post('/auth/coach-login', { academy_id: academyId, password: password.trim() }, { timeout: 90000 });
         localStorage.setItem('role', 'coach');
-        localStorage.setItem('coachId', 'coach_' + (localStorage.getItem('academyId') || 'default'));
-        localStorage.removeItem('coachSport');
+        localStorage.setItem('coachId', 'coach_' + (academyId || 'default'));
+        if (data.coach_sport) localStorage.setItem('coachSport', data.coach_sport);
+        else localStorage.removeItem('coachSport');
+        noteFirstPassword(data.first_password);
+        forgetNewAcademyPassword();
         navigate(gymMode ? '/gym-dashboard' : '/dashboard');
-      } else if (sportCoach) {
-        localStorage.setItem('role', 'coach');
-        localStorage.setItem('coachId', 'coach_' + (localStorage.getItem('academyId') || 'default'));
-        localStorage.setItem('coachSport', sportCoach);
-        navigate(gymMode ? '/gym-dashboard' : '/dashboard');
-      } else {
-        setError('Wrong password. Use admin123 for admin, or sportcoach123 (e.g. skatingcoach123).');
+      } catch (err) {
+        const status = err?.response?.status;
+        setError(status === 401
+          ? "That password isn't right. Ask whoever runs the academy."
+          : status === 429
+            ? 'Too many tries. Wait a minute and try again.'
+            : 'Could not sign you in. Check your connection and try again.');
+      } finally {
+        setBusy(false);
       }
     } else if (role === 'athlete') {
       if (busy) return;
@@ -564,6 +561,12 @@ function Login() {
                 />
 
               </div>
+            )}
+
+            {role === 'coach' && newAcademyPassword() && (
+              <p className="bg-indigo-500/10 border border-indigo-500/30 text-gray-200 text-sm body-font px-4 py-3 rounded-xl mb-4 leading-relaxed">
+                Your academy's first {isGym ? 'trainer' : 'coach'} password is <strong>{newAcademyPassword()}</strong>. You can choose your own once you're in.
+              </p>
             )}
 
             {error && (

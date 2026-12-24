@@ -60,8 +60,8 @@ class HomeScreen extends ConsumerWidget {
               onTap: () => context.push(AppRoutes.checkIn),
             ),
     );
-    // Only a coach is sent alerts.
-    return me.isCoach ? AskForNotifications(child: shell) : shell;
+    // A parent is sent nothing.
+    return me.isParent ? shell : AskForNotifications(child: shell);
   }
 
   List<ShellTab> _tabs(WidgetRef ref, Session me) => [

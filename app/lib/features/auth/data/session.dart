@@ -21,6 +21,7 @@ class Session {
     this.sessionTime,
     this.coachName = '',
     this.coachSport = '',
+    this.firstPassword = false,
   });
 
   static const roleNone = 'none';
@@ -52,6 +53,9 @@ class Session {
 
   /// Set when this coach looks after one sport only. Blank means all.
   final String coachSport;
+
+  /// Whether this coach is still using the password every academy starts with.
+  final bool firstPassword;
 
   bool get isCoach => role == roleCoach;
   bool get isAthlete => role == roleAthlete;
@@ -87,6 +91,7 @@ class Session {
     String? sessionTime,
     String? coachName,
     String? coachSport,
+    bool? firstPassword,
   }) => Session(
     academyId: academyId,
     academyName: academyName,
@@ -99,6 +104,7 @@ class Session {
     sessionTime: sessionTime ?? this.sessionTime,
     coachName: coachName ?? this.coachName,
     coachSport: coachSport ?? this.coachSport,
+    firstPassword: firstPassword ?? this.firstPassword,
   );
 
   static const _k = (
@@ -113,6 +119,7 @@ class Session {
     time: 'session_time',
     coach: 'coach_name',
     coachSport: 'coach_sport',
+    first: 'coach_first_password',
   );
 
   static Future<Session?> load() async {
@@ -134,6 +141,7 @@ class Session {
       sessionTime: TrainingWindow.parse(p.getString(_k.time))?.stored,
       coachName: p.getString(_k.coach) ?? '',
       coachSport: p.getString(_k.coachSport) ?? '',
+      firstPassword: p.getBool(_k.first) ?? false,
     );
   }
 
@@ -150,6 +158,7 @@ class Session {
     if (sessionTime != null) await p.setString(_k.time, sessionTime!);
     await p.setString(_k.coach, coachName);
     await p.setString(_k.coachSport, coachSport);
+    await p.setBool(_k.first, firstPassword);
   }
 
   static Future<void> clear() async {
@@ -166,6 +175,7 @@ class Session {
       _k.time,
       _k.coach,
       _k.coachSport,
+      _k.first,
     ]) {
       await p.remove(key);
     }

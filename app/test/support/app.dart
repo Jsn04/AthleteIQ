@@ -62,6 +62,8 @@ class FakePush extends PushService {
   bool connects;
   int asked = 0;
   int settings = 0;
+  List<DateTime>? reminders;
+  int answered = 0;
   late PushStatus status;
 
   @override
@@ -79,6 +81,11 @@ class FakePush extends PushService {
     settings++;
     return true;
   }
+
+  @override
+  Future<void> remind(List<DateTime> times) async => reminders = times;
+  @override
+  Future<void> answeredToday() async => answered++;
 
   @override
   Future<void> register(Session session) => retry();

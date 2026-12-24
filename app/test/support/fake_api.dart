@@ -19,6 +19,11 @@ class FakeApi {
   bool midWeek = false;
   bool _soFar = false;
 
+  /// What a coach signs in with, whose sport it is, and whether it's the first one.
+  String coachPassword = 'old-test-pass';
+  String coachSport = '';
+  bool firstPassword = true;
+
   /// What the second athlete is called now, once they have changed it.
   String? renamed;
 
@@ -46,6 +51,10 @@ class FakeApi {
       renamed = (sent.last.body! as Map)['name'] as String?;
     }
     if (fail) return http.Response('{"detail":"Server is resting."}', 500);
+    if (path == '/auth/coach-login' &&
+        (sent.last.body! as Map)['password'] != coachPassword) {
+      return http.Response('{"detail":"That password isn\'t right."}', 401);
+    }
     if (sent.last.body case {'current_password': final Object typed}
         when typed != 'old-test-pass') {
       return http.Response(
@@ -110,6 +119,17 @@ class FakeApi {
       'athlete_name': 'Bilal Khan',
       'sport': 'Skating',
     },
+    '/auth/register-academy' => {
+      'academy_id': 'a9',
+      'academy_name': 'New Academy',
+      'academy_type': 'sport',
+      'plan': 'paid',
+      'first_coach_password': coachPassword,
+    },
+    '/auth/coach-login' => {
+      'coach_sport': coachSport,
+      'first_password': firstPassword,
+    },
     '/auth/athlete-reset' => {'password': 'kfu7-m3xq'},
     '/athletes/join' => {'id': 99, 'name': 'Meera Joshi', 'sport': 'Skating'},
     '/session-planner/generate' => {
@@ -156,6 +176,11 @@ class FakeApi {
         ? 'yellow'
         : 'green';
 
+    if (path == '/wellness/session-time') {
+      return {
+        'session_time': {'start': '18:30', 'end': '20:00'},
+      };
+    }
     if (path == '/athletes') {
       if (blank) return [];
       return [

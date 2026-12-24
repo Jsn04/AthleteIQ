@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../notifications/application/push_service.dart';
 import '../../../core/constants/metrics.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/ui/nav.dart';
@@ -88,6 +89,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
           );
       if (!mounted) return;
       HapticFeedback.mediumImpact();
+      ref.read(pushServiceProvider).answeredToday().ignore();
       ref
         ..invalidate(insightProvider(me.athleteName))
         ..invalidate(riskProvider(me.athleteName));

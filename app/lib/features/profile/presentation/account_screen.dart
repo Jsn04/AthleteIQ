@@ -7,6 +7,8 @@ import '../../../core/ui/kit.dart';
 import '../../../core/ui/stage.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../notifications/presentation/notifications.dart';
+import '../../squad/application/squad_providers.dart';
+import 'widgets/change_password.dart';
 import 'widgets/settings_group.dart';
 
 /// The last tab for a coach, a trainer or a parent.
@@ -19,6 +21,14 @@ class AccountScreen extends ConsumerWidget {
     if (me == null) return const SizedBox.shrink();
     final staff = me.isCoach;
     final left = me.trialDaysLeft;
+    // Only the head coach of a sports academy has other coaches to look after.
+    final sports = staff && !me.isGym && me.coachSport.isEmpty
+        ? ({
+            for (final a in ref.watch(squadProvider))
+              if ('${a['sport'] ?? ''}'.trim().isNotEmpty)
+                '${a['sport']}'.trim(),
+          }.toList()..sort())
+        : const <String>[];
     final role = me.isParent
         ? 'Parent of ${me.athleteName}'
         : me.isGym
@@ -96,7 +106,30 @@ class AccountScreen extends ConsumerWidget {
           ),
           const Gap(22),
         ],
-        if (staff) ...[const NotificationsCard(), const Gap(22)],
+        if (staff) ...[
+          const NotificationsCard(),
+          const Gap(22),
+          Group(
+            title: 'Sign-in',
+            children: [
+              RowTile(
+                'Change password',
+                icon: Icons.lock_outline_rounded,
+                tint: me.firstPassword ? Tw.amber400 : null,
+                sub: me.firstPassword ? 'Still the first one' : null,
+                onTap: () => showChangePassword(context),
+              ),
+              if (sports.isNotEmpty)
+                RowTile(
+                  'Sport coaches',
+                  icon: Icons.groups_outlined,
+                  sub: 'Give each of them a password',
+                  onTap: () => showSportPasswords(context, sports),
+                ),
+            ],
+          ),
+          const Gap(22),
+        ],
         const AppearanceCard(),
         const Gap(22),
         const HelpAndLogout(),

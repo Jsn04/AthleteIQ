@@ -163,12 +163,7 @@ npm install
 npm start                       # → http://localhost:3000
 ```
 
-**Test Credentials (demo only):**
-| Role | Password |
-|---|---|
-| Admin/Head Coach | `admin123` |
-| Sport Coach | `cricketcoach123`, `badmintoncoach123`, etc. |
-| Athlete | `firstnamelastinitial123` (e.g. `rahuls123`) |
+A new academy is shown its first coach password once, when it registers. Coaches choose their own from there.
 
 ---
 

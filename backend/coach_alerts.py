@@ -1,4 +1,4 @@
-"""Best effort coach notifications, run after the write response."""
+"""Best effort phone alerts for coaches and athletes, run after the write response."""
 import logging
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -120,3 +120,28 @@ def message_coach(academy_id, name):
                        {"type": "message", "athlete_name": name}, "coach_messages")
     except Exception:
         log.warning("Coach message alert could not be delivered", exc_info=True)
+
+
+def athlete_tokens(devices, name):
+    """This athlete's own phones. Older ones were registered before there were roles."""
+    who = " ".join((name or "").split()).casefold()
+    return [
+        d["token"] for d in devices
+        if d.get("role", "athlete") == "athlete" and who and
+        " ".join((d.get("athlete_name") or "").split()).casefold() == who
+    ]
+
+
+def message_athlete(academy_id, name):
+    """Tells an athlete their coach has written. The words stay in the app, as a locked phone shows this to anybody."""
+    try:
+        devices = safe_query(lambda sb: sb.table("device_tokens").select("*").eq("academy_id", academy_id).execute()).data or []
+        tokens = athlete_tokens(devices, name)
+        if not tokens:
+            return
+        found = safe_query(lambda sb: sb.table("academies").select("academy_type").eq("id", academy_id).limit(1).execute()).data or [{}]
+        staff = "trainer" if found[0].get("academy_type") == "gym" else "coach"
+        send_to_tokens(tokens, f"Message from your {staff}", "Open the conversation to read it.",
+                       {"type": "message", "athlete_name": name}, "coach_messages")
+    except Exception:
+        log.warning("Athlete message alert could not be delivered", exc_info=True)

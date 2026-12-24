@@ -518,16 +518,144 @@ void main() {
     await closeApp(tester);
   });
 
-  testWidgets('an athlete is not asked, as nothing is sent to them', (
+  testWidgets('an athlete is told what theirs are for, and is reminded', (
+    tester,
+  ) async {
+    final push = FakePush();
+    await openApp(
+      tester,
+      api: FakeApi(),
+      stored: signedIn('athlete'),
+      push: push,
+    );
+    expect(
+      find.textContaining('tell you when your coach writes'),
+      findsOneWidget,
+    );
+    await shot(tester, 'push_why_athlete');
+    // Nothing is set until they say yes.
+    expect(push.reminders, isNull);
+    await press(tester, find.text('Turn on notifications').last, 20);
+    expect(push.asked, 1);
+    await play(tester, 10);
+    // Two hours before the 6:30 the server says, not the time this phone kept.
+    expect(push.reminders, isNotEmpty);
+    expect({for (final t in push.reminders!) (t.hour, t.minute)}, {(16, 30)});
+    expect(
+      {for (final t in push.reminders!) t.day}.length,
+      push.reminders!.length,
+    );
+
+    await press(tester, find.text('Profile'), 20);
+    await bring(tester, find.text('Check-in reminder'));
+    expect(find.text('4:30 PM'), findsOneWidget);
+    await play(tester, 20);
+    await shot(tester, 'reminder_row');
+    await press(tester, find.text('Check-in reminder'), 20);
+    await shot(tester, 'reminder_sheet');
+    await press(tester, find.text('No reminder'), 10);
+    expect(push.reminders, isEmpty);
+    await press(tester, find.text('Before training'), 10);
+    expect(push.reminders, isNotEmpty);
+    await press(tester, find.text('Done'), 20);
+    await closeApp(tester);
+  });
+
+  testWidgets('a parent is asked nothing and gets no reminder', (tester) async {
+    final push = FakePush();
+    await openApp(
+      tester,
+      api: FakeApi(),
+      stored: signedIn('parent'),
+      push: push,
+    );
+    expect(find.text('Turn on notifications'), findsNothing);
+    expect(push.reminders ?? const [], isEmpty);
+    await closeApp(tester);
+  });
+
+  testWidgets('a coach signs in on the server and chooses a password', (
+    tester,
+  ) async {
+    final api = FakeApi();
+    await openApp(tester, api: api, stored: signedIn('none'));
+    await press(tester, find.text('Coach'), 20);
+    // The first password is not told to somebody who just opens the app.
+    expect(find.textContaining('first coach password'), findsNothing);
+    final box = find.byType(TextField).hitTestable().first;
+    await tester.enterText(box, 'not-my-pass');
+    await press(tester, find.text('Sign in').last, 20);
+    expect(
+      find.textContaining("That isn't the coach password"),
+      findsOneWidget,
+    );
+    await tester.enterText(box, ' old-test-pass ');
+    await press(tester, find.text('Sign in').last, 40);
+    expect(api.sent.lastWhere((r) => r.path == '/auth/coach-login').body, {
+      'academy_id': 'a1',
+      'password': 'old-test-pass',
+    });
+    await play(tester, 30);
+    expect(find.text('Choose your own password'), findsOneWidget);
+    await shot(tester, 'coach_first_password');
+    await press(tester, find.text('Choose your own password'), 20);
+    expect(
+      find.textContaining('switches off the first passwords'),
+      findsOneWidget,
+    );
+    final boxes = find.byType(TextField).hitTestable();
+    await tester.enterText(boxes.at(0), 'old-test-pass');
+    await tester.enterText(boxes.at(1), 'new-test-pass');
+    await tester.enterText(boxes.at(2), 'new-test-pass');
+    await shot(tester, 'coach_change_password');
+    await bring(tester, find.text('Save new password'));
+    await press(tester, find.text('Save new password'), 30);
+    expect(api.sent.lastWhere((r) => r.path == '/auth/coach-password').body, {
+      'academy_id': 'a1',
+      'coach_sport': '',
+      'current_password': 'old-test-pass',
+      'new_password': 'new-test-pass',
+    });
+    await press(tester, find.text('OK'), 20);
+    expect(find.text('Choose your own password'), findsNothing);
+    await closeApp(tester);
+  });
+
+  testWidgets("the head coach sets a sport coach's password", (tester) async {
+    final api = FakeApi();
+    await openApp(tester, api: api, stored: signedIn('coach'));
+    await press(tester, find.text('Account'), 20);
+    await bring(tester, find.text('Sport coaches'));
+    await play(tester, 20);
+    await shot(tester, 'coach_account');
+    await press(tester, find.text('Sport coaches'), 20);
+    await press(tester, find.text('Skating coach'), 30);
+    expect(find.text('Your own password'), findsOneWidget);
+    final boxes = find.byType(TextField).hitTestable();
+    await tester.enterText(boxes.at(0), 'old-test-pass');
+    await tester.enterText(boxes.at(1), 'blue-cones-88');
+    await tester.enterText(boxes.at(2), 'blue-cones-88');
+    await bring(tester, find.text('Save new password'));
+    await press(tester, find.text('Save new password'), 30);
+    expect(
+      api.sent.lastWhere((r) => r.path == '/auth/coach-password').body,
+      containsPair('coach_sport', 'Skating'),
+    );
+    expect(find.textContaining('Skating coach password saved'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('a coach of one sport only has their own password to change', (
     tester,
   ) async {
     await openApp(
       tester,
       api: FakeApi(),
-      stored: signedIn('athlete'),
-      push: FakePush(),
+      stored: {...signedIn('coach'), 'coach_sport': 'Skating'},
     );
-    expect(find.text('Turn on notifications'), findsNothing);
+    await press(tester, find.text('Account'), 20);
+    await bring(tester, find.text('Change password'));
+    expect(find.text('Sport coaches'), findsNothing);
     await closeApp(tester);
   });
 

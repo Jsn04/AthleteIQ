@@ -15,7 +15,6 @@ import '../../../core/widgets/shake.dart';
 import '../../squad/application/squad_providers.dart';
 import '../application/auth_providers.dart';
 import '../data/session.dart';
-import '../domain/coach_access.dart';
 import 'widgets/academy_today.dart';
 
 /// Who is holding the phone. The academy is already signed in; this opens
@@ -418,15 +417,30 @@ class _SignInState extends ConsumerState<_SignIn> {
       _error = null;
     });
     if (_coach) {
-      final access = CoachAccess.of(password);
-      if (access == null) {
+      try {
+        final who = await ref
+            .read(authRepositoryProvider)
+            .coachLogin(me.academyId, password);
+        if (!mounted) return;
+        final shown = ref.read(firstCoachPasswordProvider.notifier);
+        navigator.pop();
+        await shown.used();
+        await people.setRole(
+          Session.roleCoach,
+          coachSport: who.sport,
+          firstPassword: who.first,
+        );
+        return router.go(AppRoutes.home);
+      } on ApiException catch (e) {
+        if (!mounted) return;
         return _fail(
-          "That isn't the ${me.staffWord} password. Ask whoever runs the academy.",
+          e.statusCode == 401
+              ? "That isn't the ${me.staffWord} password. Ask whoever runs the academy."
+              : e.isRateLimited
+              ? 'Too many tries. Wait a minute and try again.'
+              : e.message,
         );
       }
-      navigator.pop();
-      await people.setRole(Session.roleCoach, coachSport: access.sport);
-      return router.go(AppRoutes.home);
     }
     if (_parent) {
       navigator.pop();
@@ -463,6 +477,7 @@ class _SignInState extends ConsumerState<_SignIn> {
   Widget build(BuildContext context) {
     final me = ref.watch(sessionProvider);
     final gym = me?.isGym ?? false;
+    final first = _coach ? ref.watch(firstCoachPasswordProvider).value : null;
     final (title, sub) = _coach
         ? (gym ? 'Trainer sign-in' : 'Coach sign-in', 'For academy staff only.')
         : _parent
@@ -492,6 +507,15 @@ class _SignInState extends ConsumerState<_SignIn> {
               hint: _coach ? 'Staff password' : 'Your password',
               onSubmitted: (_) => _enter(),
             ),
+          if (first != null) ...[
+            const SizedBox(height: 14),
+            AppCard.inset(
+              child: Text(
+                "Your academy's first ${gym ? 'trainer' : 'coach'} password is $first. You can choose your own once you're in.",
+                style: tx(14.5, Tw.gray200, height: 1.5),
+              ),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 16),
             FormError(_error!),

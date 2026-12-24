@@ -6,10 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/ui/form.dart';
 import '../../../core/ui/kit.dart';
 import '../../auth/application/auth_providers.dart';
+import '../application/checkin_reminder.dart';
 import '../application/push_service.dart';
 
 /// Explains the alerts before Android asks its own question, once per phone,
-/// the first time a coach reaches home with them off.
+/// the first time somebody who gets them reaches home with them off.
 class AskForNotifications extends ConsumerStatefulWidget {
   const AskForNotifications({super.key, required this.child});
 
@@ -105,6 +106,7 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard> {
   Widget build(BuildContext context) {
     final now = ref.watch(pushStatusProvider);
     final gym = ref.watch(isGymProvider);
+    final athlete = ref.watch(sessionProvider)?.isAthlete ?? false;
     final stuck = now.allowed == true && !now.registered;
     return Group(
       title: 'Notifications',
@@ -117,6 +119,8 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard> {
           tint: now.on ? Tw.emerald400 : Tw.amber400,
           sub: stuck
               ? "This phone isn't connected for alerts yet"
+              : athlete
+              ? 'Messages from your ${gym ? 'trainer' : 'coach'}'
               : '${gym ? 'Member' : 'Athlete'} messages and injury risk',
           trailing: _busy
               ? const Spinner(size: 18)
@@ -134,6 +138,106 @@ class _NotificationsCardState extends ConsumerState<NotificationsCard> {
                 ),
           onTap: () => _tap(now),
         ),
+        if (athlete) const _ReminderRow(),
+      ],
+    );
+  }
+}
+
+/// The daily reminder to check in, and when it comes.
+class _ReminderRow extends ConsumerWidget {
+  const _ReminderRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(pushStatusProvider.select((s) => s.allowed)) == true;
+    final at = ref.watch(reminderTimeProvider);
+    final live = on && at != null;
+    return RowTile(
+      'Check-in reminder',
+      icon: Icons.alarm_rounded,
+      tint: live ? Tw.emerald400 : Tw.gray400,
+      sub: on ? null : 'Turn on phone alerts first',
+      trailing: Text(
+        live ? at.format(context) : 'Off',
+        style: tx(14, live ? Tw.emerald400 : Tw.gray500, weight: semibold),
+      ),
+      onTap: on
+          ? () => showSheet<void>(context, builder: (_) => const _Reminder())
+          : null,
+    );
+  }
+}
+
+class _Reminder extends ConsumerWidget {
+  const _Reminder();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now =
+        ref.watch(reminderSettingsProvider).value ?? const ReminderChoice();
+    final usual = beforeTraining(ref.watch(trainingTimeProvider).value);
+    void choose(ReminderChoice c) =>
+        ref.read(reminderSettingsProvider.notifier).choose(c);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SheetHeader(
+          'Check-in reminder',
+          sub: "Once a day, and not on days you've already checked in. Your phone may show it a little late to save battery.",
+        ),
+        Group(
+          children: [
+            for (final (label, sub, picked, onTap) in [
+              (
+                'Before training',
+                'Around ${usual.format(context)}',
+                now.on && now.at == null,
+                () => choose(const ReminderChoice()),
+              ),
+              (
+                'At a time I pick',
+                now.on && now.at != null
+                    ? 'Around ${now.at!.format(context)}'
+                    : 'Choose any time',
+                now.on && now.at != null,
+                () async {
+                  final got = await showTimePicker(
+                    context: context,
+                    initialTime: now.at ?? usual,
+                  );
+                  if (got != null) choose(ReminderChoice(at: got));
+                },
+              ),
+              (
+                'Off',
+                'No reminder',
+                !now.on,
+                () => choose(ReminderChoice(on: false, at: now.at)),
+              ),
+            ])
+              Semantics(
+                selected: picked,
+                child: RowTile(
+                  label,
+                  icon: picked
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  tint: picked ? Tw.indigo400 : Tw.gray500,
+                  sub: sub,
+                  trailing: const SizedBox.shrink(),
+                  onTap: onTap,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        AppButton(
+          'Done',
+          onTap: () => Navigator.of(context).pop(),
+          fill: Tw.indigo600,
+          wide: true,
+        ),
       ],
     );
   }
@@ -146,6 +250,8 @@ class _Why extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final gym = ref.watch(isGymProvider);
+    final athlete = ref.watch(sessionProvider)?.isAthlete ?? false;
+    final staff = gym ? 'trainer' : 'coach';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -166,11 +272,13 @@ class _Why extends ConsumerWidget {
                       Text('AthleteIQ  ·  now', style: tx(12, Tw.gray500)),
                       const SizedBox(height: 2),
                       Text(
-                        'Asha needs a look',
+                        athlete ? 'Time to check in' : 'Asha needs a look',
                         style: tx(15, Tw.ink, weight: semibold, height: 1.3),
                       ),
                       Text(
-                        'Ready to train: 48/100 today. Injury risk is high.',
+                        athlete
+                            ? 'Four quick questions, so your $staff knows how you are.'
+                            : 'Ready to train: 48/100 today. Injury risk is high.',
                         style: tx(13, Tw.gray400, height: 1.4),
                       ),
                     ],
@@ -188,7 +296,9 @@ class _Why extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          "We'll tell you when ${gym ? 'a member' : 'an athlete'} sends a message, is run down, or looks at risk of injury. Nothing else.",
+          athlete
+              ? "We'll remind you to check in before training, and tell you when your $staff writes. Nothing else."
+              : "We'll tell you when ${gym ? 'a member' : 'an athlete'} sends a message, is run down, or looks at risk of injury. Nothing else.",
           textAlign: TextAlign.center,
           style: tx(15, Tw.gray400, height: 1.5),
         ),

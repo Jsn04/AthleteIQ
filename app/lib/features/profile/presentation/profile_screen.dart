@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../notifications/presentation/notifications.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/ui/form.dart';
@@ -154,6 +155,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ],
         ),
+        const Gap(22),
+        const NotificationsCard(),
         const Gap(22),
         const AppearanceCard(),
         const Gap(22),

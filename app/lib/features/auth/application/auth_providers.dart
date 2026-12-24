@@ -34,6 +34,7 @@ class SessionNotifier extends Notifier<Session?> {
     String athleteName = '',
     String sport = '',
     String coachSport = '',
+    bool firstPassword = false,
   }) async {
     final current = state;
     if (current == null) return;
@@ -42,6 +43,7 @@ class SessionNotifier extends Notifier<Session?> {
       athleteName: athleteName.isEmpty ? current.athleteName : athleteName,
       sport: sport.isEmpty ? current.sport : sport,
       coachSport: coachSport,
+      firstPassword: firstPassword,
     );
     await next.save();
     state = next;
@@ -60,6 +62,15 @@ class SessionNotifier extends Notifier<Session?> {
       sessionTime: current.sessionTime,
       coachName: current.coachName,
     );
+    await next.save();
+    state = next;
+  }
+
+  /// The first password has been swapped for one of their own.
+  Future<void> choseOwnPassword() async {
+    final current = state;
+    if (current == null) return;
+    final next = current.copyWith(firstPassword: false);
     await next.save();
     state = next;
   }
@@ -121,6 +132,33 @@ final isCoachProvider = Provider(
 final isGymProvider = Provider(
   (ref) => ref.watch(sessionProvider)?.isGym ?? false,
 );
+
+/// The first coach password, on the phone that has just set an academy up and
+/// only until a coach signs in. Nobody else is ever shown it.
+class FirstCoachPassword extends AsyncNotifier<String?> {
+  static const _key = 'new_academy_coach_password';
+
+  @override
+  Future<String?> build() async {
+    final id = ref.watch(sessionProvider.select((s) => s?.academyId));
+    final kept = (await SharedPreferences.getInstance()).getStringList(_key);
+    return kept != null && kept.length == 2 && kept[0] == id ? kept[1] : null;
+  }
+
+  static Future<void> keep(String academyId, String password) async =>
+      (await SharedPreferences.getInstance()).setStringList(_key, [
+        academyId,
+        password,
+      ]);
+
+  Future<void> used() async {
+    state = const AsyncData(null);
+    await (await SharedPreferences.getInstance()).remove(_key);
+  }
+}
+
+final firstCoachPasswordProvider =
+    AsyncNotifierProvider<FirstCoachPassword, String?>(FirstCoachPassword.new);
 
 /// Whether the coach has been asked what to call them.
 ///

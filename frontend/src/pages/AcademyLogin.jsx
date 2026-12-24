@@ -76,6 +76,7 @@ export default function AcademyLogin() {
         localStorage.setItem('plan', data.plan);
         localStorage.setItem('trialEndsAt', data.trial_ends_at || '');
         localStorage.setItem('academyType', data.academy_type || 'sport');
+        if (data.first_coach_password) localStorage.setItem('newAcademyCoachPassword', JSON.stringify([data.academy_id, data.first_coach_password]));
         if (data.session_time) localStorage.setItem('sessionTime', JSON.stringify(data.session_time));
         navigate('/login');
     };

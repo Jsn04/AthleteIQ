@@ -10,6 +10,7 @@ import RiskBadge from '../components/common/RiskBadge';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import CheckinSignals from '../components/common/CheckinSignals';
 import CoachSidebar from '../components/squad/CoachSidebar';
+import CoachPassword, { FirstPasswordNotice, usesFirstPassword } from '../components/squad/CoachPassword';
 import TeamPerformance from '../components/performance/TeamPerformance';
 import Overview from '../components/squad/Overview';
 import { today } from '../components/squad/squad';
@@ -673,6 +674,8 @@ function Dashboard() {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showBroadcast, setShowBroadcast] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [firstPassword, setFirstPassword] = useState(usesFirstPassword);
   const [sentToday, setSentToday] = useState(() => {
     const key = `broadcast_sent_${new Date().toDateString()}`;
     return JSON.parse(localStorage.getItem(key) || '[]');
@@ -820,6 +823,7 @@ function Dashboard() {
     localStorage.removeItem('athleteName');
     localStorage.removeItem('athleteSport');
     localStorage.removeItem('coachSport');
+    localStorage.removeItem('coachFirstPassword');
     localStorage.removeItem('parentChildName');
     navigate('/login');
   };
@@ -940,7 +944,7 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gray-900 text-white lg:flex">
-      <CoachSidebar page={view} attention={attention} total={visibleAthletes.length} />
+      <CoachSidebar page={view} attention={attention} total={visibleAthletes.length} onPassword={() => setShowPassword(true)} />
       <div className="flex-1 min-w-0 p-4 sm:p-6 md:p-10">
       <TopLoader loading={loading} />
       <div className="page-enter max-w-6xl mx-auto" key={view}>
@@ -1011,6 +1015,10 @@ function Dashboard() {
               className="bg-emerald-600 text-white px-6 py-2.5 rounded-xl text-xs font-bold hover:bg-emerald-500 disabled:bg-gray-700 disabled:text-gray-500 transition-all">
               + Log Session
             </button>
+            <button onClick={() => setShowPassword(true)}
+              className="lg:hidden bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
+              🔒 Password
+            </button>
             <button onClick={handleLogout}
               className="text-rose-500 font-bold px-4 py-2.5 rounded-xl text-xs hover:bg-rose-500/10 transition-all">
               Logout
@@ -1049,6 +1057,10 @@ function Dashboard() {
                 className="bg-emerald-600 text-white px-5 py-3 rounded-xl text-sm font-bold disabled:bg-gray-700 disabled:text-gray-500">
                 + Log Today's Session
               </button>
+              <button onClick={() => { setShowPassword(true); setMenuOpen(false); }}
+                className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center">
+                🔒 Password
+              </button>
               <button onClick={handleLogout}
                 className="text-rose-500 font-bold px-5 py-3 rounded-xl text-sm border border-rose-500/20 hover:bg-rose-500/10">
                 Logout
@@ -1069,6 +1081,8 @@ function Dashboard() {
             color="text-gray-400"
           />
         </div>}
+
+        {firstPassword && <FirstPasswordNotice onChange={() => setShowPassword(true)} />}
 
         {/* ── Session Logging Reminder ── */}
         {sessionStatus && sessionStatus.reminder_level !== 'none' && !sessionStatus.logged_today && (
@@ -1199,6 +1213,11 @@ function Dashboard() {
           onClose={() => setShowBulkModal(false)}
           onSuccess={() => fetchData(true)}
         />
+      )}
+
+      {showPassword && (
+        <CoachPassword academyId={localStorage.getItem('academyId') || ''} onClose={() => setShowPassword(false)} onChanged={() => setFirstPassword(false)}
+          sports={[...new Set(athletes.map((a) => (a.sport || '').trim()).filter(Boolean))].sort()} />
       )}
 
       {showBroadcast && (

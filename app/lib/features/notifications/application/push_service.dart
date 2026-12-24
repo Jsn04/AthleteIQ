@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/network/api_client.dart';
 import '../../../core/router/app_routes.dart';
@@ -35,6 +36,10 @@ class PushTarget {
 String? locationForPush(PushTarget target, Session? session) {
   if (target.type == 'checkin' && session?.isAthlete == true) {
     return AppRoutes.checkIn;
+  }
+  // Their conversation opens over home; see the app's onOpen.
+  if (target.type == 'message' && session?.isAthlete == true) {
+    return AppRoutes.home;
   }
   if (session?.isCoach != true) return null;
   return switch (target.type) {
@@ -89,6 +94,8 @@ class PushService {
   int _tries = 0;
   int _generation = 0;
   Future<void> _pending = Future.value();
+  final _started = Completer<void>();
+  Future<void> _reminding = Future.value();
 
   static const channels = [
     AndroidNotificationChannel(
@@ -137,6 +144,7 @@ class PushService {
       for (final channel in channels) {
         await android?.createNotificationChannel(channel);
       }
+      if (!_started.isCompleted) _started.complete();
       await _foreground?.cancel();
       await _opened?.cancel();
       _foreground = FirebaseMessaging.onMessage.listen(_showForeground);
@@ -184,6 +192,55 @@ class PushService {
       payload: jsonEncode(target.toJson()),
     );
   }
+
+  /// Reminders have ids of their own, one for each day.
+  static const _firstReminder = 70000;
+  static int reminderId(DateTime day) =>
+      _firstReminder +
+      DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/
+          Duration.millisecondsPerDay %
+          10000;
+
+  /// Sets the check-in reminders to exactly these, and nothing else.
+  Future<void> remind(List<DateTime> times) =>
+      _reminding = _reminding.then((_) async {
+        try {
+          await _started.future;
+          for (final p in await _local.pendingNotificationRequests()) {
+            if (p.id >= _firstReminder && p.id < _firstReminder + 10000) {
+              await _local.cancel(id: p.id);
+            }
+          }
+          for (final t in times) {
+            await _local.zonedSchedule(
+              id: reminderId(t),
+              title: 'Time to check in',
+              body: 'Four quick questions, so your coach knows how you are.',
+              // The moment itself, so the phone's time zone needs no names.
+              scheduledDate: tz.TZDateTime.from(t, tz.UTC),
+              notificationDetails: NotificationDetails(
+                android: AndroidNotificationDetails(
+                  channels[0].id,
+                  channels[0].name,
+                  importance: Importance.high,
+                  priority: Priority.high,
+                ),
+              ),
+              // Up to an hour late, but it needs no extra permission.
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+              payload: jsonEncode(const PushTarget('checkin').toJson()),
+            );
+          }
+        } catch (_) {}
+      });
+
+  /// Today's has been answered, even if the server doesn't know yet.
+  Future<void> answeredToday() => _reminding = _reminding.then((_) async {
+    try {
+      await _started.future;
+      await _local.cancel(id: reminderId(DateTime.now()));
+    } catch (_) {}
+  });
 
   /// Null when this phone can't say.
   Future<bool?> hasPermission() async {

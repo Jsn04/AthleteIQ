@@ -18,7 +18,8 @@ class AuthRepository {
     return _fromLogin(body as Map<String, dynamic>);
   }
 
-  Future<Session> registerAcademy({
+  /// The new academy, and the password its coach signs in with at first.
+  Future<({Session session, String coachPassword})> registerAcademy({
     required String name,
     required String email,
     required String password,
@@ -29,9 +30,40 @@ class AuthRepository {
       'email': email.trim(),
       'password': password,
       'academy_type': academyType,
-    });
-    return _fromLogin(body as Map<String, dynamic>);
+    }) as Map<String, dynamic>;
+    return (
+      session: _fromLogin(body),
+      coachPassword: (body['first_coach_password'] ?? '').toString(),
+    );
   }
+
+  /// Which coach a password belongs to: a sport, or blank for all of them.
+  Future<({String sport, bool first})> coachLogin(
+    String academyId,
+    String password,
+  ) async {
+    final body = await _api.post('/auth/coach-login', {
+      'academy_id': academyId,
+      'password': password.trim(),
+    }) as Map;
+    return (
+      sport: (body['coach_sport'] ?? '').toString(),
+      first: body['first_password'] == true,
+    );
+  }
+
+  /// Sets the password of the head coach, or of the coach for one [sport].
+  Future<void> changeCoachPassword(
+    String academyId, {
+    required String current,
+    required String next,
+    String sport = '',
+  }) => _api.post('/auth/coach-password', {
+    'academy_id': academyId,
+    'coach_sport': sport,
+    'current_password': current,
+    'new_password': next,
+  });
 
   /// Signing in as one athlete of an academy already on the phone. The
   /// roster never leaves the server: the backend matches the name and the

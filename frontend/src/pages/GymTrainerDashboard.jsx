@@ -4,6 +4,7 @@ import Title from '../components/motion/Title';
 import api, { warmup } from '../api';
 import StatCard from '../components/common/StatCard';
 import CheckinSignals from '../components/common/CheckinSignals';
+import CoachPassword, { FirstPasswordNotice, usesFirstPassword } from '../components/squad/CoachPassword';
 
 const getAcademyId   = () => localStorage.getItem('academyId') || '';
 const getAcademyName = () => localStorage.getItem('academyName') || 'Academy';
@@ -223,6 +224,8 @@ export default function GymTrainerDashboard() {
   const [logModal, setLogModal]             = useState(null);
   const [loading, setLoading]               = useState(true);
   const [menuOpen, setMenuOpen]             = useState(false);
+  const [showPassword, setShowPassword]     = useState(false);
+  const [firstPassword, setFirstPassword]   = useState(usesFirstPassword);
 
   const now = new Date();
   const dateLabel = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
@@ -273,7 +276,7 @@ export default function GymTrainerDashboard() {
     Object.keys(sessionStorage).forEach(key => {
       if (key.startsWith('unlocked_')) sessionStorage.removeItem(key);
     });
-    ['role', 'athleteName', 'athleteSport', 'coachSport', 'parentChildName', 'userId', 'coachId']
+    ['role', 'athleteName', 'athleteSport', 'coachSport', 'parentChildName', 'userId', 'coachId', 'coachFirstPassword']
       .forEach(k => localStorage.removeItem(k));
     navigate('/login');
   };
@@ -368,6 +371,10 @@ export default function GymTrainerDashboard() {
               className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
               💬 Messages
             </Link>
+            <button onClick={() => setShowPassword(true)}
+              className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
+              🔒 Password
+            </button>
             <button onClick={handleLogout}
               className="text-rose-500 font-bold px-4 py-2.5 rounded-xl text-xs hover:bg-rose-500/10 transition-all">
               Logout
@@ -382,10 +389,16 @@ export default function GymTrainerDashboard() {
               <Link to="/session-planner" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>📋 Session Planner</Link>
               <Link to="/meditation" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>🧘 Meditate</Link>
               <Link to="/messages" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>💬 Messages</Link>
+              <button onClick={() => { setShowPassword(true); setMenuOpen(false); }} className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center">🔒 Password</button>
               <button onClick={handleLogout} className="text-rose-500 font-bold px-5 py-3 rounded-xl text-sm border border-rose-500/20">Logout</button>
             </div>
           )}
         </div>
+
+        {firstPassword && <FirstPasswordNotice onChange={() => setShowPassword(true)} />}
+        {showPassword && (
+          <CoachPassword academyId={localStorage.getItem('academyId') || ''} onClose={() => setShowPassword(false)} onChanged={() => setFirstPassword(false)} />
+        )}
 
         {/* ── Stat Cards ── */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">

@@ -25,7 +25,6 @@ unittest.addModuleCleanup(services.stop)
 from routes.ai import score_injury_risk, profile_visual_history, calculate_readiness
 from routes import messages, wellness
 import coach_alerts as alerts
-import reminders
 
 from datetime import datetime, timedelta, timezone
 
@@ -78,7 +77,7 @@ class AlertsTest(unittest.TestCase):
         self.assertEqual(alerts.alert_reasons({"readiness": 80}, score_injury_risk([], [
             {**c, "sleep": 8, "energy": 8, "mood": 8} for c in calm], [])), [])
 
-    def test_sport_and_reminders(self):
+    def test_whose_phone_an_alert_goes_to(self):
         devices = [
             {"token": "all", "role": "coach", "coach_sport": "", "academy_id": "a"},
             {"token": "run", "role": "coach", "coach_sport": " Running ", "academy_id": "a"},
@@ -88,7 +87,12 @@ class AlertsTest(unittest.TestCase):
         ]
         self.assertEqual(alerts.matching_tokens(devices, "running"), ["all", "run"])
         self.assertEqual(alerts.matching_tokens(devices, None), ["all"])
-        self.assertEqual([d["token"] for d in reminders.reminder_targets(devices, {("a", "riya")})], ["old"])
+        self.assertEqual(alerts.athlete_tokens(devices, "  riya "), ["athlete"])
+        # A phone from before roles still belongs to its athlete.
+        self.assertEqual(alerts.athlete_tokens(devices, "Sam"), ["old"])
+        # A coach who shares the name isn't told, and neither is anybody without one.
+        self.assertEqual(alerts.athlete_tokens([{"token": "c", "role": "coach", "athlete_name": "Riya"}], "Riya"), [])
+        self.assertEqual(alerts.athlete_tokens([{"token": "x", "role": "athlete", "athlete_name": ""}], ""), [])
 
     def test_daily_claim_and_escalation(self):
         seen = set()
@@ -126,12 +130,26 @@ class AlertsTest(unittest.TestCase):
                 alerts.check_coach_alerts("a", "Riya")
                 release.assert_called_once()
 
-    def test_only_athlete_messages_schedule_alert(self):
-        for sender, count in (("coach", 0), ("athlete", 1)):
+    def test_a_message_tells_the_other_side(self):
+        for sender, told in (("coach", alerts.message_athlete), ("athlete", alerts.message_coach)):
             tasks = Mock()
             with patch.object(messages, "safe_query", return_value=Mock(data=[{"id": 1}])):
                 messages.send_message({"athlete_name": "Riya", "sender": sender, "text": "Hi"}, tasks, "a")
-            self.assertEqual(tasks.add_task.call_count, count)
+            tasks.add_task.assert_called_once_with(told, "a", "Riya")
+        tasks = Mock()
+        with patch.object(messages, "safe_query", return_value=Mock(data=[])):
+            messages.send_message({"athlete_name": "Riya", "sender": "coach", "text": "Hi"}, tasks, "a")
+        tasks.add_task.assert_not_called()
+
+    def test_an_athlete_is_told_without_the_words(self):
+        answers = [Mock(data=[{"token": "t", "role": "athlete", "athlete_name": "Riya"}]), Mock(data=[{"academy_type": "gym"}])]
+        with patch.object(alerts, "safe_query", side_effect=answers), patch.object(alerts, "send_to_tokens") as send:
+            alerts.message_athlete("a", "Riya")
+        send.assert_called_once_with(["t"], "Message from your trainer", "Open the conversation to read it.",
+                                     {"type": "message", "athlete_name": "Riya"}, "coach_messages")
+        with patch.object(alerts, "safe_query", side_effect=RuntimeError("down")), patch.object(alerts.log, "warning") as warned:
+            alerts.message_athlete("a", "Riya")
+            warned.assert_called_once()
 
     def test_checkin_schedules_background_and_push_failure_isolated(self):
         tasks = Mock()

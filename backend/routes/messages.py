@@ -4,7 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 
 from db import safe_query
 from trial import require_active_trial
-from coach_alerts import message_coach
+from coach_alerts import message_athlete, message_coach
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -28,8 +28,9 @@ def send_message(payload: dict, background_tasks: BackgroundTasks, academy_id: s
                 "text":         text[:2000],
             }).execute()
         )
-        if sender == "athlete" and res.data:
-            background_tasks.add_task(message_coach, academy_id, athlete_name)
+        if res.data:
+            tell = message_coach if sender == "athlete" else message_athlete
+            background_tasks.add_task(tell, academy_id, athlete_name)
         return res.data[0] if res.data else {}
     except HTTPException:
         raise

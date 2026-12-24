@@ -104,14 +104,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final people = ref.read(sessionProvider.notifier);
     final navigator = Navigator.of(context);
     try {
-      final Session session = _joining
-          ? await auth.registerAcademy(
-              name: _name.text,
-              email: _email.text.toLowerCase(),
-              password: _password.text,
-              academyType: _gym ? 'gym' : 'sport',
-            )
-          : await auth.academyLogin(_email.text, _password.text);
+      final Session session;
+      if (_joining) {
+        final made = await auth.registerAcademy(
+          name: _name.text,
+          email: _email.text.toLowerCase(),
+          password: _password.text,
+          academyType: _gym ? 'gym' : 'sport',
+        );
+        session = made.session;
+        if (made.coachPassword.isNotEmpty) {
+          await FirstCoachPassword.keep(session.academyId, made.coachPassword);
+        }
+      } else {
+        session = await auth.academyLogin(_email.text, _password.text);
+      }
       TextInput.finishAutofillContext();
       HapticFeedback.mediumImpact();
       // Closed by hand in between? Then there is nothing left to close.

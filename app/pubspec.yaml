@@ -27,10 +27,11 @@ dependencies:
   http: ^1.2.2
   image_picker: ^1.2.4
 
-  # Push notifications (reminders to check in).
+  # Phone alerts, and the reminders to check in.
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
   flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.0
 
   # Weekly report PDF, and the camera used by the vitals scan.
   pdf: ^3.13.1

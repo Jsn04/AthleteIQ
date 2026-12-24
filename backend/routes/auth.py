@@ -1,4 +1,5 @@
 import logging
+import re
 import secrets
 from datetime import datetime, timezone, timedelta
 from typing import Optional
@@ -101,6 +102,8 @@ def register_academy(request: Request, body: AcademyRegisterRequest):
             "academy_type":  result[0].get("academy_type", "sport"),
             "session_time":  None,
             "coach_name":    "",
+            # Shown once, on the device that has just set the academy up.
+            "first_coach_password": FIRST_COACH_PASSWORD,
         }
     except HTTPException:
         raise
@@ -188,6 +191,139 @@ def update_academy_profile(request: Request, body: AcademyProfileRequest):
     except Exception as e:
         log.error("POST /auth/academy-profile failed: %s", e)
         raise HTTPException(status_code=500, detail="Could not save that.")
+
+
+# What a coach types until the academy chooses its own password, and what a
+# coach of one sport does, such as skatingcoach123.
+FIRST_COACH_PASSWORD = "admin123"
+_FIRST_SPORT_PASSWORD = re.compile(r"([a-z]+)coach123")
+HEAD = "head"
+
+
+def _sport_key(sport) -> str:
+    return re.sub(r"[^a-z]", "", str(sport or "").lower())
+
+
+def _is_first_password(typed: str) -> bool:
+    plain = re.sub(r"\s", "", typed.lower())
+    return plain == FIRST_COACH_PASSWORD or bool(_FIRST_SPORT_PASSWORD.fullmatch(plain))
+
+
+def _coach_for(academy: dict, typed: str) -> Optional[tuple]:
+    """Which coach a password belongs to, as (key, still the first password), or None.
+
+    Once the head coach has chosen a password, the ready-made ones for each
+    sport stop working too. Otherwise anybody could still walk in with those.
+    """
+    own = academy.get("coach_passwords") or {}
+    typed = typed.strip()
+    if not typed:
+        return None
+    for key, hashed in own.items():
+        if password_ok(typed, hashed):
+            return key, False
+    if own.get(HEAD):
+        return None
+    plain = re.sub(r"\s", "", typed.lower())
+    if plain == FIRST_COACH_PASSWORD:
+        return HEAD, True
+    sport = _FIRST_SPORT_PASSWORD.fullmatch(plain)
+    if sport and sport[1] not in own:
+        return sport[1], True
+    return None
+
+
+def _academy_by_id(academy_id: str) -> dict:
+    found = safe_query(lambda sb: sb.table("academies").select("*").eq("id", academy_id).execute().data)
+    if not found:
+        raise HTTPException(status_code=404, detail="Academy not found.")
+    return found[0]
+
+
+def _sports_of(academy_id: str) -> list:
+    rows = safe_query(
+        lambda sb: sb.table("athletes").select("sport").eq("academy_id", academy_id).eq("is_deleted", False).execute().data
+    ) or []
+    return sorted({(r.get("sport") or "").strip() for r in rows} - {""})
+
+
+class CoachLoginRequest(BaseModel):
+    academy_id: str
+    password: str
+
+
+@router.post("/coach-login")
+@limiter.limit("10/minute")
+def coach_login(request: Request, body: CoachLoginRequest):
+    """Checks a coach's password, and says which sport they look after. Blank means all of them."""
+    try:
+        academy = _academy_by_id(body.academy_id)
+        who = _coach_for(academy, body.password)
+        if not who:
+            raise HTTPException(status_code=401, detail="That password isn't right.")
+        key, first = who
+        sport = ""
+        if key != HEAD:
+            # In the academy's own spelling, which is what its athletes are listed under.
+            sport = next((s for s in _sports_of(body.academy_id) if _sport_key(s) == key), key.capitalize())
+        return {"coach_sport": sport, "first_password": first}
+    except HTTPException:
+        raise
+    except Exception as e:
+        log.error("POST /auth/coach-login failed: %s", e)
+        raise HTTPException(status_code=500, detail="Login failed. Please try again.")
+
+
+class CoachPasswordRequest(BaseModel):
+    academy_id: str
+    current_password: str
+    new_password: str
+    # Whose password this is: blank for the head coach, or a sport.
+    coach_sport: str = ""
+
+
+@router.post("/coach-password")
+@limiter.limit("10/minute")
+def change_coach_password(request: Request, body: CoachPasswordRequest):
+    """A coach chooses a new password, having typed the one they use now.
+
+    The head coach can also set one for a coach of a single sport, by typing
+    their own. The academy's password opens nothing here: every athlete has it.
+    """
+    try:
+        academy = _academy_by_id(body.academy_id)
+        target = _sport_key(body.coach_sport) or HEAD
+        who = _coach_for(academy, body.current_password)
+        if not who or who[0] not in (target, HEAD):
+            raise HTTPException(status_code=403, detail="Your current password isn't right.")
+        new = body.new_password.strip()
+        if _is_first_password(new):
+            raise HTTPException(status_code=422, detail="Choose one that isn't a first password.")
+        if _is_academy_password(academy, new):
+            raise HTTPException(status_code=422, detail="Your athletes know the academy's password. Choose a different one.")
+        taken = _coach_for(academy, new)
+        if taken:
+            raise HTTPException(status_code=422, detail="Choose a password you aren't using already." if taken[0] == target
+                                else "Another coach here uses that one. Choose a different password.")
+        own = {**(academy.get("coach_passwords") or {}), target: hash_password(new)}
+        try:
+            saved = safe_query(
+                lambda sb: sb.table("academies").update({"coach_passwords": own}).eq("id", body.academy_id).execute().data
+            )
+        except Exception as e:
+            if any(code in str(e) for code in ("PGRST204", "42703")):
+                raise HTTPException(status_code=503, detail="Changing the coach password isn't switched on yet.") from e
+            raise
+        if not saved:
+            raise RuntimeError("no row was updated")
+        return {"status": "changed"}
+    except HTTPException:
+        raise
+    except ProfileError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        log.error("POST /auth/coach-password failed: %s", e)
+        raise HTTPException(status_code=500, detail="Could not change the password. Try again.")
 
 
 class AthleteLoginRequest(BaseModel):

@@ -13,6 +13,8 @@ import 'core/ui/tw.dart';
 import 'features/academy/presentation/upgrade_modal.dart';
 import 'features/auth/application/auth_providers.dart';
 import 'features/checkin/application/checkin_providers.dart';
+import 'features/messages/presentation/chat_panel.dart';
+import 'features/notifications/application/checkin_reminder.dart';
 import 'features/notifications/application/push_service.dart';
 
 class AthleteIQApp extends ConsumerStatefulWidget {
@@ -46,10 +48,8 @@ class _AthleteIQAppState extends ConsumerState<AthleteIQApp> {
             onOpen: (target) async {
               await ref.read(bootProvider.future);
               if (!mounted) return;
-              final destination = locationForPush(
-                target,
-                ref.read(sessionProvider),
-              );
+              final me = ref.read(sessionProvider);
+              final destination = locationForPush(target, me);
               if (destination == null) return;
               final router = ref.read(routerProvider);
               if (destination == AppRoutes.checkIn) {
@@ -57,6 +57,12 @@ class _AthleteIQAppState extends ConsumerState<AthleteIQApp> {
                 router.push(destination);
               } else {
                 router.go(destination);
+              }
+              if (target.type != 'message' || me?.isAthlete != true) return;
+              await WidgetsBinding.instance.endOfFrame;
+              final over = rootKey.currentContext;
+              if (over != null && over.mounted) {
+                await showChat(over, me!.athleteName);
               }
             },
           );
@@ -69,6 +75,7 @@ class _AthleteIQAppState extends ConsumerState<AthleteIQApp> {
     // queued offline goes out, and the phone tells the backend where it is.
     ref.watch(flushQueueProvider);
     ref.watch(pushRegistrationProvider);
+    ref.watch(checkinReminderProvider);
     ref.listen(reachabilityProvider, (_, online) {
       if (online) ref.read(pushServiceProvider).retry();
     });

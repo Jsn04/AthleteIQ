@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../profile/presentation/widgets/change_password.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/ping_dot.dart';
 import '../../../core/ui/polling.dart';
@@ -102,6 +103,7 @@ class _CoachHomeScreenState extends ConsumerState<CoachHomeScreen>
             onTap: () => showAddAthlete(context, ref),
           )
         else ...[
+          const FirstPasswordCard(key: ValueKey('password')),
           const SquadToday(key: ValueKey('today')),
           const Gap(12),
           const _Reminder(key: ValueKey('reminder')),

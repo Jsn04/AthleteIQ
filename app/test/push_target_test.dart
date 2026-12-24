@@ -30,6 +30,8 @@ void main() {
     expect(locationForPush(reminder, athlete), '/check-in');
     expect(locationForPush(reminder, coach), isNull);
     expect(locationForPush(risk, athlete), isNull);
+    // An athlete's own conversation opens over their home.
+    expect(locationForPush(message, athlete), '/home');
     expect(locationForPush(message, null), isNull);
     expect(PushTarget.from({'type': 'risk'}), isNull);
   });

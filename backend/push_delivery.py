@@ -1,4 +1,4 @@
-"""Shared Firebase delivery for reminders and coach alerts."""
+"""Firebase delivery for phone alerts."""
 import json
 import logging
 import os

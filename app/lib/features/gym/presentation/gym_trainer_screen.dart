@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../profile/presentation/widgets/change_password.dart';
 import '../../../core/constants/metrics.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/ui/kit.dart';
@@ -70,6 +71,7 @@ class _GymTrainerScreenState extends ConsumerState<GymTrainerScreen>
             onTap: () => showAddAthlete(context, ref),
           )
         else ...[
+          const FirstPasswordCard(key: ValueKey('password')),
           SquadToday(key: const ValueKey('today'), gym: true, sessions: today),
           const Gap(12),
           const TeamPerformanceCard(key: ValueKey('performance')),
