@@ -7,7 +7,7 @@ from db import safe_query
 from trial import require_active_trial
 from coach_alerts import check_coach_alerts
 from routes.ai import invalidate_ai_cache, analyze_checkin_text
-from routes.performance import rating_row, read_notes
+from routes.performance import rating_row, read_notes, result_row
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -114,13 +114,14 @@ def bulk_log_training(data: dict, background_tasks: BackgroundTasks, academy_id:
             })
         result = safe_query(lambda sb: sb.table("training_logs").insert(rows).execute())
         # How well each of them did. The session is saved whatever happens here.
-        rated = [r for r in (rating_row(academy_id, e["athlete_name"].strip(), e.get("rating"))
-                             for e in logs if e.get("attended", True)) if r]
+        rated = [r for e in logs if e.get("attended", True) for r in (
+            rating_row(academy_id, e["athlete_name"].strip(), e.get("rating")),
+            result_row(academy_id, e["athlete_name"].strip(), e.get("result"))) if r]
         if rated:
             try:
                 safe_query(lambda sb: sb.table("performance_logs").insert(rated).execute())
             except Exception as e:
-                log.error("session ratings not saved: %s", e)
+                log.error("session ratings and results not saved: %s", e)
         # Invalidate cache for all athletes in this bulk log
         for entry in logs:
             invalidate_ai_cache(entry["athlete_name"].strip(), academy_id)

@@ -39,6 +39,19 @@ def rating_row(academy_id: str, athlete_name: str, rating) -> dict | None:
             "value": value, "unit": "/5", "lower_is_better": False}
 
 
+def result_row(academy_id: str, athlete_name: str, result) -> dict | None:
+    """The row for something measured during a session, or None when it wasn't, or doesn't make sense."""
+    if not isinstance(result, dict):
+        return None
+    try:
+        metric, unit = _measured(result)
+        value = _value(result.get("value"))
+    except HTTPException:
+        return None
+    return {"academy_id": academy_id, "athlete_name": athlete_name, "metric": metric, "value": value,
+            "unit": unit, "lower_is_better": unit in _LOWER}
+
+
 def _when(row) -> datetime:
     at = datetime.fromisoformat(str(row["created_at"]).replace("Z", "+00:00"))
     return (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(_IST)
@@ -100,8 +113,25 @@ def weeks_of(sessions: list, today: date, count: int = 8) -> list:
 _PICTURE_DAYS = 56
 
 
-def _part(direction, level, text, points):
-    return {"direction": direction, "level": level, "text": text, "points": points}
+# How much each side says about performance. The coach watches every session, so
+# their notes say most. Feeling good is not the same as performing well.
+_WEIGHTS = {"notes": .6, "timing": .3, "wellness": .1}
+# How far the three together have to lean before it is called a change.
+_LEAN = .25
+
+
+def _part(direction, level, text, points, signal):
+    return {"direction": direction, "level": level, "text": text, "points": points,
+            "signal": round(max(-1.0, min(1.0, signal)), 2)}
+
+
+def direction_of(timing, notes, wellness) -> tuple:
+    """Which way an athlete is going, and how clearly. Check-ins alone don't say."""
+    if not (timing or notes):
+        return None, 0.0
+    sides = [(_WEIGHTS[k], p["signal"]) for k, p in (("timing", timing), ("notes", notes), ("wellness", wellness)) if p]
+    lean = sum(w * v for w, v in sides) / sum(w for w, _ in sides)
+    return "better" if lean >= _LEAN else "worse" if lean <= -_LEAN else "same", round(lean, 2)
 
 
 def _moved(values: list, small: float) -> tuple:
@@ -125,7 +155,8 @@ def timing_part(results: list, you: bool) -> dict | None:
     if alike and r["direction"] != "same":
         text += f", and {' and '.join(o['metric'] for o in alike[:2])} too"
     level = {"better": "green", "same": "green", "worse": "red"}[r["direction"]]
-    return _part(r["direction"], level, text + ".", [p["value"] * (-1 if r["lower_is_better"] else 1) for p in r["points"]][-12:])
+    return _part(r["direction"], level, text + ".", [p["value"] * (-1 if r["lower_is_better"] else 1) for p in r["points"]][-12:],
+                 {"better": 1, "worse": -1}.get(r["direction"], 0) * min(1, r["percent"] / 5))
 
 
 def notes_part(sessions: list, read_by_ai: dict) -> dict | None:
@@ -149,7 +180,8 @@ def notes_part(sessions: list, read_by_ai: dict) -> dict | None:
         f"{good} of the last {len(latest)} notes are positive" if good else "The latest notes are neutral"
     if direction != "same" and len(tones) >= 6:
         text += ", better than before" if direction == "better" else ", down from before"
-    return _part(direction, level, text + ".", [round(t, 2) for t in tones[-12:]])
+    # Good notes count, and so does getting better ones than before.
+    return _part(direction, level, text + ".", [round(t, 2) for t in tones[-12:]], .6 * now + .8 * (now - then))
 
 
 def wellness_part(checkins: list, you: bool) -> dict | None:
@@ -166,44 +198,52 @@ def wellness_part(checkins: list, you: bool) -> dict | None:
     who = "You feel" if you else "They feel"
     text = {"green": f"{who} good", "yellow": f"{who} run down", "red": f"{who} worn out"}[level] + f" ({round(now)} out of 100"
     text += ")" if direction == "same" else f", {'up' if now > then else 'down'} from {round(then)})"
-    return _part(direction, level, text + ".", values[-12:])
+    return _part(direction, level, text + ".", values[-12:], (now - 60) / 40 + (now - then) / 25)
 
 
 def picture(timing, notes, wellness, you: bool = False, at_risk: bool = False) -> dict | None:
-    """What the three say together, never arguing with a high injury risk. The same slower time means rest for one athlete and practice for another."""
+    """What the three say together, never arguing with a high injury risk. The same slower time
+    means rest for one athlete and practice for another."""
     if not (timing or notes or wellness):
         return None
     tired = bool(wellness and wellness["level"] in ("yellow", "red"))
     doubts = bool(notes and notes["level"] == "red")
-    low = tired or doubts or at_risk
+    low = tired or at_risk or (doubts and not wellness)
     their = "your" if you else "their"
-    signs = [t for t, on in ((f"{their} check-ins", tired), ("the coach's notes", doubts and not you),
+    signs = [t for t, on in ((f"{their} check-ins", tired), ("your last few sessions" if you else "the coach's notes", doubts),
                              ("a high injury risk", at_risk)) if on]
     said = signs[0] if len(signs) == 1 else f"{', '.join(signs[:-1])} and {signs[-1]}" if signs else ""
     why = f"{said} {'shows' if signs == ['a high injury risk'] else 'show'} it"
     who, are = ("You", "are") if you else ("They", "are")
-    way = timing["direction"] if timing else None
+    way, lean = direction_of(timing, notes, wellness)
     if way == "better" and not low:
-        out = ("green", "Improving", f"Results are getting better and " + (f"{their} body is coping. Keep the training as it is." if wellness else "the training is working."))
+        out = ("green", "Improving", "Training is going well" + (
+            f" and {their} body is coping. Keep the training as it is." if wellness else "."))
     elif way == "better":
-        out = ("yellow", "Improving, but at a cost", f"Results are getting better, but {who.lower()} {are} running low: {why}. Ease off before the results drop.")
+        out = ("yellow", "Improving, but at a cost", f"Training is going well, but {who.lower()} {are} running low: {why}. Ease off before it starts to show.")
     elif way == "worse" and low:
-        out = ("red", "Slipping, and worn out", f"Results are dropping while {who.lower()} {are} run down: {why}. Rest comes first. Speed comes back once {who.lower()} recover.")
+        out = ("red", "Slipping, and worn out", f"Performance is dropping while {who.lower()} {are} run down: {why}. Rest comes first. Speed comes back once {who.lower()} recover.")
     elif way == "worse" and not wellness:
-        out = ("yellow", "Slipping", f"Results are dropping. A daily check-in would show whether {who.lower()} {are} tired or need practice.")
+        out = ("yellow", "Slipping", f"Performance is dropping. A daily check-in would show whether {who.lower()} {are} tired or need practice.")
     elif way == "worse":
-        out = ("yellow", "Slipping, but not tired", 
-               f"Results are dropping although {who.lower()} feel fine, so look at technique and what {who.lower()} {are} practising.")
+        out = ("yellow", "Slipping, but not tired",
+               f"Performance is dropping although {who.lower()} feel fine, so look at technique and what {who.lower()} {are} practising.")
+    elif way == "same" and timing and notes and not low and timing["signal"] * notes["signal"] < 0 \
+            and min(abs(timing["signal"]), abs(notes["signal"])) >= _LEAN:
+        out = ("yellow", "Mixed signs", ("Sessions look good, but results are dropping." if timing["signal"] < 0 else
+                                         "Results are getting better, but sessions look harder.") + " Worth a closer look.")
     elif way == "same":
-        out = ("yellow", "Steady, but running low", f"Results are holding, but {who.lower()} {are} running low: {why}. Ease off for a few days.") if low else \
-            ("green", "Holding steady", "Results are steady" + (" and so is energy." if wellness else "."))
+        out = ("yellow", "Steady, but running low", f"Performance is holding, but {who.lower()} {are} running low: {why}. Ease off for a few days.") if low else \
+            ("green", "Holding steady", "Performance is steady" + (f" and {who.lower()} feel fine." if wellness else "."))
     elif low:
-        out = ("yellow", "Running low", f"{who} {are} running low: {why}. Add a timed result to see whether it is affecting performance.")
+        out = ("yellow", "Running low", f"{who} {are} running low: {why}. " + (
+            "Ease off for a few days." if you else "Write a short note at the next session to follow performance too."))
     else:
-        out = ("green", "Feeling good" if wellness else "Good notes so far", "Add a timed result now and then to see whether the training is paying off.")
+        out = ("green", "Feeling good", "Your coach's sessions will show how your performance is going." if you else
+               "Write a short note when you log a session, and performance shows here.")
     parts = [{"key": k, "label": label, **p} for k, label, p in
-             (("timing", "Results", timing), ("notes", "Coach's notes", notes), ("wellness", "Wellness", wellness)) if p]
-    return {"level": out[0], "title": out[1], "text": out[2], "parts": parts}
+             (("notes", "Coach's notes", None if you else notes), ("timing", "Results", timing), ("wellness", "Wellness", wellness)) if p]
+    return {"level": out[0], "title": out[1], "text": out[2], "direction": way, "lean": lean, "parts": parts}
 
 
 async def read_notes(academy_id: str, logs: list):
@@ -236,8 +276,8 @@ def _look(logs: list, sessions: list, checkins: list, you: bool = False) -> dict
     cut = datetime.now(_IST) - timedelta(days=_PICTURE_DAYS)
     lately = lambda found: [r for r in found if _when(r) >= cut]
     checkins = [c for c in checkins if not c.get("logged_by")]
-    # What the coach wrote is for the coach.
-    notes = None if you else notes_part(lately(sessions), read_by_ai)
+    # It counts for everybody, but only the coach is shown what they wrote.
+    notes = notes_part(lately(sessions), read_by_ai)
     from routes.ai import calculate_readiness, score_injury_risk
     newest = (sessions[::-1][:28], checkins[::-1][:28], [])
     at_risk = score_injury_risk(*newest, calculate_readiness(*newest))["risk_level"] == "red"
@@ -246,6 +286,7 @@ def _look(logs: list, sessions: list, checkins: list, you: bool = False) -> dict
         "results": results,
         "weeks": weeks_of(sessions, datetime.now(_IST).date()),
         "timing": timing,
+        "notes": notes,
         "picture": picture(timing, notes, wellness_part(lately(checkins), you), you, at_risk),
     }
 
@@ -296,21 +337,19 @@ def get_team(academy_id: str = Query(...)):
                 if r["metric"] != RATING:
                     known = measured.setdefault(r["metric"].casefold(), {"metric": r["metric"], "unit": r["unit"], "count": 0})
                     known["count"] += 1
-            timing, pic = look["timing"], look["picture"]
-            best = max((r["percent"] for r in look["results"]
-                        if timing and r["metric"] != RATING and r["direction"] == timing["direction"]), default=0)
+            timing, notes, pic = look["timing"], look["notes"], look["picture"]
+            way = pic["direction"] if pic else None
             team.append({
                 "id": a["id"], "name": a["name"], "sport": a.get("sport") or "",
-                "group": _GROUPS[timing["direction"]] if timing else "none",
-                "results": sum(len(r["points"]) for r in look["results"] if r["metric"] != RATING),
-                "percent": best,
+                "group": _GROUPS[way] if way else "none",
+                "lean": pic["lean"] if pic else 0,
                 "level": pic["level"] if pic else "unknown",
                 "title": pic["title"] if pic else "",
                 "text": pic["text"] if pic else "",
-                "headline": timing["text"] if timing else "",
-                "points": timing["points"] if timing else [],
+                "headline": " ".join(p["text"] for p in (notes, timing) if p),
+                "points": (notes or timing or {"points": []})["points"],
             })
-        team.sort(key=lambda t: (-t["percent"], t["name"].casefold()))
+        team.sort(key=lambda t: (-abs(t["lean"]), t["name"].casefold()))
         return {"team": team, "measured": sorted(measured.values(), key=lambda m: -m["count"])}
     except Exception as e:
         log.error("GET /performance failed: %s", e)
@@ -333,6 +372,7 @@ def get_performance(athlete_name: str, academy_id: str = Query(...), view: str =
     try:
         found = _look(rows("performance_logs"), rows("training_logs"), rows("checkins"), view == "athlete")
         found.pop("timing")
+        found.pop("notes")
         return found
     except Exception as e:
         log.error("GET /performance/%s failed: %s", name, e)

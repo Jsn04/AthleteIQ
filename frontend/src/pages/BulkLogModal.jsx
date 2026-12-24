@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import API_BASE_URL from '../config';
 import { requireTrial } from '../utils/trialUtils';
+import { UNITS, parsed, shown } from '../components/performance/results';
 
 
 const EFFORT_OPTIONS = [
@@ -31,11 +32,12 @@ const EFFORT_OPTIONS = [
     },
 ];
 
-const RATINGS = ['', 'Well below their best', 'Below usual', 'As usual', 'Good', 'Their best'];
 const INACTIVE = 'border-gray-700 bg-gray-800/60 text-gray-400';
 
-function AthleteCard({ athlete, index, total, data, onChange }) {
-    const [showNote, setShowNote] = useState(false);
+const FIELD = 'w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 transition text-sm';
+
+function AthleteCard({ athlete, index, total, data, onChange, measure, onMeasure, onStart, wrong }) {
+    const first = athlete.name.split(' ')[0];
 
     const selected = EFFORT_OPTIONS.find(o => o.intensity === data.intensity);
 
@@ -97,24 +99,29 @@ function AthleteCard({ athlete, index, total, data, onChange }) {
                 ))}
             </div>
 
-            {/* How well, not how hard: this is what the performance chart is made of */}
-            {!data.sat_out && (
-                <div role="group" aria-label="How well did they train, out of 5">
-                    <div className="flex justify-between items-baseline mb-2">
-                        <p className="text-gray-300 text-sm font-bold">How well did they do? <span className="text-gray-500 font-normal">(optional)</span></p>
-                        <p className="text-gray-400 text-xs">{RATINGS[data.rating] || ''}</p>
+            {/* The main thing: these notes decide whether they are improving. */}
+            <label className="block">
+                <span className="block text-gray-300 text-sm font-bold mb-2">{data.sat_out ? 'What happened?' : `How did ${first} do?`}</span>
+                <textarea value={data.note} onChange={e => onChange({ ...data, note: e.target.value })} rows={2} className={`${FIELD} resize-none`}
+                    placeholder={data.sat_out ? 'Sore knee, unwell, exams' : 'Held form well, slow starts, looked tired'} />
+                {!data.sat_out && <span className="block text-gray-400 text-xs mt-1.5">Your notes show whether {first} is improving.</span>}
+            </label>
+
+            {/* Optional: something measured today. What it was is typed once for everybody. */}
+            {!data.sat_out && (!measure.on ? (
+                <button type="button" onClick={onStart} className="text-indigo-400 hover:text-indigo-300 text-sm font-bold text-left transition">+ Add a time, weight or distance (optional)</button>
+            ) : (
+                <div>
+                    <div className="grid grid-cols-[1fr_7rem_6rem] gap-2">
+                        <input aria-label="What you measured" value={measure.metric} maxLength={40} placeholder="500 m, squat" onChange={e => onMeasure({ metric: e.target.value })} className={FIELD} />
+                        <input aria-label="Result" value={data.value} maxLength={10} placeholder={measure.unit === 'sec' ? '48.2' : '40'} onChange={e => onChange({ ...data, value: e.target.value })} className={FIELD} />
+                        <select aria-label="Unit" value={measure.unit} onChange={e => onMeasure({ unit: e.target.value })} className={FIELD.replace('px-4', 'px-2')}>
+                            {UNITS.map(u => <option key={u.key} value={u.key}>{u.label}</option>)}
+                        </select>
                     </div>
-                    <div className="grid grid-cols-5 gap-2">
-                        {[1, 2, 3, 4, 5].map(n => (
-                            <button key={n} type="button" aria-pressed={data.rating === n} aria-label={`${n}, ${RATINGS[n]}`}
-                                onClick={() => onChange({ ...data, rating: data.rating === n ? null : n })}
-                                className={`py-2.5 rounded-xl border-2 text-base font-black transition-all ${n <= (data.rating || 0) ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300' : INACTIVE}`}>
-                                {n}
-                            </button>
-                        ))}
-                    </div>
+                    {wrong && <p role="alert" className="text-rose-400 text-xs font-bold mt-2">Enter what you measured and a number, such as 48.2 or 1:05.3. Or leave the result empty.</p>}
                 </div>
-            )}
+            ))}
 
             {/* Sat out button */}
             <button
@@ -126,25 +133,6 @@ function AthleteCard({ athlete, index, total, data, onChange }) {
             >
                 {data.sat_out ? '✕ Marked as sat out / injured' : 'Sat out or injured today'}
             </button>
-
-            {/* Optional note */}
-            {!showNote ? (
-                <button
-                    onClick={() => setShowNote(true)}
-                    className="text-gray-600 hover:text-gray-400 text-xs font-bold uppercase tracking-widest transition text-left"
-                >
-                    + Add a note (optional)
-                </button>
-            ) : (
-                <textarea
-                    value={data.note}
-                    onChange={e => onChange({ ...data, note: e.target.value })}
-                    rows={2}
-                    placeholder={`Any observation about ${athlete.name.split(' ')[0]} today...`}
-                    className="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-purple-500 transition resize-none text-sm"
-                    autoFocus
-                />
-            )}
         </div>
     );
 }
@@ -157,9 +145,20 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
     // Per-athlete data keyed by athlete id
     const [athleteData, setAthleteData] = useState(() =>
         Object.fromEntries(
-            athletes.map(a => [a.id, { intensity: 'Medium', rpe: 6, note: '', sat_out: false, rating: null }])
+            athletes.map(a => [a.id, { intensity: 'Medium', rpe: 6, note: '', sat_out: false, value: '' }])
         )
     );
+
+    const [measure, setMeasure] = useState({ on: false, metric: '', unit: 'sec' });
+    const [known, setKnown] = useState(null); // what this team measures most
+    const [tried, setTried] = useState(false);
+    useEffect(() => {
+        axios.get(`${API_BASE_URL}/performance?academy_id=${localStorage.getItem('academyId') || ''}`)
+            .then(r => setKnown(r.data?.measured?.[0] || null)).catch(() => { /* it can be typed */ });
+    }, []);
+    const metric = measure.metric.trim().replace(/\s+/g, ' ');
+    const valueOf = (d) => (measure.on && !d.sat_out ? parsed(d.value, measure.unit) : null);
+    const wrong = measure.on && currentIndex < athletes.length && (d => d && !d.sat_out && d.value.trim() && (!metric || valueOf(d) == null))(athleteData[athletes[currentIndex]?.id]);
 
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
@@ -175,6 +174,8 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
     const canAdvance = currentData && (currentData.sat_out || currentData.intensity != null);
 
     const handleNext = () => {
+        if (wrong) { setTried(true); return; }
+        setTried(false);
         if (currentIndex < athletes.length - 1) {
             setCurrentIndex(i => i + 1);
         } else {
@@ -183,12 +184,14 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
     };
 
     const handleBack = () => {
+        setTried(false);
         if (currentIndex > 0) setCurrentIndex(i => i - 1);
     };
 
     const handleSubmit = async () => {
         if (!requireTrial()) return;
         setSubmitting(true);
+        setSubmitError('');
         const academyId = localStorage.getItem('academyId') || '';
 
         try {
@@ -207,7 +210,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                                 ? `Sat out. ${d.note || ''}`.trim()
                                 : d.note || '',
                             attended: !d.sat_out,
-                            rating: d.sat_out ? null : d.rating,
+                            result: valueOf(d) != null && metric ? { metric, value: valueOf(d), unit: measure.unit } : null,
                         };
                     }),
                 }
@@ -216,6 +219,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
             setTimeout(() => { onSuccess(); onClose(); }, 1800);
         } catch (err) {
             console.error('Bulk log error:', err);
+            setSubmitError("That didn't save. Check your connection and try again.");
             setSubmitting(false);
         }
     };
@@ -279,7 +283,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
 
                             <div className="bg-gray-800/60 rounded-xl px-4 py-3 border border-gray-700">
                                 <p className="text-gray-400 text-xs leading-relaxed">
-                                    You'll go through each athlete one by one and pick their effort level.
+                                    You'll go through each athlete one by one: how hard they worked, and a short note on how they did.
                                     Takes about <span className="text-white font-bold">2–3 minutes</span> for {athletes.length} athletes.
                                 </p>
                             </div>
@@ -302,6 +306,10 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                                 total={athletes.length}
                                 data={currentData}
                                 onChange={data => updateAthlete(currentAthlete.id, data)}
+                                measure={measure}
+                                onMeasure={change => setMeasure(m => ({ ...m, ...change }))}
+                                onStart={() => setMeasure(m => ({ on: true, metric: m.metric || known?.metric || '', unit: m.metric ? m.unit : known?.unit || 'sec' }))}
+                                wrong={tried && wrong}
                             />
 
                             <div className="flex gap-3 pt-1">
@@ -349,6 +357,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                                                 </div>
                                                 <div>
                                                     <p className="text-white text-sm font-bold">{a.name}</p>
+                                                    {valueOf(d) != null && metric && <p className="text-indigo-300 text-xs mt-0.5">{metric}: {shown(valueOf(d), measure.unit)}</p>}
                                                     {d.note && (
                                                         <p className="text-gray-500 text-xs mt-0.5 truncate max-w-[160px]">
                                                             {d.note}

@@ -4,44 +4,25 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/ui/kit.dart';
-import '../../../core/ui/nav.dart';
 import '../../athlete/presentation/widgets/athlete_cards.dart' show LoadFailed;
 import '../application/performance_providers.dart';
 import '../data/performance.dart';
-import 'squad_results.dart';
 
 /// Whether the training is working, for the whole team. Each athlete's
 /// detail stays on their own page.
-class TeamPerformanceScreen extends ConsumerStatefulWidget {
+class TeamPerformanceScreen extends ConsumerWidget {
   const TeamPerformanceScreen({super.key});
 
-  @override
-  ConsumerState<TeamPerformanceScreen> createState() =>
-      _TeamPerformanceScreenState();
-}
-
-class _TeamPerformanceScreenState extends ConsumerState<TeamPerformanceScreen> {
-  String? _saved;
-
-  Future<void> _refresh() async {
+  Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(teamPerformanceProvider);
     await ref
         .read(teamPerformanceProvider.future)
         .then((_) {}, onError: (_) {});
   }
 
-  Future<void> _time(TeamPerformance all, [TeamLine? first]) async {
-    if (!requireAccess(ref)) return;
-    final said = await showSquadResults(context, all, first: first);
-    if (said == null || !mounted) return;
-    setState(() => _saved = said);
-    ref
-      ..invalidate(teamPerformanceProvider)
-      ..invalidate(performanceProvider);
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    Future<void> again() => _refresh(ref);
     final loaded = ref.watch(teamPerformanceProvider);
     final all = loaded.value;
     final team = all?.team ?? const <TeamLine>[];
@@ -53,12 +34,10 @@ class _TeamPerformanceScreenState extends ConsumerState<TeamPerformanceScreen> {
     return AppPage(
       title: 'Performance Management',
       sub: 'Is the training working?',
-      onRefresh: _refresh,
+      onRefresh: again,
       children: [
         if (all == null)
-          loaded.isLoading
-              ? const PageSkeleton()
-              : LoadFailed(onRetry: _refresh)
+          loaded.isLoading ? const PageSkeleton() : LoadFailed(onRetry: again)
         else if (team.isEmpty)
           const Empty(
             icon: Icons.trending_up_rounded,
@@ -93,29 +72,6 @@ class _TeamPerformanceScreenState extends ConsumerState<TeamPerformanceScreen> {
               ],
             ],
           ),
-          const Gap(12),
-          AppButton(
-            'Time the squad',
-            icon: Icons.timer_outlined,
-            onTap: () => _time(all),
-            fill: Tw.indigo600,
-            wide: true,
-          ),
-          if (_saved case final s?) ...[
-            const Gap(12),
-            Text(
-              s,
-              textAlign: TextAlign.center,
-              style: tx(15, Tw.emerald400, weight: semibold),
-            ),
-          ],
-          if (none.length == team.length) ...[
-            const Gap(16),
-            Text(
-              'Time the squad today, and again in a week or two. This page then shows who is getting faster and who needs help.',
-              style: tx(15, Tw.gray400, height: 1.5),
-            ),
-          ],
           for (final (label, group, colour) in [
             ('Slipping', 'slipping', Tw.rose500),
             ('Improving', 'improving', Tw.emerald500),
@@ -129,10 +85,10 @@ class _TeamPerformanceScreenState extends ConsumerState<TeamPerformanceScreen> {
             ],
           if (none.isNotEmpty) ...[
             const Gap(26),
-            const SectionLabel('Not enough results yet'),
+            const SectionLabel('Not enough notes yet'),
             const Gap(4),
             Text(
-              'Two results of the same kind show a change.',
+              'Write a short note when you log their next few sessions.',
               style: tx(14, Tw.gray500, height: 1.4),
             ),
             const Gap(12),
@@ -142,30 +98,26 @@ class _TeamPerformanceScreenState extends ConsumerState<TeamPerformanceScreen> {
                 children: [
                   for (final (i, t) in none.indexed) ...[
                     if (i > 0) Divider(height: 1, color: Tw.gray700),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () =>
-                                context.push(AppRoutes.athlete(t.name)),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => context.push(AppRoutes.athlete(t.name)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        child: Row(
+                          children: [
+                            Expanded(
                               child: Text(
-                                t.results == 0
-                                    ? t.name
-                                    : '${t.name}  ·  ${t.results} so far',
+                                t.name,
                                 style: tx(15, Tw.ink, weight: semibold),
                               ),
                             ),
-                          ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: Tw.gray600,
+                            ),
+                          ],
                         ),
-                        AppButton(
-                          'Add',
-                          onTap: () => _time(all, t),
-                          colour: Tw.indigo400,
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ],

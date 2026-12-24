@@ -110,7 +110,6 @@ class FakeApi {
       'athlete_name': 'Bilal Khan',
       'sport': 'Skating',
     },
-    '/performance' => {'id': 'new1'},
     '/auth/athlete-reset' => {'password': 'kfu7-m3xq'},
     '/athletes/join' => {'id': 99, 'name': 'Meera Joshi', 'sport': 'Skating'},
     '/session-planner/generate' => {
@@ -343,7 +342,6 @@ class FakeApi {
         'name': names[i],
         'sport': i < 4 ? 'Skating' : 'Cricket',
         'group': blank ? 'none' : group,
-        'results': blank || group == 'none' ? i % 2 : 8,
         'percent': percent,
         'level': group == 'slipping' ? 'red' : 'green',
         'title': group == 'slipping' ? 'Slipping, and worn out' : 'Improving',

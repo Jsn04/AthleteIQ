@@ -7,15 +7,6 @@ import '../../../core/utils/json.dart';
 
 const coachRating = 'Coach rating';
 
-/// What each rating out of 5 means.
-const ratingWords = [
-  'Well below their best',
-  'Below usual',
-  'As usual',
-  'Good',
-  'Their best',
-];
-
 /// How a result can be measured.
 const resultUnits = [
   ('sec', 'Time'),
@@ -176,7 +167,6 @@ class TeamLine {
       name = '${r['name'] ?? ''}',
       sport = '${r['sport'] ?? ''}',
       group = '${r['group'] ?? 'none'}',
-      results = (r['results'] as num? ?? 0).toInt(),
       level = '${r['level'] ?? ''}',
       title = '${r['title'] ?? ''}',
       text = '${r['text'] ?? ''}',
@@ -186,9 +176,8 @@ class TeamLine {
   final String name;
   final String sport;
 
-  /// improving, steady, slipping, or none before there are two results.
+  /// improving, steady, slipping, or none until there are a few notes.
   final String group;
-  final int results;
   final String level;
   final String title;
   final String text;
@@ -235,42 +224,4 @@ class PerformanceRepository {
     final r = await _api.get('/performance', query: {'academy_id': academyId});
     return TeamPerformance(r is Json ? r : const {});
   }
-
-  /// One thing measured for several athletes. All are saved, or none.
-  Future<void> addSquad(
-    String academyId, {
-    required String metric,
-    required String unit,
-    required Map<String, num> results,
-  }) => _api.post(
-    '/performance/squad',
-    {
-      'metric': metric,
-      'unit': unit,
-      'results': [
-        for (final MapEntry(:key, :value) in results.entries)
-          {'athlete_name': key, 'value': value},
-      ],
-    },
-    query: {'academy_id': academyId},
-  );
-
-  /// Returns the saved result's id, so that it can be taken back.
-  Future<Object?> add(
-    String academyId, {
-    required String name,
-    required String metric,
-    required num value,
-    required String unit,
-  }) async {
-    final r = await _api.post(
-      '/performance',
-      {'athlete_name': name, 'metric': metric, 'value': value, 'unit': unit},
-      query: {'academy_id': academyId},
-    );
-    return r is Map ? r['id'] : null;
-  }
-
-  Future<void> remove(String academyId, Object id) =>
-      _api.delete('/performance/$id', query: {'academy_id': academyId});
 }

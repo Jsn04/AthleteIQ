@@ -581,33 +581,12 @@ void main() {
     await bring(tester, find.text('Squat'));
     await press(tester, find.text('Squat'), 16);
     expect(find.text('11.1% lower'), findsOneWidget);
-    await bring(tester, find.text('Add result'));
-    await press(tester, find.text('Add result'), 16);
-    await press(tester, find.text('500 m').last);
-    await press(tester, find.text('Save result'));
-    expect(find.text('Enter a number.'), findsOneWidget);
-    await tester.enterText(
-      find.byType(TextField).hitTestable().at(1),
-      '1:05.3',
-    );
-    await shot(tester, 'perf_add');
-    await press(tester, find.text('Save result'), 20);
-    final sent = api.sent.where(
-      (r) => r.method == 'POST' && r.path == '/performance',
-    );
-    expect(sent.single.body, {
-      'athlete_name': 'Bilal Khan',
-      'metric': '500 m',
-      'value': 65.3,
-      'unit': 'sec',
-    });
-    expect(find.text('Saved 1:05.3 for 500 m'), findsOneWidget);
-    await press(tester, find.text('Undo'), 12);
-    expect(api.sent.any((r) => r.path == '/performance/new1'), isTrue);
+    // Results are added while logging a session, not here.
+    expect(find.text('Add result'), findsNothing);
     await closeApp(tester);
   });
 
-  testWidgets('how well a session went is kept with it', (tester) async {
+  testWidgets('a note and a result are kept with the session', (tester) async {
     final api = FakeApi();
     final router = await openApp(tester, api: api, stored: signedIn('coach'));
     router.push(AppRoutes.athlete('Bilal Khan'));
@@ -615,17 +594,33 @@ void main() {
     await bring(tester, find.text('Log session'));
     await press(tester, find.text('Log session'), 16);
     await press(tester, find.text('Next'), 16);
-    await press(tester, find.bySemanticsLabel('4 out of 5, Good'), 8);
-    expect(find.text('Good'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField).hitTestable().first,
+      'Held form well',
+    );
+    await play(tester, 8);
     await shot(tester, 'perf_rate');
+    await bring(tester, find.text('Add a time, weight or distance'));
+    await press(tester, find.text('Add a time, weight or distance'), 12);
+    await tester.enterText(find.byType(TextField).at(1), ' 500  m ');
+    await tester.enterText(find.byType(TextField).at(2), 'fast');
+    await bring(tester, find.text('Review'));
     await press(tester, find.text('Review'), 16);
+    expect(find.text('Enter a number.'), findsOneWidget);
+    await shot(tester, 'perf_result');
+    await tester.enterText(find.byType(TextField).at(2), '1:05.3');
+    await bring(tester, find.text('Review'));
+    await press(tester, find.text('Review'), 16);
+    expect(find.text('500 m: 1:05.3  ·  Held form well'), findsOneWidget);
     await press(tester, find.text('Save session'), 20);
     final body =
         api.sent
                 .singleWhere((r) => r.path == '/wellness/bulk-training-log')
                 .body!
             as Map;
-    expect((body['logs'] as List).single, containsPair('rating', 4));
+    final log = (body['logs'] as List).single as Map;
+    expect(log['coach_notes'], 'Held form well');
+    expect(log['result'], {'metric': '500 m', 'value': 65.3, 'unit': 'sec'});
     await play(tester, 40);
     await closeApp(tester);
   });
@@ -691,9 +686,7 @@ void main() {
     await closeApp(tester);
   });
 
-  testWidgets('a coach sees the whole team and times the squad', (
-    tester,
-  ) async {
+  testWidgets('a coach sees how the whole team is doing', (tester) async {
     final api = FakeApi();
     await openApp(tester, api: api, stored: signedIn('coach'));
     await tester.scrollUntilVisible(
@@ -709,31 +702,7 @@ void main() {
     double top(String text) => tester.getTopLeft(find.text(text).last).dy;
     expect(top('500 m: 4.9% slower.'), lessThan(top('500 m: 7% faster.')));
 
-    await press(tester, find.text('Time the squad'), 20);
-    await shot(tester, 'team_time');
-    await bring(tester, find.text('Save results'));
-    await press(tester, find.text('Save results'));
-    expect(find.text('Enter at least one result.'), findsOneWidget);
-    // The first box is what was measured, then everybody by name.
-    final boxes = find.byType(TextField);
-    await tester.enterText(boxes.at(1), '47.2');
-    await tester.enterText(boxes.at(2), 'fast');
-    await bring(tester, find.text('Save results'));
-    await press(tester, find.text('Save results'));
-    expect(find.text('Check Bilal.'), findsOneWidget);
-    expect(api.sent.any((r) => r.path == '/performance/squad'), isFalse);
-    await tester.enterText(boxes.at(2), '1:05.3');
-    await bring(tester, find.text('Save results'));
-    await press(tester, find.text('Save results'), 30);
-    final body =
-        api.sent.singleWhere((r) => r.path == '/performance/squad').body!
-            as Map;
-    expect((body['metric'], body['unit']), ('500 m', 'sec'));
-    expect(body['results'], [
-      {'athlete_name': 'Asha Rane', 'value': 47.2},
-      {'athlete_name': 'Bilal Khan', 'value': 65.3},
-    ]);
-    expect(find.text('Saved 500 m for 2 people.'), findsOneWidget);
+    expect(find.text('Time the squad'), findsNothing);
     await closeApp(tester);
   });
 }

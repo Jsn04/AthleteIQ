@@ -2,10 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api';
 import { norm } from '../squad/squad';
-import SquadResults from './SquadResults';
 
 const GROUPS = [
-    ['slipping', 'Slipping', 'Results are dropping', '#fb7185'],
+    ['slipping', 'Slipping', 'Needs a look', '#fb7185'],
     ['improving', 'Improving', 'Biggest gains first', '#34d399'],
     ['steady', 'Steady', 'About the same as before', '#818cf8'],
 ];
@@ -22,8 +21,6 @@ function Line({ points, colour }) {
 /** Whether the training is working, for the whole team. Each athlete's detail stays on their own page. */
 export default function TeamPerformance({ academyId, sport }) {
     const [data, setData] = useState(undefined); // undefined while loading, null when it failed
-    const [timing, setTiming] = useState(null); // open for this athlete, or '' for nobody in particular
-    const [saved, setSaved] = useState('');
 
     const load = useCallback(async () => {
         try { setData((await api.get('/performance', { params: { academy_id: academyId }, timeout: 60000 })).data); } catch { setData((was) => was || null); }
@@ -42,13 +39,10 @@ export default function TeamPerformance({ academyId, sport }) {
             <div className="flex justify-between items-start gap-4 flex-wrap mb-6">
                 <div>
                     <h2 className="text-2xl sm:text-3xl font-black tracking-tight">Performance Management</h2>
-                    <p className="text-gray-400 text-sm mt-1">Is the training working? From results, your notes and their check-ins.</p>
+                    <p className="text-gray-400 text-sm mt-1">Is the training working? From the notes you write when you log a session, plus results and check-ins.</p>
                 </div>
-                {team.length > 0 && button('⏱ Time the squad', () => setTiming(''), true)}
             </div>
-            {saved && <p role="status" className="drop-in bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-bold rounded-xl px-4 py-3 mb-5">{saved}</p>}
-
-            {data === undefined && <p className="text-gray-400 text-sm bg-gray-800 border border-gray-700 rounded-2xl p-8">Reading the team's results.</p>}
+            {data === undefined && <p className="text-gray-400 text-sm bg-gray-800 border border-gray-700 rounded-2xl p-8">Reading the team's notes and results.</p>}
             {data === null && (
                 <div className="bg-gray-800 border border-gray-700 rounded-2xl p-8 text-center">
                     <p className="text-gray-300 mb-4">Performance didn't load.</p>{button('Try again', () => { setData(undefined); load(); }, true)}
@@ -70,7 +64,7 @@ export default function TeamPerformance({ academyId, sport }) {
                         })}
                     </div>
                     {none.length === team.length && (
-                        <p className="text-gray-300 text-sm leading-relaxed bg-indigo-500/10 border border-indigo-500/30 rounded-2xl p-5 mb-6">Time the squad today, and again in a week or two. This page then shows who is getting faster and who needs help.</p>
+                        <p className="text-gray-300 text-sm leading-relaxed bg-indigo-500/10 border border-indigo-500/30 rounded-2xl p-5 mb-6">Write a short note about each athlete when you log a session. After a few sessions this page shows who is improving and who needs help.</p>
                     )}
                     {GROUPS.filter(([key]) => of(key).length).map(([key, label, note, colour]) => (
                         <section key={key} className="bg-gray-800 border border-gray-700 rounded-2xl p-5 sm:p-6 mb-5" aria-label={label}>
@@ -95,24 +89,17 @@ export default function TeamPerformance({ academyId, sport }) {
                         </section>
                     ))}
                     {none.length > 0 && (
-                        <section className="bg-gray-800 border border-gray-700 rounded-2xl p-5 sm:p-6" aria-label="Not enough results yet">
-                            <h3 className="text-lg font-black text-white">Not enough results yet</h3>
-                            <p className="text-gray-400 text-sm mt-1 mb-4">Two results of the same kind show a change.</p>
+                        <section className="bg-gray-800 border border-gray-700 rounded-2xl p-5 sm:p-6" aria-label="Not enough notes yet">
+                            <h3 className="text-lg font-black text-white">Not enough notes yet</h3>
+                            <p className="text-gray-400 text-sm mt-1 mb-4">Write a short note when you log their next few sessions.</p>
                             <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
                                 {none.map((t) => (
-                                    <li key={t.id} className="flex items-center gap-3 bg-gray-900/50 border border-gray-700/60 rounded-xl px-3.5 py-2.5">
-                                        <Link to={`/athlete/${encodeURIComponent(t.name)}`} className="min-w-0 flex-1"><span className="block text-white text-sm font-bold truncate hover:text-indigo-300">{t.name}</span><span className="block text-gray-500 text-xs">{t.results ? `${t.results} so far` : 'None yet'}</span></Link>
-                                        <button type="button" onClick={() => setTiming(t.id)} aria-label={`Add a result for ${t.name}`} className="text-indigo-400 hover:text-indigo-300 text-sm font-bold">Add</button>
-                                    </li>
+                                    <li key={t.id}><Link to={`/athlete/${encodeURIComponent(t.name)}`} className="block bg-gray-900/50 border border-gray-700/60 hover:border-gray-500 rounded-xl px-3.5 py-3 text-white text-sm font-bold truncate transition">{t.name}</Link></li>
                                 ))}
                             </ul>
                         </section>
                     )}
                 </>
-            )}
-            {timing !== null && (
-                <SquadResults academyId={academyId} team={team} measured={data.measured} first={timing} onClose={() => setTiming(null)}
-                    onSaved={(n, metric) => { setTiming(null); setSaved(`Saved ${metric} for ${n} ${n === 1 ? 'person' : 'people'}.`); load(); }} />
             )}
         </div>
     );

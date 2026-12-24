@@ -5,15 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/form.dart';
-import '../../../core/ui/nav.dart';
-import '../../auth/application/auth_providers.dart';
 import '../application/performance_providers.dart';
 import '../data/performance.dart';
-import 'add_result.dart';
 import 'picture_view.dart';
 
-/// Whether an athlete is getting better, from what the coach has logged. A
-/// coach can add to it. An athlete with nothing logged yet sees no card.
+/// Whether an athlete is getting better, from what the coach writes when they
+/// log a session. An athlete with nothing logged yet sees no card.
 class PerformanceCard extends ConsumerStatefulWidget {
   const PerformanceCard(this.name, {super.key, this.coach = false});
 
@@ -27,9 +24,6 @@ class PerformanceCard extends ConsumerStatefulWidget {
 class _PerformanceCardState extends ConsumerState<PerformanceCard> {
   String? _metric;
 
-  /// The result just added, until it is taken back or the page is left.
-  ({Object id, String text})? _saved;
-
   Color _colour(Result r) => switch (r.direction) {
     'better' => Tw.emerald500,
     'worse' => Tw.rose500,
@@ -41,35 +35,6 @@ class _PerformanceCardState extends ConsumerState<PerformanceCard> {
     'worse' => Tw.rose400,
     _ => Tw.indigo400,
   };
-
-  Future<void> _add(Performance? all) async {
-    if (!requireAccess(ref)) return;
-    final got = await showAddResult(context, widget.name, [
-      for (final r in all?.results ?? const <Result>[])
-        if (!r.isRating) r,
-    ]);
-    if (got == null || !mounted) return;
-    setState(() {
-      _metric = got.metric;
-      _saved = got.id == null ? null : (id: got.id!, text: got.text);
-    });
-    ref.invalidate(performanceProvider(widget.name));
-  }
-
-  Future<void> _undo() async {
-    final me = ref.read(sessionProvider);
-    final saved = _saved;
-    if (me == null || saved == null) return;
-    setState(() => _saved = null);
-    try {
-      await ref
-          .read(performanceRepositoryProvider)
-          .remove(me.academyId, saved.id);
-      ref.invalidate(performanceProvider(widget.name));
-    } catch (_) {
-      if (mounted) setState(() => _saved = saved);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,36 +69,15 @@ class _PerformanceCardState extends ConsumerState<PerformanceCard> {
                     ),
                     Text(
                       widget.coach
-                          ? 'Results, your notes and their check-ins'
+                          ? 'Your session notes, results and check-ins'
                           : 'Your results and check-ins',
                       style: tx(13, Tw.gray500, height: 1.4),
                     ),
                   ],
                 ),
               ),
-              if (widget.coach && loaded.hasValue)
-                AppButton(
-                  'Add result',
-                  icon: Icons.add_rounded,
-                  onTap: () => _add(all),
-                  fill: Tw.indigo600,
-                ),
             ],
           ),
-          if (_saved case final s?) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Saved ${s.text}',
-                    style: tx(14, Tw.gray200, height: 1.4),
-                  ),
-                ),
-                AppButton('Undo', onTap: _undo, colour: Tw.indigo400),
-              ],
-            ),
-          ],
           if (!loaded.hasValue) ...[
             const SizedBox(height: 12),
             if (loaded.isLoading)
@@ -161,10 +105,10 @@ class _PerformanceCardState extends ConsumerState<PerformanceCard> {
               PictureView(p),
             ],
           ],
-          if (loaded.hasValue && r == null) ...[
+          if (loaded.hasValue && r == null && all?.picture == null) ...[
             const SizedBox(height: 12),
             Text(
-              'No results yet. Rate how they trained when you log a session, or add a time, weight or distance, and the change shows here.',
+              'Write a short note when you log a session. After a few, this shows whether they are improving.',
               style: tx(14, Tw.gray400, height: 1.5),
             ),
           ] else if (r != null) ...[

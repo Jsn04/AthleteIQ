@@ -36,7 +36,7 @@ class TeamPerformanceCard extends ConsumerWidget {
           const SizedBox(height: 12),
           if (empty)
             Text(
-              'Time the squad to see who is getting faster.',
+              'Write a short note when you log a session, and see who is improving.',
               style: tx(15, Tw.gray400, height: 1.45),
             )
           else

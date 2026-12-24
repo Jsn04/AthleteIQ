@@ -222,15 +222,21 @@ class PerformanceTest(unittest.TestCase):
         fine, sore = ["Strong, sharp session"] * 8, ["Sore and tired, struggled"] * 8
         for times, notes, feel, title, level in (
             (up, fine, [8] * 10, "Improving", "green"),
-            (up, sore, [3] * 10, "Improving, but at a cost", "yellow"),
+            (up, sore, [3] * 10, "Steady, but running low", "yellow"),
+            (up, fine, [3] * 10, "Improving, but at a cost", "yellow"),
             (down, sore, [3] * 10, "Slipping, and worn out", "red"),
-            (down, fine, [8] * 10, "Slipping, but not tired", "yellow"),
-            ([50] * 6, fine, [8] * 10, "Holding steady", "green"),
-            ([50] * 6, fine, [4] * 10, "Steady, but running low", "yellow"),
-            ([], sore, [8] * 10, "Running low", "yellow"),
+            (down, fine, [8] * 10, "Mixed signs", "yellow"),
+            ([50] * 6, [], [8] * 10, "Holding steady", "green"),
+            ([50] * 6, [], [4] * 10, "Steady, but running low", "yellow"),
+            # Notes weigh more than one slower time.
+            ([50, 50.8], fine, [8] * 10, "Improving", "green"),
             ([], [], [8] * 10, "Feeling good", "green"),
             (down, [], [], "Slipping", "yellow"),
-            ([], fine, [], "Good notes so far", "green"),
+            # The coach's notes are enough on their own.
+            ([], fine, [], "Improving", "green"),
+            ([], sore, [8] * 10, "Slipping, but not tired", "yellow"),
+            ([], sore, [3] * 10, "Slipping, and worn out", "red"),
+            ([], ["Worked on corners"] * 8, [8] * 10, "Holding steady", "green"),
         ):
             with self.subTest(title=title):
                 self.history(times, notes, feel)
@@ -240,9 +246,10 @@ class PerformanceTest(unittest.TestCase):
         self.assertIsNone(self.see())
 
     def test_a_high_injury_risk_is_never_told_to_carry_on(self):
-        good = [{"direction": "better", "level": "green", "text": "", "points": []}] * 3
-        for way in ("better", "same", "worse"):
-            timing = {**good[0], "direction": way}
+        good = [{"direction": "better", "level": "green", "text": "", "points": [], "signal": 0}] * 3
+        for way in (1, 0, -1):
+            timing = {**good[0], "signal": way}
+            good[1] = {**good[1], "signal": way}
             for you in (False, True):
                 got = performance.picture(timing, good[1], good[2], you, at_risk=True)
                 self.assertNotEqual(got["level"], "green")
@@ -254,7 +261,8 @@ class PerformanceTest(unittest.TestCase):
                                    intensity="High", duration=150 if d < 6 else 45,
                                    created_at=(datetime.now(timezone.utc) - timedelta(days=d, hours=2)).isoformat()) for d in range(13, -1, -1)]
         T["checkins"] = [{**c, "energy": 9, "sleep": 3, "soreness": 8} for c in T["checkins"]]
-        self.assertEqual(self.see()["title"], "Improving, but at a cost")
+        self.assertNotEqual(self.see()["level"], "green")
+        self.assertIn("a high injury risk", self.see()["text"])
 
     def test_the_whole_team_agrees_with_each_page(self):
         now = datetime.now(timezone.utc)
@@ -271,13 +279,28 @@ class PerformanceTest(unittest.TestCase):
         by = {t["name"]: t for t in got["team"]}
         self.assertEqual({n: t["group"] for n, t in by.items()},
                          {"Asha": "improving", "Bilal": "slipping", "Chitra": "steady", "Dev": "none"})
-        self.assertEqual((by["Dev"]["results"], by["Asha"]["headline"]), (1, "500 m: 3.8% faster."))
+        self.assertEqual(by["Asha"]["headline"], "500 m: 3.8% faster.")
         self.assertEqual(got["measured"], [{"metric": "500 m", "unit": "sec", "count": 4}])
         self.assertEqual(len(performance._whole_team("checkins", "a1", 63)["asha"]), 1150)
         for n in ("Asha", "Bilal"):
             one = self.client.get(f"/performance/{n}?academy_id=a1").json()["picture"]
             self.assertEqual((one["title"], one["level"]), (by[n]["title"], by[n]["level"]))
         self.assertEqual(self.client.get("/performance?academy_id=a2").json()["team"], [])
+
+    def test_wellness_nudges_but_does_not_decide(self):
+        part = lambda v: {"signal": v}
+        self.assertEqual(performance.direction_of(None, None, part(1)), (None, 0.0))
+        self.assertEqual(performance.direction_of(None, part(.1), part(1))[0], "same")
+        self.assertEqual(performance.direction_of(None, part(.6), part(-1))[0], "better")
+        self.assertEqual(performance.direction_of(part(-1), part(.9), None)[0], "better")
+        self.assertEqual(performance.direction_of(part(-1), part(.1), None)[0], "worse")
+
+    def test_a_result_with_a_session_is_optional_and_checked(self):
+        row = performance.result_row("a1", "Asha", {"metric": " 500  m", "value": "47.2", "unit": "sec"})
+        self.assertEqual((row["metric"], row["value"], row["lower_is_better"]), ("500 m", 47.2, True))
+        for bad in (None, {}, "x", {"metric": "500 m", "value": "", "unit": "sec"}, {"metric": "", "value": 5, "unit": "kg"},
+                    {"metric": "500 m", "value": 5, "unit": "miles"}):
+            self.assertIsNone(performance.result_row("a1", "Asha", bad))
 
     def test_timing_the_squad_saves_everybody_or_nobody(self):
         send = lambda results, **k: self.client.post("/performance/squad?academy_id=a1", json={
@@ -300,7 +323,7 @@ class PerformanceTest(unittest.TestCase):
 
     def test_what_the_coach_wrote_is_not_shown_to_the_athlete(self):
         self.history([47, 48, 49, 50, 51, 52], ["Sore and tired, struggled"] * 8, [3] * 10)
-        self.assertEqual([p["key"] for p in self.see()["parts"]], ["timing", "notes", "wellness"])
+        self.assertEqual([p["key"] for p in self.see()["parts"]], ["notes", "timing", "wellness"])
         mine = self.see("athlete")
         self.assertEqual([p["key"] for p in mine["parts"]], ["timing", "wellness"])
         self.assertNotIn("coach", mine["text"].lower())

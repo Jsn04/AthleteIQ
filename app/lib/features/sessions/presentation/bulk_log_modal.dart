@@ -12,7 +12,8 @@ import '../../../core/widgets/motion.dart' show PressScale, stillness;
 import '../../athlete/application/athlete_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../squad/application/squad_providers.dart';
-import '../../performance/data/performance.dart' show ratingWords;
+import '../../performance/application/performance_providers.dart';
+import '../../performance/data/performance.dart';
 import '../../profile/presentation/widgets/athlete_avatar.dart';
 
 /// Logs today's session for everybody marked present, one athlete at a time.
@@ -30,15 +31,22 @@ class EffortEntry {
   int effort = 1;
   bool satOut = false;
 
-  /// How well they trained, out of 5, when the coach said.
-  int? rating;
   final note = TextEditingController();
+
+  /// A time, weight or distance, when the coach measured one.
+  final value = TextEditingController();
+
+  void dispose() {
+    note.dispose();
+    value.dispose();
+  }
 
   /// One row for the server. Sitting out is logged as no work at all, so it
   /// cannot count towards their training load.
-  Json row(String name, int minutes) {
+  Json row(String name, int minutes, {String metric = '', String unit = ''}) {
     final (_, _, intensity, rpe, _, _) = _efforts[effort];
     final said = note.text.trim();
+    final measured = parsedResult(value.text, unit);
     return {
       'athlete_name': name.trim(),
       'intensity': satOut ? 'Low' : intensity,
@@ -46,7 +54,8 @@ class EffortEntry {
       'rpe': satOut ? 0 : rpe,
       'coach_notes': satOut ? 'Sat out. $said'.trim() : said,
       'attended': !satOut,
-      if (!satOut && rating != null) 'rating': rating,
+      if (!satOut && measured != null && metric.isNotEmpty)
+        'result': {'metric': metric, 'value': measured, 'unit': unit},
     };
   }
 }
@@ -68,7 +77,12 @@ class _BulkLogState extends ConsumerState<BulkLog> {
   static const _lengths = [45, 60, 90, 120];
   _Step _step = _Step.setup;
   int _at = 0;
-  bool _noting = false;
+
+  /// What was measured is the same for everybody, so it is typed once.
+  final _metric = TextEditingController();
+  String _unit = 'sec';
+  bool _measuring = false;
+  bool _tried = false;
   bool _busy = false;
   String? _error;
 
@@ -83,8 +97,9 @@ class _BulkLogState extends ConsumerState<BulkLog> {
   @override
   void dispose() {
     _minutes.dispose();
+    _metric.dispose();
     for (final e in _entries) {
-      e.note.dispose();
+      e.dispose();
     }
     super.dispose();
   }
@@ -92,7 +107,33 @@ class _BulkLogState extends ConsumerState<BulkLog> {
   void _open(int i) => setState(() {
     _at = i;
     _step = _Step.swipe;
-    _noting = _entries[i].note.text.isNotEmpty;
+    _tried = false;
+  });
+
+  String get _measured => _metric.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+  /// Whether this athlete's result can be saved. Leaving it empty is fine.
+  bool _makesSense(EffortEntry e) =>
+      !_measuring ||
+      e.satOut ||
+      e.value.text.trim().isEmpty ||
+      (_measured.isNotEmpty && parsedResult(e.value.text, _unit) != null);
+
+  void _next() {
+    if (!_makesSense(_entries[_at])) {
+      HapticFeedback.heavyImpact();
+      return setState(() => _tried = true);
+    }
+    _at == _count - 1 ? setState(() => _step = _Step.review) : _open(_at + 1);
+  }
+
+  void _measure() => setState(() {
+    final last = ref.read(teamPerformanceProvider).value?.measured.firstOrNull;
+    if (_metric.text.isEmpty && last != null) {
+      _metric.text = last.metric;
+      _unit = last.unit;
+    }
+    _measuring = true;
   });
 
   Future<void> _save() async {
@@ -110,12 +151,21 @@ class _BulkLogState extends ConsumerState<BulkLog> {
             me.academyId,
             minutes: minutes,
             logs: [
-              for (final (i, e) in _entries.indexed) e.row(_name(i), minutes),
+              for (final (i, e) in _entries.indexed)
+                e.row(
+                  _name(i),
+                  minutes,
+                  metric: _measuring ? _measured : '',
+                  unit: _unit,
+                ),
             ],
           );
       HapticFeedback.mediumImpact();
       ref.invalidate(sessionStatusProvider);
       refreshVerdicts(ref);
+      ref
+        ..invalidate(teamPerformanceProvider)
+        ..invalidate(performanceProvider);
       if (!mounted) return;
       setState(() => _step = _Step.done);
       await Future<void>.delayed(const Duration(milliseconds: 1800));
@@ -266,14 +316,34 @@ class _BulkLogState extends ConsumerState<BulkLog> {
                   ],
                 ],
               ),
+              const SizedBox(height: 18),
+              AppInput(
+                controller: e.note,
+                label: e.satOut ? 'What happened?' : 'How did $first do?',
+                hint: e.satOut
+                    ? 'Sore knee, unwell, exams'
+                    : 'Held form well, slow starts, looked tired',
+                lines: 2,
+                capitals: TextCapitalization.sentences,
+              ),
               if (!e.satOut) ...[
-                const SizedBox(height: 18),
-                _Rating(
-                  first,
-                  e.rating,
-                  onPick: (n) =>
-                      setState(() => e.rating = e.rating == n ? null : n),
+                const SizedBox(height: 8),
+                Text(
+                  'Your notes show whether $first is improving.',
+                  style: tx(13, Tw.gray500, height: 1.4),
                 ),
+                const SizedBox(height: 14),
+                if (_measuring)
+                  _result(e)
+                else
+                  Align(
+                    child: AppButton(
+                      'Add a time, weight or distance',
+                      icon: Icons.timer_outlined,
+                      onTap: _measure,
+                      colour: Tw.indigo400,
+                    ),
+                  ),
               ],
               const SizedBox(height: 14),
               AppButton(
@@ -289,24 +359,6 @@ class _BulkLogState extends ConsumerState<BulkLog> {
                 colour: e.satOut ? Tw.rose400 : Tw.gray400,
                 wide: true,
               ),
-              const SizedBox(height: 14),
-              if (_noting)
-                AppInput(
-                  controller: e.note,
-                  hint: 'Anything you noticed about $first',
-                  lines: 2,
-                  autofocus: e.note.text.isEmpty,
-                  capitals: TextCapitalization.sentences,
-                )
-              else
-                Align(
-                  child: AppButton(
-                    'Add a note',
-                    icon: Icons.edit_outlined,
-                    onTap: () => setState(() => _noting = true),
-                    colour: Tw.indigo400,
-                  ),
-                ),
             ],
           ),
         ),
@@ -314,13 +366,63 @@ class _BulkLogState extends ConsumerState<BulkLog> {
         _pair(
           back: _at > 0 ? () => _open(_at - 1) : null,
           next: _at == _count - 1 ? 'Review' : 'Next',
-          onNext: () => _at == _count - 1
-              ? setState(() => _step = _Step.review)
-              : _open(_at + 1),
+          onNext: _next,
         ),
       ],
     );
   }
+
+  /// Optional, and only for what was measured today.
+  Widget _result(EffortEntry e) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: AppInput(
+              controller: _metric,
+              label: 'What you measured',
+              hint: '500 m, squat',
+              maxLength: 40,
+              capitals: TextCapitalization.sentences,
+              error: _tried && _measured.isEmpty ? 'Say what it was.' : null,
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: AppInput(
+              controller: e.value,
+              label: 'Result',
+              hint: _unit == 'sec' ? '48.2 or 1:05.3' : '40',
+              keyboard: _unit == 'sec'
+                  ? TextInputType.datetime
+                  : const TextInputType.numberWithOptions(decimal: true),
+              maxLength: 10,
+              error: _tried && parsedResult(e.value.text, _unit) == null
+                  ? 'Enter a number.'
+                  : null,
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final (key, label) in resultUnits)
+            Choice(
+              label,
+              on: _unit == key,
+              onTap: () => setState(() => _unit = key),
+            ),
+        ],
+      ),
+    ],
+  );
 
   Widget _pair({
     VoidCallback? back,
@@ -373,7 +475,13 @@ class _BulkLogState extends ConsumerState<BulkLog> {
   Widget _line(int i) {
     final e = _entries[i];
     final (label, _, _, _, fill, _) = _efforts[e.effort];
-    final note = e.note.text.trim();
+    final result = _measuring && !e.satOut
+        ? parsedResult(e.value.text, _unit)
+        : null;
+    final note = [
+      if (result != null) '$_measured: ${shownResult(result, _unit)}',
+      if (e.note.text.trim().isNotEmpty) e.note.text.trim(),
+    ].join('  ·  ');
     return Semantics(
       button: true,
       hint: 'Change it',
@@ -432,58 +540,6 @@ class _BulkLogState extends ConsumerState<BulkLog> {
         ),
       ],
     ),
-  );
-}
-
-/// How well, not how hard. This is what the performance chart is made of.
-class _Rating extends StatelessWidget {
-  const _Rating(this.first, this.picked, {required this.onPick});
-
-  final String first;
-  final int? picked;
-  final ValueChanged<int> onPick;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Text(
-        'How well did $first do?',
-        textAlign: TextAlign.center,
-        style: tx(16, Tw.ink, weight: semibold, height: 1.3),
-      ),
-      const SizedBox(height: 6),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var n = 1; n <= 5; n++)
-            Semantics(
-              button: true,
-              selected: picked == n,
-              label: '$n out of 5, ${ratingWords[n - 1]}',
-              excludeSemantics: true,
-              child: PressScale(
-                scale: .9,
-                haptic: HapticFeedback.selectionClick,
-                onTap: () => onPick(n),
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Icon(
-                    n <= (picked ?? 0)
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
-                    size: 38,
-                    color: n <= (picked ?? 0) ? Tw.amber500 : Tw.gray600,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-      Text(
-        picked == null ? 'Optional' : ratingWords[picked! - 1],
-        style: tx(13, Tw.gray500),
-      ),
-    ],
   );
 }
 
