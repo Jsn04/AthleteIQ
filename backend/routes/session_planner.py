@@ -398,7 +398,7 @@ async def generate_session_plan(payload: dict):
     speed = None
     if coach_input.get("speed_skating") is not None:
         speed = speed_plan.clean(coach_input["speed_skating"])
-        if not speed or coach_input.get("duration") not in speed_plan.DURATIONS:
+        if not speed or (speed["parts"] != ["off"] and coach_input.get("duration") not in speed_plan.DURATIONS):
             return {"status": "error", "message": "Pick what to work on, a level and a duration"}
 
     if speed:
@@ -444,7 +444,7 @@ async def generate_session_plan(payload: dict):
         return {"status": "success", "plan": plan, "source": "hardcoded"}
 
     if speed:
-        plan = speed_plan.build(speed, coach_input["duration"], coach_input["match_proximity"], squad["flagged_athletes"])
+        plan = speed_plan.build(speed, coach_input.get("duration"), coach_input["match_proximity"], squad["flagged_athletes"])
         await asyncio.to_thread(save_plan, coach_id, academy_id, coach_input, plan)
         return {"status": "success", "plan": plan, "source": "drills"}
 
@@ -483,3 +483,31 @@ async def generate_session_plan(payload: dict):
 
     await asyncio.to_thread(save_plan, coach_id, academy_id, coach_input, plan)
     return {"status": "success", "plan": plan, "source": "groq"}
+
+
+# ─── Speed skating: a whole week, and another drill ──────────────────────────
+
+@router.post("/week")
+async def generate_week(payload: dict):
+    """Monday to Sunday from our own drills, with off-skate training twice."""
+    require_active_trial(payload.get("academy_id"))
+    academy_id = payload.get("academy_id")
+    choice = speed_plan.clean_week(payload.get("coach_input"))
+    if not academy_id or not choice:
+        return {"status": "error", "message": "Pick what to work on, your skating days and two off-skate days"}
+    allowed, reason = await asyncio.to_thread(check_trial_access, academy_id)
+    if not allowed:
+        return {"status": "trial_expired", "message": reason}
+    week = speed_plan.build_week(choice)
+    await asyncio.to_thread(save_plan, payload.get("coach_id") or f"coach_{academy_id}", academy_id, {"week": choice}, week)
+    return {"status": "success", "week": week}
+
+
+@router.post("/swap")
+async def swap_drill(payload: dict):
+    """Another drill in place of one the coach does not want."""
+    used = payload.get("used")
+    drill = speed_plan.swap(payload.get("lesson"), payload.get("level"), payload.get("minutes"), used if isinstance(used, list) else [])
+    if not drill:
+        return {"status": "error", "message": "There is no other drill like this one that fits"}
+    return {"status": "success", "drill": drill}

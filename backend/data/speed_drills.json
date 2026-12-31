@@ -150,21 +150,19 @@
     "key": "balance",
     "title": "One leg balance",
     "where": [
-     "In shoes",
-     "Standing on skates",
      "Rolling"
     ],
     "say": "Stay steady on the leg that glides.",
     "coach": {
-     "setup": "Pairs. One works, one watches the ankle and counts out loud.",
+     "setup": "A straight of 40 metres, slow speed. Pairs: one rolls, one follows and watches the ankle.",
      "watch": [
       [
        "Ankle",
-       "Upright. It does not fall inwards."
+       "Upright. The skate rolls straight."
       ],
       [
        "Hips",
-       "Level, both hip bones at one height."
+       "Level, and over the gliding skate."
       ],
       [
        "Shoulders",
@@ -172,27 +170,27 @@
       ]
      ],
      "say": [
-      "Stand tall on the ankle",
+      "Tall ankle",
       "Sit, do not stand",
-      "Look at one point"
+      "Look ahead"
      ],
      "fix": [
       [
-       "Ankle falls inwards",
-       "Check the laces first. Then ask them to press the little toe into the ground."
+       "The skate curves inwards",
+       "The weight is not over it yet. Ask for nose over knee. Check the laces."
       ],
       [
        "They stand up to balance",
-       "Start lower and hold for a shorter time."
+       "Lower position, shorter glide."
       ],
       [
-       "Free hip drops",
-       "Ask them to lift that hip pocket up."
+       "The free foot drops early",
+       "Let the toe touch lightly behind and lift it later."
       ]
      ],
-     "easier": "Toe of the free foot stays on the ground, one hand on a rail.",
-     "harder": "Lift the toe, then swing the arms while holding.",
-     "next": "They hold 10 seconds on each leg with the toe off the ground.",
+     "easier": "Hold a rail and do it standing still, then roll with the toe touching.",
+     "harder": "Swing one arm while gliding, or close the eyes for a second.",
+     "next": "A straight 10 second glide on each leg.",
      "dose": {
       "beginner": {
        "sets": 4,
@@ -364,16 +362,15 @@
     "key": "legthrough",
     "title": "Leg swings",
     "where": [
-     "In shoes",
-     "Standing on skates"
+     "Rolling"
     ],
     "say": "Balance on one leg while the other leg moves.",
     "coach": {
-     "setup": "One line, two metres apart. Soft ground is easier on the foot.",
+     "setup": "A straight of 50 metres, slow speed, 5 metres between skaters.",
      "watch": [
       [
-       "Standing foot",
-       "The pressure stays in the same place."
+       "Gliding skate",
+       "Keeps rolling straight while the leg swings."
       ],
       [
        "Hips",
@@ -399,176 +396,36 @@
        "Bring the chest further over the knee."
       ],
       [
-       "The hips turn",
-       "Put their hands on their hip bones so they feel it."
+       "The skate wobbles",
+       "Practise it standing still at a rail first."
       ]
      ],
-     "easier": "Touch the ground lightly at the front and the back.",
-     "harder": "Five swings before you change, eyes closed.",
+     "easier": "Standing still, holding a rail.",
+     "harder": "Five swings before you change.",
      "next": "3 swings on each leg without touching the ground.",
      "dose": {
       "beginner": {
-       "sets": 5,
+       "sets": 4,
        "work": "3 swings each leg",
-       "rest": "40 seconds"
+       "rest": "30 seconds"
       },
       "intermediate": {
-       "sets": 8,
+       "sets": 6,
        "work": "3 swings each leg",
-       "rest": "40 seconds"
+       "rest": "30 seconds"
       },
       "advanced": {
-       "sets": 10,
+       "sets": 8,
        "work": "5 swings each leg",
        "rest": "30 seconds"
       },
       "minutes": {
-       "beginner": 7,
-       "intermediate": 10,
-       "advanced": 13
+       "beginner": 6,
+       "intermediate": 8,
+       "advanced": 11
       }
      },
      "safe": null
-    }
-   },
-   {
-    "key": "lowwalk",
-    "title": "Low walk",
-    "where": [
-     "In shoes"
-    ],
-    "say": "Strength and rhythm in the low position.",
-    "coach": {
-     "setup": "Lanes of 15 to 20 metres. Skaters go one behind the other.",
-     "watch": [
-      [
-       "Hips",
-       "Stay at one height for the whole lane."
-      ],
-      [
-       "Front knee",
-       "Over the toes, not falling inwards."
-      ],
-      [
-       "Arms",
-       "Opposite arm to leg."
-      ]
-     ],
-     "say": [
-      "Long steps",
-      "Stay under the roof",
-      "Push the floor back"
-     ],
-     "fix": [
-      [
-       "They come up with each step",
-       "Shorter lanes, and rest before they get tired."
-      ],
-      [
-       "Steps get short",
-       "Put markers on the ground and step from one to the next."
-      ],
-      [
-       "Same arm and leg",
-       "Walk normally first, then sink down."
-      ]
-     ],
-     "easier": "Hands on the back, 10 metres only.",
-     "harder": "Walk up a gentle slope.",
-     "next": "20 metres with a flat back and no standing up.",
-     "dose": {
-      "beginner": {
-       "sets": 4,
-       "work": "15 metres",
-       "rest": "60 seconds"
-      },
-      "intermediate": {
-       "sets": 5,
-       "work": "1 minute",
-       "rest": "90 seconds"
-      },
-      "advanced": {
-       "sets": 5,
-       "work": "2 minutes",
-       "rest": "2 minutes"
-      },
-      "minutes": {
-       "beginner": 8,
-       "intermediate": 13,
-       "advanced": 20
-      }
-     },
-     "safe": "Stop when the knees start to fall inwards. That is tiredness, not laziness."
-    }
-   },
-   {
-    "key": "jump",
-    "title": "Side jumps",
-    "where": [
-     "In shoes"
-    ],
-    "say": "Power in the side push.",
-    "coach": {
-     "setup": "Flat, dry ground. Two lines on the ground, 80 cm to 1.5 metres apart.",
-     "watch": [
-      [
-       "Landing",
-       "Quiet, on the whole foot, and the knee bends."
-      ],
-      [
-       "Knee",
-       "Stays over the toes."
-      ],
-      [
-       "Upper body",
-       "Leans forward and does not swing sideways."
-      ]
-     ],
-     "say": [
-      "Land like a cat",
-      "Sink, then jump",
-      "Stick it"
-     ],
-     "fix": [
-      [
-       "Loud, stiff landings",
-       "Lines closer together. Ask for silence."
-      ],
-      [
-       "Knee falls inwards",
-       "Stop the jumps and go back to one leg balance."
-      ],
-      [
-       "They jump up, not across",
-       "Ask them to keep their head low."
-      ]
-     ],
-     "easier": "Step across instead of jumping.",
-     "harder": "Hold each landing for 2 seconds, then jump further.",
-     "next": "10 quiet landings with the knee over the toes.",
-     "dose": {
-      "beginner": {
-       "sets": 3,
-       "work": "6 jumps",
-       "rest": "60 seconds"
-      },
-      "intermediate": {
-       "sets": 4,
-       "work": "10 jumps",
-       "rest": "60 seconds"
-      },
-      "advanced": {
-       "sets": 5,
-       "work": "16 jumps",
-       "rest": "60 seconds"
-      },
-      "minutes": {
-       "beginner": 6,
-       "intermediate": 8,
-       "advanced": 10
-      }
-     },
-     "safe": "Not for skaters with knee pain. Warm up first."
     }
    },
    {
@@ -852,6 +709,146 @@
     }
    },
    {
+    "key": "onearm",
+    "title": "One arm swing",
+    "where": [
+     "Rolling"
+    ],
+    "say": "Learn the arm path without losing balance.",
+    "coach": {
+     "setup": "A straight of 50 metres. You stand at the end and see the arm from the front.",
+     "watch": [
+      [
+       "In front",
+       "Forearm across the chest, elbow at about 90 degrees."
+      ],
+      [
+       "On the way",
+       "The hand passes low, close to the thigh."
+      ],
+      [
+       "At the side",
+       "Arm almost straight, out and up to about shoulder height."
+      ]
+     ],
+     "say": [
+      "Same leg, same hand in front",
+      "Low past the thigh",
+      "Loose shoulder"
+     ],
+     "fix": [
+      [
+       "Wrong arm with the leg",
+       "Stop. Walk it: right foot out, right hand in front."
+      ],
+      [
+       "The arm swings straight back like a runner",
+       "Ask for out to the side, not behind."
+      ],
+      [
+       "The shoulder turns",
+       "The other hand on the back holds the hips still."
+      ]
+     ],
+     "easier": "Do Arm swing on the spot first.",
+     "harder": "Swing to the count of a faster rhythm.",
+     "next": "A whole length with each arm in the right rhythm.",
+     "dose": {
+      "beginner": {
+       "sets": 3,
+       "work": "1 length each arm",
+       "rest": "30 seconds"
+      },
+      "intermediate": {
+       "sets": 4,
+       "work": "1 length each arm",
+       "rest": "30 seconds"
+      },
+      "advanced": {
+       "sets": 5,
+       "work": "1 length each arm, faster",
+       "rest": "30 seconds"
+      },
+      "minutes": {
+       "beginner": 6,
+       "intermediate": 8,
+       "advanced": 9
+      }
+     },
+     "safe": null
+    }
+   },
+   {
+    "key": "botharms",
+    "title": "Both arms, slowly",
+    "where": [
+     "Rolling"
+    ],
+    "say": "Join arms and legs in one rhythm.",
+    "coach": {
+     "setup": "A straight of 80 metres. Film it from the front.",
+     "watch": [
+      [
+       "Rhythm",
+       "Arms and legs arrive at the same moment."
+      ],
+      [
+       "Height",
+       "The back hand comes up to about shoulder height."
+      ],
+      [
+       "Shoulders",
+       "Stay square to the track."
+      ]
+     ],
+     "say": [
+      "Long and lazy",
+      "Hands low, then up",
+      "Let it swing"
+     ],
+     "fix": [
+      [
+       "Short, stiff arms",
+       "Skate slower and let the arms hang first."
+      ],
+      [
+       "Fists and tight shoulders",
+       "Shake the hands out and hold them half open."
+      ],
+      [
+       "The body rocks from side to side",
+       "Go back to One arm swing."
+      ]
+     ],
+     "easier": "Two strides with the arms, two with the hands on the back.",
+     "harder": "Pick up speed in the last 30 metres without changing the swing.",
+     "next": "Arms and legs match for a full length.",
+     "dose": {
+      "beginner": {
+       "sets": 4,
+       "work": "1 slow length",
+       "rest": "40 seconds"
+      },
+      "intermediate": {
+       "sets": 5,
+       "work": "1 slow length",
+       "rest": "40 seconds"
+      },
+      "advanced": {
+       "sets": 6,
+       "work": "1 length, building speed",
+       "rest": "60 seconds"
+      },
+      "minutes": {
+       "beginner": 6,
+       "intermediate": 8,
+       "advanced": 11
+      }
+     },
+     "safe": null
+    }
+   },
+   {
     "key": "stride",
     "title": "Full front stride",
     "where": [
@@ -993,76 +990,6 @@
        "beginner": 6,
        "intermediate": 8,
        "advanced": 10
-      }
-     },
-     "safe": null
-    }
-   },
-   {
-    "key": "crossback",
-    "title": "Cross behind",
-    "where": [
-     "In shoes"
-    ],
-    "say": "The push under the body.",
-    "coach": {
-     "setup": "In shoes on a flat floor. One line facing you, or use a mirror.",
-     "watch": [
-      [
-       "Hips",
-       "Level and facing forwards."
-      ],
-      [
-       "Back foot",
-       "Reaches far across and only touches lightly."
-      ],
-      [
-       "Landing leg",
-       "Knee over the toes, whole foot down."
-      ]
-     ],
-     "say": [
-      "Reach behind",
-      "Hips square",
-      "Soft feet"
-     ],
-     "fix": [
-      [
-       "Hips turn sideways",
-       "Hands on the hip bones, point them at you."
-      ],
-      [
-       "Weight goes on the back foot",
-       "Ask them to lift it again at once."
-      ],
-      [
-       "They bounce up",
-       "Slower, and stay under a stick at head height."
-      ]
-     ],
-     "easier": "Step instead of jumping.",
-     "harder": "Add a jump and find a rhythm.",
-     "next": "20 crosses with level hips.",
-     "dose": {
-      "beginner": {
-       "sets": 4,
-       "work": "12 crosses",
-       "rest": "60 seconds"
-      },
-      "intermediate": {
-       "sets": 5,
-       "work": "20 crosses",
-       "rest": "90 seconds"
-      },
-      "advanced": {
-       "sets": 8,
-       "work": "60 seconds",
-       "rest": "60 seconds"
-      },
-      "minutes": {
-       "beginner": 8,
-       "intermediate": 11,
-       "advanced": 17
       }
      },
      "safe": null
@@ -1629,6 +1556,76 @@
     }
    },
    {
+    "key": "cornerarms",
+    "title": "Arms in the corner",
+    "where": [
+     "Rolling"
+    ],
+    "say": "Arms that push you around the corner, not out of it.",
+    "coach": {
+     "setup": "The corner of the track. Stand on the inside, at the middle of the corner.",
+     "watch": [
+      [
+       "Right arm",
+       "Swings from the shoulder, close to the body, elbow bent."
+      ],
+      [
+       "Left arm",
+       "Upper arm still. Only the forearm swings, up towards the nose."
+      ],
+      [
+       "Hands",
+       "Open. They do not cross the middle of the body."
+      ]
+     ],
+     "say": [
+      "Close to the body",
+      "Left forearm only",
+      "Along the track"
+     ],
+     "fix": [
+      [
+       "The arms pull them outwards",
+       "The right arm swings too wide. Ask them to brush the hip."
+      ],
+      [
+       "The left arm swings out",
+       "Hold a glove under the left armpit."
+      ],
+      [
+       "The arms stop when crossing",
+       "Half the speed, and count the swings out loud."
+      ]
+     ],
+     "easier": "Left hand on the back, only the right arm swings.",
+     "harder": "Full speed out of the corner with both arms.",
+     "next": "A whole corner with both arms and no wobble.",
+     "dose": {
+      "beginner": {
+       "sets": 4,
+       "work": "1 corner",
+       "rest": "45 seconds"
+      },
+      "intermediate": {
+       "sets": 6,
+       "work": "1 corner",
+       "rest": "45 seconds"
+      },
+      "advanced": {
+       "sets": 8,
+       "work": "1 corner, fast",
+       "rest": "60 seconds"
+      },
+      "minutes": {
+       "beginner": 6,
+       "intermediate": 8,
+       "advanced": 12
+      }
+     },
+     "safe": null
+    }
+   },
+   {
     "key": "crossover",
     "title": "Full crossover",
     "where": [
@@ -2130,6 +2127,77 @@
     }
    },
    {
+    "key": "startarms",
+    "title": "Start arms",
+    "where": [
+     "In shoes",
+     "Standing on skates"
+    ],
+    "say": "Quick arms make quick legs.",
+    "coach": {
+     "setup": "In a line, in the ready position. You give start and stop signals.",
+     "watch": [
+      [
+       "Hands",
+       "From the face to long behind."
+      ],
+      [
+       "Legs and back",
+       "Stay completely still."
+      ],
+      [
+       "Speed",
+       "Stop when the arms get slower."
+      ]
+     ],
+     "say": [
+      "Fast hands",
+      "Big, not small",
+      "Hips still"
+     ],
+     "fix": [
+      [
+       "Tiny, tense movements",
+       "Slower, but the full way."
+      ],
+      [
+       "The body bounces",
+       "Hold a hand on their back."
+      ],
+      [
+       "The elbows are stiff",
+       "Shake out the arms between sets."
+      ]
+     ],
+     "easier": "Standing upright.",
+     "harder": "Finish with four quick steps.",
+     "next": "10 seconds, fast and complete, with a quiet body.",
+     "dose": {
+      "beginner": {
+       "sets": 4,
+       "work": "6 seconds",
+       "rest": "30 seconds"
+      },
+      "intermediate": {
+       "sets": 5,
+       "work": "10 seconds",
+       "rest": "30 seconds"
+      },
+      "advanced": {
+       "sets": 6,
+       "work": "10 seconds and four steps",
+       "rest": "45 seconds"
+      },
+      "minutes": {
+       "beginner": 4,
+       "intermediate": 5,
+       "advanced": 8
+      }
+     },
+     "safe": null
+    }
+   },
+   {
     "key": "running",
     "title": "Run on your skates",
     "where": [
@@ -2407,6 +2475,993 @@
       }
      },
      "safe": "Full rest. No more than 6 to 8 hard starts in one session, and fewer while a child is growing fast."
+    }
+   }
+  ]
+ },
+ {
+  "key": "off",
+  "title": "Off skates",
+  "say": "Warm up, then build skating strength and technique in running shoes.",
+  "drills": [
+   {
+    "key": "skiprope",
+    "title": "Light skipping",
+    "where": [
+     "In shoes"
+    ],
+    "say": "Warm-up: get the feet and the pulse going.",
+    "coach": {
+     "setup": "Everybody spreads out. Soft, flat ground.",
+     "watch": [
+      [
+       "Feet",
+       "Land on the balls of the feet, close to the ground."
+      ],
+      [
+       "Knees",
+       "Slightly bent."
+      ],
+      [
+       "Arms",
+       "Elbows close, wrists turn."
+      ]
+     ],
+     "say": [
+      "Light",
+      "Small jumps",
+      "Breathe"
+     ],
+     "fix": [
+      [
+       "High, heavy jumps",
+       "Ask them to only just clear the rope."
+      ],
+      [
+       "The rope gets stuck",
+       "Without a rope, same rhythm."
+      ],
+      [
+       "Big arm circles",
+       "Elbows to the ribs."
+      ]
+     ],
+     "easier": "Without a rope, or running on the spot.",
+     "harder": "Change feet, or turn the rope twice.",
+     "next": "One minute without a stop.",
+     "dose": {
+      "beginner": {
+       "sets": 2,
+       "work": "40 seconds",
+       "rest": "20 seconds"
+      },
+      "intermediate": {
+       "sets": 2,
+       "work": "60 seconds",
+       "rest": "20 seconds"
+      },
+      "advanced": {
+       "sets": 3,
+       "work": "60 seconds",
+       "rest": "20 seconds"
+      },
+      "minutes": {
+       "beginner": 2,
+       "intermediate": 3,
+       "advanced": 4
+      }
+     },
+     "safe": null
+    }
+   },
+   {
+    "key": "hipswing",
+    "title": "Side leg swings",
+    "where": [
+     "In shoes"
+    ],
+    "say": "Warm-up: open the hips.",
+    "coach": {
+     "setup": "Along a rail or a wall for anyone who needs support.",
+     "watch": [
+      [
+       "Upper body",
+       "Upright. It does not swing along."
+      ],
+      [
+       "Swinging leg",
+       "Loose and long."
+      ],
+      [
+       "Standing foot",
+       "Quiet, whole foot on the ground."
+      ]
+     ],
+     "say": [
+      "Loose leg",
+      "Stay tall",
+      "A little higher each time"
+     ],
+     "fix": [
+      [
+       "They kick",
+       "Slower. The leg swings by itself."
+      ],
+      [
+       "The body bends sideways",
+       "Smaller swings."
+      ],
+      [
+       "They lose balance",
+       "One hand on the rail."
+      ]
+     ],
+     "easier": "Hold the rail with both hands.",
+     "harder": "Stand on the ball of the foot.",
+     "next": "10 even swings on each leg.",
+     "dose": {
+      "beginner": {
+       "sets": 1,
+       "work": "10 swings each leg",
+       "rest": "no rest"
+      },
+      "intermediate": {
+       "sets": 2,
+       "work": "10 swings each leg",
+       "rest": "15 seconds"
+      },
+      "advanced": {
+       "sets": 2,
+       "work": "15 swings each leg",
+       "rest": "15 seconds"
+      },
+      "minutes": {
+       "beginner": 1,
+       "intermediate": 2,
+       "advanced": 3
+      }
+     },
+     "safe": null
+    }
+   },
+   {
+    "key": "lunge",
+    "title": "Walking lunges",
+    "where": [
+     "In shoes"
+    ],
+    "say": "Warm-up: hips, thighs and balance.",
+    "coach": {
+     "setup": "Lanes of 10 metres.",
+     "watch": [
+      [
+       "Front knee",
+       "Over the foot, not falling inwards."
+      ],
+      [
+       "Back knee",
+       "Almost touches the ground, but does not hit it."
+      ],
+      [
+       "Upper body",
+       "Upright."
+      ]
+     ],
+     "say": [
+      "Long step",
+      "Straight down",
+      "Push through the heel"
+     ],
+     "fix": [
+      [
+       "The front heel lifts",
+       "Longer step."
+      ],
+      [
+       "They wobble",
+       "Feet hip-width apart, like on rails."
+      ],
+      [
+       "The back knee hits the ground",
+       "Less deep, more control."
+      ]
+     ],
+     "easier": "Hands on the hips, only halfway down.",
+     "harder": "Hold for two seconds at the bottom.",
+     "next": "10 steady steps.",
+     "dose": {
+      "beginner": {
+       "sets": 1,
+       "work": "8 steps",
+       "rest": "30 seconds"
+      },
+      "intermediate": {
+       "sets": 2,
+       "work": "10 steps",
+       "rest": "30 seconds"
+      },
+      "advanced": {
+       "sets": 2,
+       "work": "16 steps",
+       "rest": "30 seconds"
+      },
+      "minutes": {
+       "beginner": 1,
+       "intermediate": 3,
+       "advanced": 3
+      }
+     },
+     "safe": null
+    }
+   },
+   {
+    "key": "deepsquat",
+    "title": "Deep squat",
+    "where": [
+     "In shoes"
+    ],
+    "say": "Warm-up: ankles, knees and hips.",
+    "coach": {
+     "setup": "In a circle, facing each other.",
+     "watch": [
+      [
+       "Heels",
+       "Stay on the ground."
+      ],
+      [
+       "Knees",
+       "Point over the toes."
+      ],
+      [
+       "Chest",
+       "Stays up."
+      ]
+     ],
+     "say": [
+      "Sit between your heels",
+      "Arms forwards",
+      "Slowly"
+     ],
+     "fix": [
+      [
+       "The heels lift",
+       "A small board under the heels."
+      ],
+      [
+       "Knees fall inwards",
+       "Push them out with the elbows at the bottom."
+      ],
+      [
+       "The back gets round",
+       "Only as deep as the back stays straight."
+      ]
+     ],
+     "easier": "Hold on to a rail or a partner.",
+     "harder": "Stay down for five seconds each time.",
+     "next": "10 squats with the heels down.",
+     "dose": {
+      "beginner": {
+       "sets": 1,
+       "work": "8 squats",
+       "rest": "30 seconds"
+      },
+      "intermediate": {
+       "sets": 2,
+       "work": "10 squats",
+       "rest": "30 seconds"
+      },
+      "advanced": {
+       "sets": 2,
+       "work": "15 squats",
+       "rest": "30 seconds"
+      },
+      "minutes": {
+       "beginner": 1,
+       "intermediate": 3,
+       "advanced": 3
+      }
+     },
+     "safe": null
+    }
+   },
+   {
+    "key": "updown",
+    "title": "Up and down",
+    "where": [
+     "In shoes"
+    ],
+    "say": "Strength in the skating position.",
+    "coach": {
+     "setup": "Two lines facing you.",
+     "watch": [
+      [
+       "Back",
+       "At the same angle all the time."
+      ],
+      [
+       "Knees",
+       "Down to about 90 degrees, over the toes."
+      ],
+      [
+       "Tempo",
+       "Two seconds down, two seconds up."
+      ]
+     ],
+     "say": [
+      "Flat back",
+      "Slow down",
+      "Do not stand up"
+     ],
+     "fix": [
+      [
+       "They come up with the back first",
+       "Put a stick along the back."
+      ],
+      [
+       "Only small movements",
+       "Touch a box with the seat."
+      ],
+      [
+       "Knees fall inwards",
+       "A band around the knees to push against."
+      ]
+     ],
+     "easier": "Down to a box or bench.",
+     "harder": "On one leg, toe of the other foot behind.",
+     "next": "12 times with a flat back.",
+     "dose": {
+      "beginner": {
+       "sets": 3,
+       "work": "8 times",
+       "rest": "45 seconds"
+      },
+      "intermediate": {
+       "sets": 3,
+       "work": "12 times",
+       "rest": "45 seconds"
+      },
+      "advanced": {
+       "sets": 4,
+       "work": "15 times",
+       "rest": "45 seconds"
+      },
+      "minutes": {
+       "beginner": 4,
+       "intermediate": 5,
+       "advanced": 7
+      }
+     },
+     "safe": null
+    }
+   },
+   {
+    "key": "armstand",
+    "title": "Arm swing on the spot",
+    "where": [
+     "In shoes"
+    ],
+    "say": "The arm path, without having to skate.",
+    "coach": {
+     "setup": "In front of a mirror or in pairs facing each other.",
+     "watch": [
+      [
+       "Front arm",
+       "Forearm across the chest, elbow at about 90 degrees."
+      ],
+      [
+       "Back arm",
+       "Almost straight, out to the side and up."
+      ],
+      [
+       "Body",
+       "Stays low. The hips do not swing."
+      ]
+     ],
+     "say": [
+      "Past the thighs",
+      "Out and up",
+      "Loose hands"
+     ],
+     "fix": [
+      [
+       "They swing like runners",
+       "Ask for out to the side, not behind."
+      ],
+      [
+       "The body turns",
+       "Smaller swing, belt buckle to the front."
+      ],
+      [
+       "They stand up",
+       "Shorter sets."
+      ]
+     ],
+     "easier": "Standing upright, one arm at a time.",
+     "harder": "Together with small side steps.",
+     "next": "30 seconds with the right path and a still body.",
+     "dose": {
+      "beginner": {
+       "sets": 3,
+       "work": "20 seconds",
+       "rest": "20 seconds"
+      },
+      "intermediate": {
+       "sets": 4,
+       "work": "30 seconds",
+       "rest": "20 seconds"
+      },
+      "advanced": {
+       "sets": 4,
+       "work": "45 seconds",
+       "rest": "20 seconds"
+      },
+      "minutes": {
+       "beginner": 3,
+       "intermediate": 4,
+       "advanced": 5
+      }
+     },
+     "safe": null
+    }
+   },
+   {
+    "key": "dryskate",
+    "title": "Dry skating",
+    "where": [
+     "In shoes"
+    ],
+    "say": "The whole stride in shoes.",
+    "coach": {
+     "setup": "One line, three metres apart. You stand in front and look at the height of the heads.",
+     "watch": [
+      [
+       "Push",
+       "To the side, until the leg is straight."
+      ],
+      [
+       "Weight",
+       "All of it on the landing leg, nose over knee."
+      ],
+      [
+       "Free foot",
+       "Tucks in behind the heel."
+      ]
+     ],
+     "say": [
+      "Push, across, tuck",
+      "Stay under the roof",
+      "Opposite arm"
+     ],
+     "fix": [
+      [
+       "They step instead of pushing",
+       "Ask them to push the ground away before they move."
+      ],
+      [
+       "They bounce",
+       "Hold a stick at head height."
+      ],
+      [
+       "Arms and legs do not match",
+       "Hands on the back first, then one arm."
+      ]
+     ],
+     "easier": "Hands on the back, small steps.",
+     "harder": "Jump across, or go down into a squat on each side.",
+     "next": "30 seconds with a level head and a tucked foot.",
+     "dose": {
+      "beginner": {
+       "sets": 3,
+       "work": "20 seconds",
+       "rest": "30 seconds"
+      },
+      "intermediate": {
+       "sets": 4,
+       "work": "30 seconds",
+       "rest": "30 seconds"
+      },
+      "advanced": {
+       "sets": 5,
+       "work": "60 seconds",
+       "rest": "45 seconds"
+      },
+      "minutes": {
+       "beginner": 3,
+       "intermediate": 4,
+       "advanced": 9
+      }
+     },
+     "safe": null
+    }
+   },
+   {
+    "key": "lowwalk",
+    "title": "Low walk",
+    "where": [
+     "In shoes"
+    ],
+    "say": "Strength and rhythm in the low position.",
+    "coach": {
+     "setup": "Lanes of 15 to 20 metres. Skaters go one behind the other.",
+     "watch": [
+      [
+       "Hips",
+       "Stay at one height for the whole lane."
+      ],
+      [
+       "Front knee",
+       "Over the toes, not falling inwards."
+      ],
+      [
+       "Arms",
+       "Opposite arm to leg."
+      ]
+     ],
+     "say": [
+      "Long steps",
+      "Stay under the roof",
+      "Push the floor back"
+     ],
+     "fix": [
+      [
+       "They come up with each step",
+       "Shorter lanes, and rest before they get tired."
+      ],
+      [
+       "Steps get short",
+       "Put markers on the ground and step from one to the next."
+      ],
+      [
+       "Same arm and leg",
+       "Walk normally first, then sink down."
+      ]
+     ],
+     "easier": "Hands on the back, 10 metres only.",
+     "harder": "Walk up a gentle slope.",
+     "next": "20 metres with a flat back and no standing up.",
+     "dose": {
+      "beginner": {
+       "sets": 4,
+       "work": "15 metres",
+       "rest": "60 seconds"
+      },
+      "intermediate": {
+       "sets": 5,
+       "work": "1 minute",
+       "rest": "90 seconds"
+      },
+      "advanced": {
+       "sets": 5,
+       "work": "2 minutes",
+       "rest": "2 minutes"
+      },
+      "minutes": {
+       "beginner": 8,
+       "intermediate": 13,
+       "advanced": 20
+      }
+     },
+     "safe": "Stop when the knees start to fall inwards. That is tiredness, not laziness."
+    }
+   },
+   {
+    "key": "crossback",
+    "title": "Cross behind",
+    "where": [
+     "In shoes"
+    ],
+    "say": "The push under the body.",
+    "coach": {
+     "setup": "In shoes on a flat floor. One line facing you, or use a mirror.",
+     "watch": [
+      [
+       "Hips",
+       "Level and facing forwards."
+      ],
+      [
+       "Back foot",
+       "Reaches far across and only touches lightly."
+      ],
+      [
+       "Landing leg",
+       "Knee over the toes, whole foot down."
+      ]
+     ],
+     "say": [
+      "Reach behind",
+      "Hips square",
+      "Soft feet"
+     ],
+     "fix": [
+      [
+       "Hips turn sideways",
+       "Hands on the hip bones, point them at you."
+      ],
+      [
+       "Weight goes on the back foot",
+       "Ask them to lift it again at once."
+      ],
+      [
+       "They bounce up",
+       "Slower, and stay under a stick at head height."
+      ]
+     ],
+     "easier": "Step instead of jumping.",
+     "harder": "Add a jump and find a rhythm.",
+     "next": "20 crosses with level hips.",
+     "dose": {
+      "beginner": {
+       "sets": 4,
+       "work": "12 crosses",
+       "rest": "60 seconds"
+      },
+      "intermediate": {
+       "sets": 5,
+       "work": "20 crosses",
+       "rest": "90 seconds"
+      },
+      "advanced": {
+       "sets": 8,
+       "work": "60 seconds",
+       "rest": "60 seconds"
+      },
+      "minutes": {
+       "beginner": 8,
+       "intermediate": 11,
+       "advanced": 17
+      }
+     },
+     "safe": null
+    }
+   },
+   {
+    "key": "crosswalk",
+    "title": "Crossover walk",
+    "where": [
+     "In shoes"
+    ],
+    "say": "The corner in shoes.",
+    "coach": {
+     "setup": "Lanes of 10 metres, always to the left. Pairs can hold a towel around the waist for support in the lean.",
+     "watch": [
+      [
+       "Right foot",
+       "Crosses in front, over the left."
+      ],
+      [
+       "Left foot",
+       "Pushes off its outside edge."
+      ],
+      [
+       "Hips",
+       "Low and moving sideways without stops."
+      ]
+     ],
+     "say": [
+      "Cross over",
+      "Push under",
+      "Stay low"
+     ],
+     "fix": [
+      [
+       "They turn to the front and walk",
+       "Shoulders and hips stay facing you."
+      ],
+      [
+       "Small steps",
+       "Put marks on the ground."
+      ],
+      [
+       "They stand up",
+       "Less speed, a shorter lane."
+      ]
+     ],
+     "easier": "Slowly, with a stop after each step.",
+     "harder": "With a partner holding a towel, lean in properly.",
+     "next": "10 metres without standing up.",
+     "dose": {
+      "beginner": {
+       "sets": 3,
+       "work": "8 steps",
+       "rest": "30 seconds"
+      },
+      "intermediate": {
+       "sets": 4,
+       "work": "10 steps",
+       "rest": "30 seconds"
+      },
+      "advanced": {
+       "sets": 4,
+       "work": "20 steps",
+       "rest": "45 seconds"
+      },
+      "minutes": {
+       "beginner": 3,
+       "intermediate": 4,
+       "advanced": 6
+      }
+     },
+     "safe": null
+    }
+   },
+   {
+    "key": "singlesquat",
+    "title": "One leg squat",
+    "where": [
+     "In shoes"
+    ],
+    "say": "Strength for the gliding leg.",
+    "coach": {
+     "setup": "Next to a rail. One leg at a time.",
+     "watch": [
+      [
+       "Knee",
+       "Over the toes. It does not fall inwards."
+      ],
+      [
+       "Hips",
+       "Level."
+      ],
+      [
+       "Speed",
+       "Three seconds down."
+      ]
+     ],
+     "say": [
+      "Slowly down",
+      "Knee over toes",
+      "Push the ground"
+     ],
+     "fix": [
+      [
+       "Knee falls inwards",
+       "Less deep, or hold the rail."
+      ],
+      [
+       "They drop down",
+       "Count to three out loud."
+      ],
+      [
+       "The heel lifts",
+       "Sit further back, arms further forwards."
+      ]
+     ],
+     "easier": "Sit down to a bench on one leg.",
+     "harder": "Deeper, or hold a light weight in front.",
+     "next": "6 clean squats on each leg.",
+     "dose": {
+      "beginner": {
+       "sets": 2,
+       "work": "5 each leg",
+       "rest": "45 seconds"
+      },
+      "intermediate": {
+       "sets": 3,
+       "work": "6 each leg",
+       "rest": "45 seconds"
+      },
+      "advanced": {
+       "sets": 3,
+       "work": "10 each leg",
+       "rest": "60 seconds"
+      },
+      "minutes": {
+       "beginner": 3,
+       "intermediate": 5,
+       "advanced": 6
+      }
+     },
+     "safe": "Not for skaters with knee pain."
+    }
+   },
+   {
+    "key": "sidelunge",
+    "title": "Side lunge",
+    "where": [
+     "In shoes"
+    ],
+    "say": "Strength and stretch for the side push.",
+    "coach": {
+     "setup": "One line, plenty of room at the sides.",
+     "watch": [
+      [
+       "Bent leg",
+       "Knee over the toes, heel down."
+      ],
+      [
+       "Straight leg",
+       "Really straight, foot flat."
+      ],
+      [
+       "Back",
+       "Flat, chest up."
+      ]
+     ],
+     "say": [
+      "Sit to the side",
+      "Long leg",
+      "Heels down"
+     ],
+     "fix": [
+      [
+       "The feet are too close",
+       "Take a bigger stance."
+      ],
+      [
+       "The heel lifts",
+       "Less deep."
+      ],
+      [
+       "They bend forwards",
+       "Arms forwards, chest up."
+      ]
+     ],
+     "easier": "Hold a rail and go only halfway.",
+     "harder": "Lift the straight leg at the end.",
+     "next": "8 on each side with both feet flat.",
+     "dose": {
+      "beginner": {
+       "sets": 2,
+       "work": "6 each side",
+       "rest": "30 seconds"
+      },
+      "intermediate": {
+       "sets": 3,
+       "work": "8 each side",
+       "rest": "30 seconds"
+      },
+      "advanced": {
+       "sets": 3,
+       "work": "12 each side",
+       "rest": "30 seconds"
+      },
+      "minutes": {
+       "beginner": 2,
+       "intermediate": 4,
+       "advanced": 5
+      }
+     },
+     "safe": null
+    }
+   },
+   {
+    "key": "jump",
+    "title": "Side jumps",
+    "where": [
+     "In shoes"
+    ],
+    "say": "Power in the side push.",
+    "coach": {
+     "setup": "Flat, dry ground. Two lines on the ground, 80 cm to 1.5 metres apart.",
+     "watch": [
+      [
+       "Landing",
+       "Quiet, on the whole foot, and the knee bends."
+      ],
+      [
+       "Knee",
+       "Stays over the toes."
+      ],
+      [
+       "Upper body",
+       "Leans forward and does not swing sideways."
+      ]
+     ],
+     "say": [
+      "Land like a cat",
+      "Sink, then jump",
+      "Stick it"
+     ],
+     "fix": [
+      [
+       "Loud, stiff landings",
+       "Lines closer together. Ask for silence."
+      ],
+      [
+       "Knee falls inwards",
+       "Stop the jumps and go back to one leg balance."
+      ],
+      [
+       "They jump up, not across",
+       "Ask them to keep their head low."
+      ]
+     ],
+     "easier": "Step across instead of jumping.",
+     "harder": "Hold each landing for 2 seconds, then jump further.",
+     "next": "10 quiet landings with the knee over the toes.",
+     "dose": {
+      "beginner": {
+       "sets": 3,
+       "work": "6 jumps",
+       "rest": "60 seconds"
+      },
+      "intermediate": {
+       "sets": 4,
+       "work": "10 jumps",
+       "rest": "60 seconds"
+      },
+      "advanced": {
+       "sets": 5,
+       "work": "16 jumps",
+       "rest": "60 seconds"
+      },
+      "minutes": {
+       "beginner": 6,
+       "intermediate": 8,
+       "advanced": 10
+      }
+     },
+     "safe": "Not for skaters with knee pain. Warm up first."
+    }
+   },
+   {
+    "key": "plank",
+    "title": "Plank with leg lift",
+    "where": [
+     "In shoes"
+    ],
+    "say": "A strong middle holds the low position.",
+    "coach": {
+     "setup": "In a circle on mats or grass.",
+     "watch": [
+      [
+       "Body",
+       "One line from the head to the heels."
+      ],
+      [
+       "Hips",
+       "Do not sink and do not turn."
+      ],
+      [
+       "Leg",
+       "Lifts only a little."
+      ]
+     ],
+     "say": [
+      "Tight stomach",
+      "Long body",
+      "Breathe"
+     ],
+     "fix": [
+      [
+       "Hips sink",
+       "Shorter sets, or on the knees."
+      ],
+      [
+       "Seat goes up",
+       "Ask for one line, like a board."
+      ],
+      [
+       "They hold their breath",
+       "Let them count out loud."
+      ]
+     ],
+     "easier": "On the knees, without lifting a leg.",
+     "harder": "Hold each leg up for three seconds.",
+     "next": "20 seconds in one line.",
+     "dose": {
+      "beginner": {
+       "sets": 2,
+       "work": "15 seconds",
+       "rest": "30 seconds"
+      },
+      "intermediate": {
+       "sets": 3,
+       "work": "20 seconds",
+       "rest": "30 seconds"
+      },
+      "advanced": {
+       "sets": 3,
+       "work": "45 seconds",
+       "rest": "30 seconds"
+      },
+      "minutes": {
+       "beginner": 2,
+       "intermediate": 3,
+       "advanced": 4
+      }
+     },
+     "safe": null
     }
    }
   ]

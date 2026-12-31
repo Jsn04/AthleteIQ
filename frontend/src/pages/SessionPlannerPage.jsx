@@ -4,7 +4,10 @@ import Title from '../components/motion/Title';
 import { readyText } from '../components/common/risk';
 import axios from 'axios';
 import API_BASE_URL from '../config';
-import SessionPlanOutput, { LESSONS } from '../components/SessionPlanOutput';
+import SessionPlanOutput from '../components/SessionPlanOutput';
+import SkatingSession from '../components/skating/SkatingSession';
+import SkatingWeek from '../components/skating/SkatingWeek';
+import { LESSONS } from '../components/skating/lessons';
 import TopLoader from '../components/common/TopLoader';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 
@@ -36,6 +39,8 @@ const LEVELS = [
   { label: 'Intermediate', value: 'intermediate' },
   { label: 'Advanced', value: 'advanced' },
 ];
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MUSCLE_OPTIONS = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Full Body'];
 
 // ── Squad Banner ──────────────────────────────────────────────────────────────
@@ -88,6 +93,30 @@ function Chip({ label, active, onClick }) {
   );
 }
 
+const weekKey = academy => `skatingWeek:${academy}`;
+function savedWeek(academy) {
+  try {
+    const w = JSON.parse(localStorage.getItem(weekKey(academy)));
+    return Array.isArray(w?.days) ? w : null;
+  } catch {
+    return null;
+  }
+}
+
+// ── Days of the week ──────────────────────────────────────────────────────────
+function DayRow({ title, note, days, onFlip }) {
+  return (
+    <div>
+      <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+        {title} {note && <span className="text-gray-400 font-normal normal-case tracking-normal">({note})</span>}
+      </p>
+      <div className="flex gap-2 flex-wrap">
+        {DAYS.map((d, i) => <Chip key={d} label={d} active={days.includes(i)} onClick={() => onFlip(i)} />)}
+      </div>
+    </div>
+  );
+}
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function SessionPlannerPage() {
   const navigate = useNavigate();
@@ -107,6 +136,11 @@ export default function SessionPlannerPage() {
   const [hasSkaters, setHasSkaters] = useState(false);
   const [speed, setSpeed] = useState(false);
   const [parts, setParts] = useState(['stride']);
+  const [span, setSpan] = useState('session');       // 'session', 'off' or 'week'
+  const [skateDays, setSkateDays] = useState([0, 2, 4]);
+  const [offDays, setOffDays] = useState([1, 5]);    // always two half hours a week
+  const [raceDay, setRaceDay] = useState('');
+  const [week, keepWeek] = useState(() => savedWeek(localStorage.getItem('academyId')));
   const [level, setLevel] = useState('beginner');
 
   // Gym member picker state
@@ -189,7 +223,24 @@ export default function SessionPlannerPage() {
   }, [academyId, coachSport, isGym]);
 
   // ── Generate plan ─────────────────────────────────────────────────────────
-  const ready = speed ? parts.length > 0 : Boolean(focus);
+  // The week stays on this device until the coach makes a new one.
+  const setWeek = w => {
+    keepWeek(w);
+    try {
+      if (w) localStorage.setItem(weekKey(academyId), JSON.stringify(w));
+      else localStorage.removeItem(weekKey(academyId));
+    } catch { /* no room: the plan is still on the screen */ }
+  };
+
+  const missing = !speed ? (focus ? '' : 'Select a session focus to continue')
+    : span === 'off' ? ''
+    : !parts.length ? 'Pick straights, corners or starts to continue'
+    : span !== 'week' ? ''
+    : !skateDays.length ? 'Pick at least one skating day'
+    : offDays.length !== 2 ? 'Pick two off-skate days' : '';
+  const ready = !missing;
+
+  const flip = (list, set) => i => set(list.includes(i) ? list.filter(x => x !== i) : [...list, i]);
 
   const handleGenerate = async () => {
     if (!ready) return;
@@ -202,11 +253,15 @@ export default function SessionPlannerPage() {
       : null;
 
     try {
-      const res = await axios.post(`${API}/session-planner/generate`, {
+      const res = speed && span === 'week' ? await axios.post(`${API}/session-planner/week`, {
+        coach_id: coachId,
+        academy_id: academyId,
+        coach_input: { parts, level, duration, skate_days: skateDays, off_days: offDays, race_day: raceDay === '' ? null : Number(raceDay) },
+      }) : await axios.post(`${API}/session-planner/generate`, {
         coach_id: coachId,
         academy_id: academyId,
         coach_input: speed ? {
-          speed_skating: { parts, level },
+          speed_skating: { parts: span === 'off' ? ['off'] : parts, level },
           duration,
           match_proximity: matchProximity,
         } : {
@@ -231,7 +286,8 @@ export default function SessionPlannerPage() {
         return;
       }
 
-      setPlan(res.data.plan);
+      if (res.data.week) setWeek(res.data.week);
+      else setPlan(res.data.plan);
     } catch (err) {
       setError('Failed to generate session plan. Please try again.');
       console.error(err);
@@ -342,7 +398,16 @@ export default function SessionPlannerPage() {
         )}
 
         {/* Plan Output — shown after generation */}
-        {plan ? (
+        {week ? (
+          <SkatingWeek week={week} onChange={setWeek} onReset={() => { setWeek(null); setError(''); }} />
+        ) : plan && plan.kind ? (
+          <SkatingSession plan={plan} onChange={setPlan}>
+            <button onClick={() => { setPlan(null); setError(''); }}
+              className="border border-gray-600 text-gray-200 px-5 py-3 rounded-xl font-bold hover:border-white transition">
+              New plan
+            </button>
+          </SkatingSession>
+        ) : plan ? (
           <SessionPlanOutput
             plan={plan}
             onReset={() => { setPlan(null); setError(''); }}
@@ -365,7 +430,7 @@ export default function SessionPlannerPage() {
                 </div>
                 {speed && (
                   <p className="text-gray-400 text-sm mt-3 leading-relaxed">
-                    Built from our 34 speed skating drills, with sets, reps and rest for each one.{' '}
+                    Built from our 49 drills, with sets, reps and rest for each one.{' '}
                     <a href={LESSONS} target="_blank" rel="noopener noreferrer"
                       className="text-purple-400 font-bold underline underline-offset-2 hover:text-purple-300">
                       See all drills in 3D
@@ -378,26 +443,49 @@ export default function SessionPlannerPage() {
             {speed && (
               <>
                 <div>
-                  <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
-                    What to work on <span className="text-gray-500 font-normal normal-case tracking-normal">(one or more)</span>
-                  </p>
+                  <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">Plan for</p>
                   <div className="flex gap-2 flex-wrap">
-                    {SKATING_PARTS.map(p => (
-                      <Chip key={p.value} label={p.label} active={parts.includes(p.value)}
-                        onClick={() => setParts(on => on.includes(p.value) ? on.filter(x => x !== p.value) : [...on, p.value])} />
-                    ))}
+                    <Chip label="One skating session" active={span === 'session'} onClick={() => setSpan('session')} />
+                    <Chip label="Off skates, 30 min" active={span === 'off'} onClick={() => setSpan('off')} />
+                    <Chip label="A whole week" active={span === 'week'} onClick={() => setSpan('week')} />
                   </div>
                 </div>
+                {span !== 'off' && (
+                  <div>
+                    <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+                      What to work on <span className="text-gray-400 font-normal normal-case tracking-normal">(one or more)</span>
+                    </p>
+                    <div className="flex gap-2 flex-wrap">
+                      {SKATING_PARTS.map(p => (
+                        <Chip key={p.value} label={p.label} active={parts.includes(p.value)} onClick={() => flip(parts, setParts)(p.value)} />
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div>
-                  <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
-                    Level
-                  </p>
+                  <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">Level</p>
                   <div className="flex gap-2 flex-wrap">
                     {LEVELS.map(l => (
                       <Chip key={l.value} label={l.label} active={level === l.value} onClick={() => setLevel(l.value)} />
                     ))}
                   </div>
                 </div>
+                {span === 'week' && (
+                  <>
+                    <DayRow title="Skating days" days={skateDays} onFlip={flip(skateDays, setSkateDays)} />
+                    <DayRow title="Off-skate days" note="Two a week, 30 minutes each" days={offDays}
+                      // A third day takes the place of the one picked first, so there are never more than two.
+                      onFlip={i => setOffDays(on => (on.includes(i) ? on.filter(x => x !== i) : [...on, i].slice(-2)))} />
+                    <div>
+                      <label htmlFor="race-day" className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">Race this week?</label>
+                      <select id="race-day" value={raceDay} onChange={e => setRaceDay(e.target.value)}
+                        className="bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition text-sm">
+                        <option value="">No race</option>
+                        {DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}
+                      </select>
+                    </div>
+                  </>
+                )}
               </>
             )}
 
@@ -414,7 +502,7 @@ export default function SessionPlannerPage() {
             </div>}
 
             {/* Duration */}
-            <div>
+            {!(speed && span === 'off') && <div>
               <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
                 Duration
               </label>
@@ -423,7 +511,7 @@ export default function SessionPlannerPage() {
                   <Chip key={d} label={`${d} min`} active={duration === d} onClick={() => setDuration(d)} />
                 ))}
               </div>
-            </div>
+            </div>}
 
             {/* Gym: target muscles | Sport: specific area */}
             {isGym ? (
@@ -460,7 +548,7 @@ export default function SessionPlannerPage() {
             )}
 
             {/* Match Proximity — sport only */}
-            {!isGym && (
+            {!isGym && !(speed && span === 'week') && (
               <div>
                 <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
                   {speed ? 'Race coming up?' : 'Match coming up?'}
@@ -488,12 +576,12 @@ export default function SessionPlannerPage() {
             >
               {loading
                 ? '⏳ Building your session plan...'
-                : '✨ Generate Session Plan'}
+                : speed ? (span === 'week' ? 'Build the week' : 'Build the session') : '✨ Generate Session Plan'}
             </button>
 
             {!ready && (
               <p className="text-gray-600 text-xs text-center -mt-4">
-                {speed ? 'Pick straights, corners or starts to continue' : 'Select a session focus to continue'}
+                {missing}
               </p>
             )}
           </div>
