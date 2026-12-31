@@ -1,6 +1,10 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
+/** The speed skating lessons: every drill in 3D, with notes for the coach. */
+export const LESSONS = '/speed-skating/index.html';
+export const lessonLink = key => `${LESSONS}#${key}`;
+
 const FLAG_CONFIG = {
     REST: { emoji: '🔴', label: 'Rest Today', bg: 'bg-red-500/10 border-red-500/20', text: 'text-red-400' },
     MODIFIED: { emoji: '🟡', label: 'Modified', bg: 'bg-yellow-500/10 border-yellow-500/20', text: 'text-yellow-400' },
@@ -14,6 +18,39 @@ const INTENSITY_STYLES = {
     High: 'bg-red-500/20 text-red-400 border-red-500/30',
     Moderate: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
 };
+
+/** Sets, reps and rest, and what the coach keeps an eye on. Only our own drills have them. */
+function DrillDetail({ drill }) {
+    return (
+        <>
+            <dl className="grid grid-cols-3 gap-3 bg-gray-800/70 rounded-xl px-4 py-3">
+                {[['Sets', drill.sets], ['Work', drill.work], ['Rest', drill.rest]].map(([name, value]) => (
+                    <div key={name}>
+                        <dt className="text-gray-400 text-xs">{name}</dt>
+                        <dd className="text-white text-sm font-bold">{value}</dd>
+                    </div>
+                ))}
+            </dl>
+            {drill.safety && <p className="text-yellow-400 text-sm leading-relaxed">{drill.safety}</p>}
+            <details className="text-sm">
+                <summary className="cursor-pointer text-gray-300 font-bold py-1">What to look at and correct</summary>
+                <ul className="mt-2 flex flex-col gap-1.5 text-gray-400 leading-relaxed list-disc pl-5">
+                    {drill.look_for?.map(x => <li key={x}>{x}</li>)}
+                </ul>
+                <p className="text-gray-300 font-bold mt-3">If you see this, do this</p>
+                <ul className="mt-2 flex flex-col gap-1.5 text-gray-400 leading-relaxed list-disc pl-5">
+                    {drill.fix?.map(f => <li key={f.see}><span className="text-gray-200">{f.see}.</span> {f.do}</li>)}
+                </ul>
+                <p className="text-gray-400 mt-3"><span className="text-gray-300 font-bold">Easier:</span> {drill.easier}</p>
+                <p className="text-gray-400 mt-1"><span className="text-gray-300 font-bold">Harder:</span> {drill.harder}</p>
+            </details>
+            <a href={lessonLink(drill.lesson)} target="_blank" rel="noopener noreferrer"
+                className="self-start bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 rounded-xl text-sm font-bold transition">
+                Watch it in 3D
+            </a>
+        </>
+    );
+}
 
 function DrillCard({ drill }) {
     return (
@@ -32,6 +69,7 @@ function DrillCard({ drill }) {
                     🎯 {drill.coaching_cue}
                 </p>
             )}
+            {drill.lesson && <DrillDetail drill={drill} />}
         </div>
     );
 }
@@ -69,7 +107,7 @@ function SessionBlock({ block, index }) {
     );
 }
 
-function formatPlanForWhatsApp(plan) {
+export function formatPlanForWhatsApp(plan) {
     let msg = `*${plan.session_title}*\n`;
     msg += `Intensity: ${plan.intensity_level}\n`;
     if (plan.coach_note) msg += `\n📋 ${plan.coach_note}\n`;
@@ -78,6 +116,7 @@ function formatPlanForWhatsApp(plan) {
         msg += `*${b.name} — ${b.duration_min} min*\n`;
         b.drills?.forEach(d => {
             msg += `• ${d.name} (${d.duration_min} min)\n`;
+            if (d.lesson) msg += `   ${d.sets} x ${d.work}, rest ${d.rest}\n   ${window.location.origin}${lessonLink(d.lesson)}\n`;
         });
         msg += '\n';
     });

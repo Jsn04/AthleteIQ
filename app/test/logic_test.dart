@@ -24,6 +24,8 @@ import 'package:athleteiq/features/sessions/presentation/session_planner_screen.
 import 'package:athleteiq/features/squad/application/squad_providers.dart';
 import 'package:athleteiq/features/vitals/domain/pulse.dart';
 
+import 'support/fake_api.dart';
+
 Session _as(String role) =>
     Session(academyId: 'a1', academyName: 'Test', role: role);
 
@@ -149,6 +151,13 @@ void main() {
     expect(m, contains('• Laps (10 min)'));
     expect(m, isNot(contains('null')));
     expect(m, isNot(contains('Individual')));
+  });
+
+  test('a skating drill is shared with its sets and its lesson', () {
+    final m = planMessage(skatingPlan);
+    expect(m, contains(RegExp(r'\d+ x .+, rest ')));
+    expect(m, contains('/speed-skating/index.html#position'));
+    expect(m, isNot(contains('null')));
   });
 
   group('pulse', () {

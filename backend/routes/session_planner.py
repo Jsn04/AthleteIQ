@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from db import safe_query
 from llm import call_llm, RATE_LIMIT_MSG
 from trial import require_active_trial
+import speed_plan
 
 router = APIRouter()
 log = logging.getLogger(__name__)
@@ -394,7 +395,18 @@ async def generate_session_plan(payload: dict):
     if not all([academy_id, coach_input]):
         return {"status": "error", "message": "Missing required fields"}
 
-    required = ["focus", "duration"] if coach_input.get("academy_type") == "gym" else ["focus", "duration", "match_proximity"]
+    speed = None
+    if coach_input.get("speed_skating") is not None:
+        speed = speed_plan.clean(coach_input["speed_skating"])
+        if not speed or coach_input.get("duration") not in speed_plan.DURATIONS:
+            return {"status": "error", "message": "Pick what to work on, a level and a duration"}
+
+    if speed:
+        required = ["match_proximity"]
+    elif coach_input.get("academy_type") == "gym":
+        required = ["focus", "duration"]
+    else:
+        required = ["focus", "duration", "match_proximity"]
     for f in required:
         if f not in coach_input:
             return {"status": "error", "message": f"Missing coach_input field: {f}"}
@@ -404,8 +416,8 @@ async def generate_session_plan(payload: dict):
     if not allowed:
         return {"status": "trial_expired", "message": reason}
 
-    # Rate limit
-    allowed, wait_seconds = await asyncio.to_thread(check_rate_limit, coach_id)
+    # Rate limit. It protects the AI, which a speed skating plan does not use.
+    allowed, wait_seconds = (True, 0) if speed else await asyncio.to_thread(check_rate_limit, coach_id)
     if not allowed:
         return {"status": "rate_limited", "message": f"Please wait {wait_seconds} seconds before generating again"}
 
@@ -417,6 +429,10 @@ async def generate_session_plan(payload: dict):
         normalised = {n.lower().strip() for n in member_names}
         raw["athletes"] = [a for a in raw["athletes"] if (a.get("name") or "").lower().strip() in normalised]
 
+    if speed:
+        skaters = [a for a in raw["athletes"] if (a.get("sport") or "").lower().strip() == "skating"]
+        raw["athletes"], raw["sport"] = skaters or raw["athletes"], "Skating"
+
     squad = process_squad_data(raw["athletes"], raw["recent_sessions"], raw["sport"], raw["age_group"])
 
     if not squad:
@@ -426,6 +442,11 @@ async def generate_session_plan(payload: dict):
         plan = hardcoded_recovery_plan(squad["sport"], squad["squad_size"])
         await asyncio.to_thread(save_plan, coach_id, academy_id, coach_input, plan)
         return {"status": "success", "plan": plan, "source": "hardcoded"}
+
+    if speed:
+        plan = speed_plan.build(speed, coach_input["duration"], coach_input["match_proximity"], squad["flagged_athletes"])
+        await asyncio.to_thread(save_plan, coach_id, academy_id, coach_input, plan)
+        return {"status": "success", "plan": plan, "source": "drills"}
 
     if coach_input.get("academy_type") == "gym":
         prompt = build_gym_session_prompt(coach_input, squad)

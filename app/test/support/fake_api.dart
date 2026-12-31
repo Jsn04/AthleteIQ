@@ -76,6 +76,12 @@ class FakeApi {
     );
   });
 
+  /// Whether the coach asked for our own speed skating drills.
+  bool get _skating => switch (sent.last.body) {
+    {'coach_input': {'speed_skating': _}} => true,
+    _ => false,
+  };
+
   String _ago(int days) =>
       DateTime.now().toUtc().subtract(Duration(days: days)).toIso8601String();
   String _date(int days) => _ago(days).substring(0, 10);
@@ -132,6 +138,10 @@ class FakeApi {
     },
     '/auth/athlete-reset' => {'password': 'kfu7-m3xq'},
     '/athletes/join' => {'id': 99, 'name': 'Meera Joshi', 'sport': 'Skating'},
+    '/session-planner/generate' when _skating => {
+      'status': 'success',
+      'plan': skatingPlan,
+    },
     '/session-planner/generate' => {
       'status': 'ok',
       'plan': {
@@ -528,3 +538,285 @@ class FakeApi {
     return <String, Object?>{};
   }
 }
+
+/// What the server answers for straights and starts, beginners, one hour.
+final skatingPlan = jsonDecode(r'''{
+ "session_title": "Speed skating: Straights and starts",
+ "coach_note": "Technique before speed. When the form goes, the set is over.",
+ "intensity_level": "Medium",
+ "warning": "Starts are heavy on young knees. Full rest between them, and fewer for children who are growing fast.",
+ "level": "beginner",
+ "blocks": [
+  {
+   "name": "Warm-up",
+   "duration_min": 17,
+   "objective": "Warm muscles and the right position before anything else",
+   "drills": [
+    {
+     "name": "Easy skating and loosening up",
+     "duration_min": 11,
+     "setup": "Easy laps, then ankles, knees, hips and shoulders. Check helmets, guards, laces and the ground.",
+     "coaching_cue": "You can still talk while you skate"
+    },
+    {
+     "name": "Speed skating position",
+     "duration_min": 6,
+     "setup": "Skaters in two lines, arm’s length apart. You stand to the side, so you see knees and backs.",
+     "coaching_cue": "Hips back and down. Chest over the knees. Eyes ahead",
+     "sets": 4,
+     "work": "20 seconds",
+     "rest": "40 seconds",
+     "look_for": [
+      "From the side: Knee at about 90 degrees, knee over the toes, back almost flat.",
+      "From the front: Knees and toes point the same way. Shoulders level.",
+      "Feet: Weight on the whole foot. The heels stay down."
+     ],
+     "fix": [
+      {
+       "see": "Knees fall inwards",
+       "do": "Ask for a little pressure on the outside of the feet. Put a ball between the knees if it does not help."
+      },
+      {
+       "see": "Hips stay high, only the back bends",
+       "do": "Stand beside them, hold a hand at hip height and ask them to sit down to it."
+      },
+      {
+       "see": "Weight on the toes",
+       "do": "Ask them to wiggle their toes. That is only possible with the weight further back."
+      }
+     ],
+     "easier": "Sit on a box or bench and lift off by one centimetre.",
+     "harder": "Close the eyes, or rock slowly from foot to foot while holding.",
+     "safety": null,
+     "lesson": "position"
+    }
+   ]
+  },
+  {
+   "name": "Straights",
+   "duration_min": 18,
+   "objective": "Sit low, push to the side, and bring the foot back under your body.",
+   "drills": [
+    {
+     "name": "One leg balance",
+     "duration_min": 5,
+     "setup": "Pairs. One works, one watches the ankle and counts out loud.",
+     "coaching_cue": "Stand tall on the ankle. Sit, do not stand. Look at one point",
+     "sets": 4,
+     "work": "5 seconds each leg",
+     "rest": "20 seconds",
+     "look_for": [
+      "Ankle: Upright. It does not fall inwards.",
+      "Hips: Level, both hip bones at one height.",
+      "Shoulders: Quiet. The arms are not used to save the balance."
+     ],
+     "fix": [
+      {
+       "see": "Ankle falls inwards",
+       "do": "Check the laces first. Then ask them to press the little toe into the ground."
+      },
+      {
+       "see": "They stand up to balance",
+       "do": "Start lower and hold for a shorter time."
+      },
+      {
+       "see": "Free hip drops",
+       "do": "Ask them to lift that hip pocket up."
+      }
+     ],
+     "easier": "Toe of the free foot stays on the ground, one hand on a rail.",
+     "harder": "Lift the toe, then swing the arms while holding.",
+     "safety": null,
+     "lesson": "balance"
+    },
+    {
+     "name": "Side taps",
+     "duration_min": 5,
+     "setup": "One line facing you, enough room to stretch both legs sideways.",
+     "coaching_cue": "Out to the side. Long leg. Soft tap",
+     "sets": 4,
+     "work": "20 seconds",
+     "rest": "30 seconds",
+     "look_for": [
+      "Standing leg: Stays bent. The knee does not straighten when the other leg goes out.",
+      "Push leg: Goes straight out to the side, not backwards, until the knee is straight.",
+      "Head: Stays in place."
+     ],
+     "fix": [
+      {
+       "see": "Leg goes backwards",
+       "do": "Stand behind them. They must not touch you with the foot."
+      },
+      {
+       "see": "Body leans to the other side",
+       "do": "Ask for a smaller step and bring the nose back over the knee."
+      },
+      {
+       "see": "Leg stops halfway",
+       "do": "Put a marker where the foot should reach."
+      }
+     ],
+     "easier": "Without arms, hands on the back.",
+     "harder": "Add the arms and speed up, or add a rubber band around the ankles.",
+     "safety": null,
+     "lesson": "shuffle"
+    },
+    {
+     "name": "Full front stride",
+     "duration_min": 8,
+     "setup": "Straight of 80 to 100 metres. Film one length from the front and one from the side.",
+     "coaching_cue": "Low and long. Push, then glide. Land under you",
+     "sets": 4,
+     "work": "1 length, easy",
+     "rest": "60 seconds",
+     "look_for": [
+      "From the front: Push goes to the side. The new skate lands under the body.",
+      "From the side: Hips at one height, knee bent, back almost flat.",
+      "Arms: Opposite arm to leg, hand comes to the mouth."
+     ],
+     "fix": [
+      {
+       "see": "Everything gets quick and short",
+       "do": "Ask for half the number of strides over the same distance."
+      },
+      {
+       "see": "Arms swing across the body",
+       "do": "Hands on the back for two lengths, then one arm, then both."
+      },
+      {
+       "see": "Hips come up when tired",
+       "do": "End the set. Technique first."
+      }
+     ],
+     "easier": "Hands on the back and only half the speed.",
+     "harder": "Keep the form while the speed goes up a little every 20 metres.",
+     "safety": null,
+     "lesson": "stride"
+    }
+   ]
+  },
+  {
+   "name": "Starts",
+   "duration_min": 17,
+   "objective": "Turn the toes out, stay low, and push yourself forwards from the first step.",
+   "drills": [
+    {
+     "name": "Ready position",
+     "duration_min": 4,
+     "setup": "Skaters on a line, 1.5 metres apart. You are the starter: on your marks, ready, whistle.",
+     "coaching_cue": "Toes out. Lean into it. Freeze",
+     "sets": 4,
+     "work": "hold 3 seconds",
+     "rest": "20 seconds",
+     "look_for": [
+      "Feet: Front toe turned out a little, back toe turned out more.",
+      "Weight: On the front foot, shoulders in front of the knee.",
+      "Stillness: Nothing moves between ready and the whistle."
+     ],
+     "fix": [
+      {
+       "see": "Skates roll away",
+       "do": "Turn the back foot out more."
+      },
+      {
+       "see": "Weight on the back foot",
+       "do": "They should be able to lift the back foot for a moment."
+      },
+      {
+       "see": "They move early",
+       "do": "Change the waiting time, so nobody can guess it."
+      }
+     ],
+     "easier": "In shoes, or holding a partner’s hands.",
+     "harder": "Close the eyes and hold for 5 seconds.",
+     "safety": null,
+     "lesson": "ready"
+    },
+    {
+     "name": "Knee drives",
+     "duration_min": 5,
+     "setup": "A line facing you, near a rail for beginners.",
+     "coaching_cue": "Knee up, stop. Tall. Other arm",
+     "sets": 3,
+     "work": "8 lifts each leg",
+     "rest": "40 seconds",
+     "look_for": [
+      "Lifted knee: Comes up to hip height.",
+      "Standing leg: Almost straight and steady, toe turned out.",
+      "Body: Tall. No leaning back."
+     ],
+     "fix": [
+      {
+       "see": "They lean back to lift the knee",
+       "do": "Lift it less high."
+      },
+      {
+       "see": "The foot lands in front",
+       "do": "Put it down right beside the other foot."
+      },
+      {
+       "see": "They lose balance",
+       "do": "Hold the rail and add the stop later."
+      }
+     ],
+     "easier": "In shoes.",
+     "harder": "Walk forwards with it.",
+     "safety": null,
+     "lesson": "kneedrive"
+    },
+    {
+     "name": "First four steps",
+     "duration_min": 8,
+     "setup": "Start line and a marker at 5 metres. Two skaters at a time.",
+     "coaching_cue": "Push, do not lift. Long back leg. Quick, quick, quick, quick",
+     "sets": 4,
+     "work": "1 start",
+     "rest": "90 seconds",
+     "look_for": [
+      "First push: Off the front leg, which stretches fully.",
+      "First step: Lands with the toe out, under the hips.",
+      "Chest: Comes up slowly, not at the first step."
+     ],
+     "fix": [
+      {
+       "see": "They pop up",
+       "do": "Hold a stick at head height one metre after the line."
+      },
+      {
+       "see": "The first step is too long",
+       "do": "Put a line 40 cm in front and land before it."
+      },
+      {
+       "see": "A slow second step",
+       "do": "Clap the rhythm of the four steps."
+      }
+     ],
+     "easier": "Walk through the four steps slowly.",
+     "harder": "Race a partner over 5 metres.",
+     "safety": "Hard starts are heavy on young knees. No more than 6 to 8 in one session, and fewer while a child is growing fast.",
+     "lesson": "first3"
+    }
+   ]
+  },
+  {
+   "name": "Cool-down",
+   "duration_min": 8,
+   "objective": "Bring the pulse down and stretch",
+   "drills": [
+    {
+     "name": "Slow laps and stretching",
+     "duration_min": 8,
+     "setup": "Slow laps, then thighs, hips, calves and lower back, 30 seconds each.",
+     "coaching_cue": "Breathe out into the stretch"
+    }
+   ]
+  }
+ ],
+ "modifications": [
+  {
+   "athlete_name": "Kabir",
+   "flag": "MODIFIED",
+   "modification": "One set less in every drill, and the easier version of it. No jumps and no hard starts."
+  }
+ ]
+}''') as Map<String, Object?>;

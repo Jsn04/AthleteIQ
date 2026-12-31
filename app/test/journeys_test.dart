@@ -52,6 +52,59 @@ void main() {
     }
   }
 
+  for (final (size, text) in [
+    (const Size(360, 740), 1.0),
+    (const Size(320, 640), 1.6),
+  ]) {
+    testWidgets(
+      'a speed skating session with sets, reps and rest, text $text',
+      (tester) async {
+        final api = FakeApi();
+        final router = await openApp(
+          tester,
+          api: api,
+          stored: signedIn('coach'),
+          size: size,
+          text: text,
+        );
+        router.push(AppRoutes.planner);
+        await play(tester, 40);
+        await bring(tester, find.text('Speed skating drills'));
+        await press(tester, find.text('Speed skating drills'));
+        expect(find.text('Match Prep'), findsNothing);
+        await bring(tester, find.text('Starts'));
+        await press(tester, find.text('Starts'));
+        await shot(tester, 'skating_planner_$text');
+        await press(tester, find.text('Build the plan'), 40);
+
+        final asked = api.sent.last.body as Map;
+        expect(asked['coach_input'], {
+          'speed_skating': {
+            'parts': ['stride', 'start'],
+            'level': 'beginner',
+          },
+          'duration': 60,
+          'specific_area': null,
+          'match_proximity': 'no_match',
+        });
+        expect(find.text('Sets'), findsWidgets);
+        expect(find.text('Watch in 3D'), findsWidgets);
+        Scrollable.ensureVisible(
+          tester.element(find.text('What to correct').first),
+          alignment: .4,
+        );
+        await play(tester, 6);
+        await press(tester, find.text('What to correct').first);
+        expect(
+          find.textContaining('Easier:', findRichText: true),
+          findsOneWidget,
+        );
+        await shot(tester, 'skating_plan_$text');
+        await closeApp(tester);
+      },
+    );
+  }
+
   testWidgets('a daily check-in, from the first question to sent', (
     tester,
   ) async {

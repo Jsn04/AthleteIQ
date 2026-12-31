@@ -70,6 +70,13 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
   String _member = _none;
   final _extras = <String>[];
 
+  /// A session from our own speed skating drills, for a squad with skaters.
+  bool _speed = false;
+  final _parts = <String>{'stride'};
+  String _level = 'beginner';
+
+  bool get _ready => _speed ? _parts.isNotEmpty : _focus != null;
+
   bool _busy = false;
   String? _error;
   Json? _plan;
@@ -82,7 +89,7 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
 
   Future<void> _generate() async {
     final me = ref.read(sessionProvider);
-    if (me == null || _focus == null || !requireAccess(ref)) return;
+    if (me == null || !_ready || !requireAccess(ref)) return;
     if (me.isGym && _member == _none) {
       setState(() => _error = 'Pick a member to plan for.');
       return;
@@ -94,7 +101,10 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
     final area = me.isGym ? _muscles.join(', ') : _area.text.trim();
     try {
       final r = await ref.read(squadRepositoryProvider).plan(me.academyId, {
-        'focus': _focus,
+        if (_speed)
+          'speed_skating': {'parts': _parts.toList(), 'level': _level}
+        else
+          'focus': _focus,
         'duration': _minutes,
         'specific_area': area.isEmpty ? null : area,
         'match_proximity': me.isGym ? 'no_match' : _match,
@@ -166,11 +176,13 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
                       ? AppButton(
                           _busy
                               ? 'Building your plan'
-                              : _focus == null
-                              ? 'Pick a focus first'
+                              : !_ready
+                              ? (_speed
+                                    ? 'Pick what to work on'
+                                    : 'Pick a focus first')
                               : 'Build the plan',
                           icon: Icons.auto_awesome_rounded,
-                          onTap: _focus == null ? null : _generate,
+                          onTap: _ready ? _generate : null,
                           busy: _busy,
                           fill: Tw.indigo600,
                           wide: true,
@@ -212,7 +224,12 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
             else
               _banner(ready, waiting),
             const Gap(26),
-            ..._form(gym),
+            ..._form(
+              gym,
+              skaters:
+                  !gym &&
+                  squad.any((a) => '${a['sport']}'.toLowerCase() == 'skating'),
+            ),
           ],
         ],
       ),
@@ -353,7 +370,49 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
     'match_today': 'Today',
   };
 
-  List<Widget> _form(bool gym) {
+  static const _skatingParts = {
+    'stride': 'Straights',
+    'corner': 'Corners',
+    'start': 'Starts',
+  };
+  static const _levels = ['beginner', 'intermediate', 'advanced'];
+
+  List<Widget> _speedForm() => [
+    AppButton(
+      'See all drills in 3D',
+      icon: Icons.view_in_ar_rounded,
+      onTap: () => openLesson(),
+      colour: Tw.indigo400,
+    ),
+    const Gap(24),
+    Named(
+      'What to work on',
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final MapEntry(:key, :value) in _skatingParts.entries)
+            Choice(
+              value,
+              on: _parts.contains(key),
+              onTap: () => setState(
+                () =>
+                    _parts.contains(key) ? _parts.remove(key) : _parts.add(key),
+              ),
+            ),
+        ],
+      ),
+    ),
+    const Gap(24),
+    _single(
+      'Level',
+      const ['Beginner', 'Intermediate', 'Advanced'],
+      _levels.indexOf(_level),
+      (i) => _level = _levels[i],
+    ),
+  ];
+
+  List<Widget> _form(bool gym, {bool skaters = false}) {
     final focuses = gym
         ? const [
             'Strength',
@@ -365,12 +424,24 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
           ]
         : const ['Fitness', 'Skill', 'Tactical', 'Match Prep', 'Recovery'];
     return [
-      _single(
-        'Focus',
-        focuses,
-        _focus == null ? -1 : focuses.indexOf(_focus!),
-        (i) => _focus = focuses[i],
-      ),
+      if (skaters) ...[
+        _single(
+          'Kind of session',
+          const ['General', 'Speed skating drills'],
+          _speed ? 1 : 0,
+          (i) => _speed = i == 1,
+        ),
+        const Gap(24),
+      ],
+      if (_speed)
+        ..._speedForm()
+      else
+        _single(
+          'Focus',
+          focuses,
+          _focus == null ? -1 : focuses.indexOf(_focus!),
+          (i) => _focus = focuses[i],
+        ),
       const Gap(24),
       _single(
         'How long',
@@ -402,21 +473,25 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
         )
       else ...[
         _single(
-          'Is there a match coming?',
-          _matches.values.toList(),
+          _speed ? 'Is there a race coming?' : 'Is there a match coming?',
+          [
+            for (final m in _matches.values)
+              _speed && m == 'No match' ? 'No race' : m,
+          ],
           _matches.keys.toList().indexOf(_match),
           (i) => _match = _matches.keys.elementAt(i),
         ),
-        const Gap(24),
-        Named(
-          'Anything to work on',
-          optional: true,
-          child: AppInput(
-            controller: _area,
-            hint: 'Net play, set pieces, finishing',
-            capitals: TextCapitalization.sentences,
+        if (!_speed) const Gap(24),
+        if (!_speed)
+          Named(
+            'Anything to work on',
+            optional: true,
+            child: AppInput(
+              controller: _area,
+              hint: 'Net play, set pieces, finishing',
+              capitals: TextCapitalization.sentences,
+            ),
           ),
-        ),
       ],
       if (_error != null) ...[const Gap(20), FormError(_error!)],
     ];

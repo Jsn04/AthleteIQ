@@ -4,7 +4,7 @@ import Title from '../components/motion/Title';
 import { readyText } from '../components/common/risk';
 import axios from 'axios';
 import API_BASE_URL from '../config';
-import SessionPlanOutput from '../components/SessionPlanOutput';
+import SessionPlanOutput, { LESSONS } from '../components/SessionPlanOutput';
 import TopLoader from '../components/common/TopLoader';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 
@@ -25,6 +25,16 @@ const MATCH_OPTIONS = [
   { label: 'Match in 3+ days', value: 'match_3plus' },
   { label: 'Match tomorrow', value: 'match_tomorrow' },
   { label: 'Match today', value: 'match_today' },
+];
+const SKATING_PARTS = [
+  { label: 'Straights', value: 'stride' },
+  { label: 'Corners', value: 'corner' },
+  { label: 'Starts', value: 'start' },
+];
+const LEVELS = [
+  { label: 'Beginner', value: 'beginner' },
+  { label: 'Intermediate', value: 'intermediate' },
+  { label: 'Advanced', value: 'advanced' },
 ];
 const MUSCLE_OPTIONS = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Full Body'];
 
@@ -93,6 +103,12 @@ export default function SessionPlannerPage() {
   const [matchProximity, setMatchProximity] = useState('no_match');
   const [targetMuscles, setTargetMuscles] = useState([]);
 
+  // Speed skating: sessions from our own drill library, offered to a squad with skaters
+  const [hasSkaters, setHasSkaters] = useState(false);
+  const [speed, setSpeed] = useState(false);
+  const [parts, setParts] = useState(['stride']);
+  const [level, setLevel] = useState('beginner');
+
   // Gym member picker state
   const [allMembers, setAllMembers] = useState([]);
   const [primaryMember, setPrimaryMember] = useState('');
@@ -121,6 +137,8 @@ export default function SessionPlannerPage() {
             (a.sport || '').toLowerCase() === coachSport.toLowerCase()
           )
           : res.data;
+
+        setHasSkaters(!isGym && athletes.some(a => (a.sport || '').toLowerCase() === 'skating'));
 
         if (isGym) {
           setAllMembers(athletes);
@@ -171,8 +189,10 @@ export default function SessionPlannerPage() {
   }, [academyId, coachSport, isGym]);
 
   // ── Generate plan ─────────────────────────────────────────────────────────
+  const ready = speed ? parts.length > 0 : Boolean(focus);
+
   const handleGenerate = async () => {
-    if (!focus) return;
+    if (!ready) return;
     if (isGym && !primaryMember) { setError('Select a member to plan for.'); return; }
     setLoading(true);
     setError('');
@@ -185,7 +205,11 @@ export default function SessionPlannerPage() {
       const res = await axios.post(`${API}/session-planner/generate`, {
         coach_id: coachId,
         academy_id: academyId,
-        coach_input: {
+        coach_input: speed ? {
+          speed_skating: { parts, level },
+          duration,
+          match_proximity: matchProximity,
+        } : {
           focus,
           duration,
           specific_area: isGym ? (targetMuscles.length > 0 ? targetMuscles.join(', ') : null) : (specificArea || null),
@@ -329,8 +353,56 @@ export default function SessionPlannerPage() {
           /* ── Setup Form ── */
           <div className="bg-gray-800 border border-gray-700 rounded-2xl p-6 flex flex-col gap-7">
 
+            {/* Kind of session, for a squad with skaters */}
+            {hasSkaters && (
+              <div>
+                <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+                  Kind of session
+                </p>
+                <div className="flex gap-2 flex-wrap">
+                  <Chip label="General session" active={!speed} onClick={() => setSpeed(false)} />
+                  <Chip label="Speed skating drills" active={speed} onClick={() => setSpeed(true)} />
+                </div>
+                {speed && (
+                  <p className="text-gray-400 text-sm mt-3 leading-relaxed">
+                    Built from our 34 speed skating drills, with sets, reps and rest for each one.{' '}
+                    <a href={LESSONS} target="_blank" rel="noopener noreferrer"
+                      className="text-purple-400 font-bold underline underline-offset-2 hover:text-purple-300">
+                      See all drills in 3D
+                    </a>
+                  </p>
+                )}
+              </div>
+            )}
+
+            {speed && (
+              <>
+                <div>
+                  <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+                    What to work on <span className="text-gray-500 font-normal normal-case tracking-normal">(one or more)</span>
+                  </p>
+                  <div className="flex gap-2 flex-wrap">
+                    {SKATING_PARTS.map(p => (
+                      <Chip key={p.value} label={p.label} active={parts.includes(p.value)}
+                        onClick={() => setParts(on => on.includes(p.value) ? on.filter(x => x !== p.value) : [...on, p.value])} />
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+                    Level
+                  </p>
+                  <div className="flex gap-2 flex-wrap">
+                    {LEVELS.map(l => (
+                      <Chip key={l.value} label={l.label} active={level === l.value} onClick={() => setLevel(l.value)} />
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
             {/* Focus */}
-            <div>
+            {!speed && <div>
               <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
                 Session Focus <span className="text-red-400">*</span>
               </label>
@@ -339,7 +411,7 @@ export default function SessionPlannerPage() {
                   <Chip key={f} label={f} active={focus === f} onClick={() => setFocus(f)} />
                 ))}
               </div>
-            </div>
+            </div>}
 
             {/* Duration */}
             <div>
@@ -374,7 +446,7 @@ export default function SessionPlannerPage() {
                   ))}
                 </div>
               </div>
-            ) : (
+            ) : !speed && (
               <div>
                 <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
                   Anything specific to work on?{' '}
@@ -391,11 +463,11 @@ export default function SessionPlannerPage() {
             {!isGym && (
               <div>
                 <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
-                  Match coming up?
+                  {speed ? 'Race coming up?' : 'Match coming up?'}
                 </label>
                 <div className="flex gap-2 flex-wrap">
                   {MATCH_OPTIONS.map(m => (
-                    <Chip key={m.value} label={m.label} active={matchProximity === m.value} onClick={() => setMatchProximity(m.value)} />
+                    <Chip key={m.value} label={speed ? m.label.replace('match', 'race').replace('Match', 'Race') : m.label} active={matchProximity === m.value} onClick={() => setMatchProximity(m.value)} />
                   ))}
                 </div>
               </div>
@@ -411,7 +483,7 @@ export default function SessionPlannerPage() {
             {/* Generate Button */}
             <button
               onClick={handleGenerate}
-              disabled={!focus || loading}
+              disabled={!ready || loading}
               className="w-full bg-purple-600 hover:bg-purple-500 disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed text-white py-4 rounded-xl font-black text-base transition"
             >
               {loading
@@ -419,9 +491,9 @@ export default function SessionPlannerPage() {
                 : '✨ Generate Session Plan'}
             </button>
 
-            {!focus && (
+            {!ready && (
               <p className="text-gray-600 text-xs text-center -mt-4">
-                Select a session focus to continue
+                {speed ? 'Pick straights, corners or starts to continue' : 'Select a session focus to continue'}
               </p>
             )}
           </div>
