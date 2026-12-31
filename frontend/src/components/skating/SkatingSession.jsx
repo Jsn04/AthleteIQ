@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import API_BASE_URL from '../../config';
 import SessionRunner from './SessionRunner';
-import { LEVEL_NAMES, dose, drillsOf, lessonLink, minutesOf, picture, planText, player, withDrill } from './lessons';
+import { LEVEL_NAMES, dose, drillsOf, lessonLink, minutesOf, screenPicture, planText, player, withDrill } from './lessons';
 import { sessionPdf } from './planPdf';
 
 const COLOURS = ['#f97316', '#3b82f6', '#a855f7', '#22c55e', '#eab308', '#14b8a6'];
@@ -25,7 +25,7 @@ function Drill({ drill, open, onToggle, onSwap, swapping }) {
   return (
     <li className="bg-gray-700/40 rounded-xl overflow-hidden">
       <button onClick={onToggle} aria-expanded={open} className="w-full flex items-center gap-3 sm:gap-4 text-left p-3 hover:bg-gray-700/70 transition">
-        <img src={picture(drill.lesson)} alt="" loading="lazy" className="w-20 h-16 sm:w-24 sm:h-20 object-cover rounded-lg bg-gray-600 flex-none" />
+        <img src={screenPicture(drill.lesson)} alt="" loading="lazy" className="w-20 h-16 sm:w-24 sm:h-20 object-cover rounded-lg bg-gray-600 flex-none" />
         <span className="flex-1 min-w-0">
           <span className="block font-bold text-white">{drill.name}</span>
           <span className="block text-purple-300 text-sm font-bold mt-0.5">{dose(drill)}</span>

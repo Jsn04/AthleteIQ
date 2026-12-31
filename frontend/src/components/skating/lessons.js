@@ -1,7 +1,8 @@
 /** The speed skating lessons: a page of our own site with every drill in 3D and notes for the coach. */
 export const LESSONS = '/speed-skating/index.html';
 export const lessonLink = key => `${LESSONS}#${key}`;
-export const picture = key => `/speed-skating/thumbs/${key}.jpg`;
+export const picture = key => `/speed-skating/thumbs/${key}.jpg`;            // light, for the PDFs
+export const screenPicture = key => `/speed-skating/shots/${key}.jpg`;       // dark, like the 3D
 export const player = key => `/speed-skating/drill.html?d=${key}`;
 
 export const LEVEL_NAMES = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
