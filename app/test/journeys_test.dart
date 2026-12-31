@@ -23,8 +23,10 @@ void main() {
   }
 
   Future<void> bring(WidgetTester tester, Finder what) async {
-    await tester.ensureVisible(what.first);
-    await play(tester, 6);
+    // To the middle: the title bar covers what is at the very top.
+    Scrollable.ensureVisible(tester.element(what.first), alignment: .5);
+    // A section fades in as it comes into view, up to half a second late.
+    await play(tester, 14);
   }
 
   for (final (role, gym, tabs) in [
@@ -87,22 +89,91 @@ void main() {
           'specific_area': null,
           'match_proximity': 'no_match',
         });
-        expect(find.text('Sets'), findsWidgets);
-        expect(find.text('Watch in 3D'), findsWidgets);
-        Scrollable.ensureVisible(
-          tester.element(find.text('What to correct').first),
-          alignment: .4,
-        );
-        await play(tester, 6);
-        await press(tester, find.text('What to correct').first);
-        expect(
-          find.textContaining('Easier:', findRichText: true),
-          findsOneWidget,
-        );
+        expect(find.text('Start session'), findsOneWidget);
+        await bring(tester, find.text('Speed skating position'));
+        await press(tester, find.text('Speed skating position'));
+        expect(find.text('Watch in 3D'), findsOneWidget);
+        await bring(tester, find.text('Swap drill'));
         await shot(tester, 'skating_plan_$text');
+        await press(tester, find.text('Swap drill'), 20);
+        final swap = api.sent.last.body as Map;
+        expect(swap['lesson'], 'position');
+        expect(swap['used'], contains('position'));
+        expect(find.text('Swapped in'), findsOneWidget);
         await closeApp(tester);
       },
     );
+
+    testWidgets('a whole week of skating, run and kept, text $text', (
+      tester,
+    ) async {
+      final api = FakeApi();
+      final router = await openApp(
+        tester,
+        api: api,
+        stored: signedIn('coach'),
+        size: size,
+        text: text,
+      );
+      router.push(AppRoutes.planner);
+      await play(tester, 40);
+      Future<void> tap(Finder what) async {
+        await bring(tester, what);
+        await press(tester, what);
+      }
+
+      await tap(find.text('Speed skating drills'));
+      await tap(find.text('Off skates'));
+      expect(find.text('What to work on'), findsNothing);
+      await tap(find.text('Whole week'));
+      // A third off-skate day takes the place of the first.
+      await tap(find.text('Thu').at(1));
+      await tap(find.text('Sun').at(2));
+      await shot(tester, 'skating_week_form_$text');
+      await press(tester, find.text('Build the week'), 40);
+      expect((api.sent.last.body as Map)['coach_input'], {
+        'parts': ['stride'],
+        'level': 'beginner',
+        'duration': 60,
+        'skate_days': [0, 2, 4],
+        'off_days': [3, 5],
+        'race_day': 6,
+      });
+      await shot(tester, 'skating_week_$text');
+      await tap(find.text('Tuesday'));
+      await bring(tester, find.textContaining('Rest is part of training'));
+      await tap(find.text('Wednesday').first);
+
+      await tap(find.text('Start session'));
+      await play(tester, 20);
+      await press(tester, find.text('Next drill'));
+      await bring(tester, find.text('Set 1 of 4'));
+      await tap(find.text('Start'));
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Pause'), findsOneWidget);
+      await shot(tester, 'skating_run_$text');
+      // The clock runs out, and the rest starts by itself.
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Rest'), findsOneWidget);
+      await tap(find.text('Skip rest'));
+      await bring(tester, find.text('Set 2 of 4'));
+      while (find.text('Finish').evaluate().isEmpty) {
+        await press(tester, find.text('Next drill'));
+      }
+      await press(tester, find.text('Finish'), 20);
+      expect(find.text('Week PDF'), findsOneWidget);
+
+      // It is still there after leaving the page.
+      router.pop();
+      await play(tester, 20);
+      router.push(AppRoutes.planner);
+      await play(tester, 40);
+      expect(find.text('Week PDF'), findsOneWidget);
+      await press(tester, find.text('New plan'), 20);
+      expect(find.text('Week PDF'), findsNothing);
+      await closeApp(tester);
+    });
   }
 
   testWidgets('a daily check-in, from the first question to sent', (

@@ -2,6 +2,7 @@ import 'package:athleteiq/features/athlete/presentation/widgets/athlete_cards.da
     show daysWith;
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -19,7 +20,10 @@ import 'package:athleteiq/features/checkin/data/offline_queue.dart';
 import 'package:athleteiq/features/messages/data/messages_repository.dart';
 import 'package:athleteiq/features/messages/presentation/messages_screen.dart';
 import 'package:athleteiq/features/profile/data/athlete_profile.dart';
+import 'package:athleteiq/core/utils/json.dart';
+import 'package:athleteiq/features/sessions/application/skating_plan.dart';
 import 'package:athleteiq/features/sessions/presentation/plan_output.dart';
+import 'package:athleteiq/features/sessions/presentation/skating_pdf.dart';
 import 'package:athleteiq/features/sessions/presentation/session_planner_screen.dart';
 import 'package:athleteiq/features/squad/application/squad_providers.dart';
 import 'package:athleteiq/features/vitals/domain/pulse.dart';
@@ -153,11 +157,76 @@ void main() {
     expect(m, isNot(contains('Individual')));
   });
 
-  test('a skating drill is shared with its sets and its lesson', () {
-    final m = planMessage(skatingPlan);
-    expect(m, contains(RegExp(r'\d+ x .+, rest ')));
-    expect(m, contains('/speed-skating/index.html#position'));
-    expect(m, isNot(contains('null')));
+  group('skating plans', () {
+    test('are shared with the sets, the lesson and the days', () {
+      final m = skatingMessage(skatingPlan);
+      expect(m, contains(RegExp(r'\d+ x .+, rest ')));
+      expect(m, contains('/speed-skating/index.html#position'));
+      expect(m, isNot(contains('null')));
+      final w = weekMessage(skatingWeek);
+      expect(w, contains('*Tuesday*: rest'));
+      expect(w, contains('*Sunday* (race)'));
+      expect(w, contains(' + '));
+      expect(w, isNot(contains('null')));
+    });
+
+    test('run work, rest, work, and then the next drill', () {
+      final d = {
+        'sets': 2,
+        'work': '20 seconds',
+        'rest': '30 seconds',
+        'work_sec': 20,
+        'rest_sec': 30,
+      };
+      const start = (set: 1, rest: false);
+      final rest = nextStep(start, d)!;
+      expect(rest, (set: 1, rest: true));
+      expect(stepSeconds(rest, d), 30);
+      final again = nextStep(rest, d)!;
+      expect(again, (set: 2, rest: false));
+      expect(nextStep(again, d), isNull);
+      // No rest goes straight on, and reps have no clock.
+      final reps = {'sets': 2, 'work': '8 squats', 'rest_sec': 0};
+      expect(nextStep(start, reps), (set: 2, rest: false));
+      expect(stepSeconds(start, reps), isNull);
+      expect(stepSeconds(start, {'duration_min': 5}), 300);
+      expect(clockText(65), '1:05');
+    });
+
+    test('change one drill only', () {
+      final p = withDrill(skatingPlan, 1, 0, {'name': 'New'});
+      expect(
+        planDrills(p).where((d) => d.drill['name'] == 'New'),
+        hasLength(1),
+      );
+      expect(planDrills(p), hasLength(planDrills(skatingPlan).length));
+      expect(jsonEncode(skatingPlan), isNot(contains('"New"')));
+    });
+
+    test('have a picture in the app for every drill', () {
+      final keys = {
+        for (final d in skatingWeek['days'] as List)
+          for (final s in d['sessions'] as List) ...planLessons(s as Json),
+        ...planLessons(skatingPlan),
+      };
+      expect(keys.length, greaterThan(12));
+      for (final k in keys) {
+        expect(File(drillPicture(k)).existsSync(), isTrue, reason: k);
+      }
+    });
+
+    test('print as a PDF, a week with every day', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final one = await sessionPdf(skatingPlan, academy: 'Team');
+      final all = await weekPdf(skatingWeek);
+      expect(ascii.decode(one.sublist(0, 5)), '%PDF-');
+      expect(all.length, greaterThan(one.length));
+      final folder = Platform.environment['SHOTS'];
+      if (folder != null) {
+        File('$folder/app_session.pdf').writeAsBytesSync(one);
+        File('$folder/app_week.pdf').writeAsBytesSync(all);
+      }
+    });
   });
 
   group('pulse', () {

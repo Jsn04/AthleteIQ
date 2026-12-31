@@ -13,7 +13,9 @@ import '../../athlete/presentation/widgets/athlete_cards.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../gym/data/gym_options.dart';
 import '../../squad/application/squad_providers.dart';
+import '../application/skating_plan.dart';
 import 'plan_output.dart';
+import 'skating_view.dart';
 
 /// How many of the squad should rest, ease off or push today, by the
 /// same cut-offs as the website. Athletes whose score is not known are left
@@ -75,7 +77,43 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
   final _parts = <String>{'stride'};
   String _level = 'beginner';
 
-  bool get _ready => _speed ? _parts.isNotEmpty : _focus != null;
+  /// One skating session, one off skates, or a whole week.
+  int _span = 0;
+  static const _off = 1, _wholeWeek = 2;
+  final _skateDays = <int>{0, 2, 4};
+
+  /// Always two half hours a week. A third takes the place of the first.
+  final _offDays = <int>[1, 5];
+  int? _raceDay;
+  Json? _week;
+
+  /// What is still missing, or null when the plan can be built.
+  String? get _missing {
+    if (!_speed) return _focus == null ? 'Pick a focus first' : null;
+    if (_span == _off) return null;
+    if (_parts.isEmpty) return 'Pick what to work on';
+    if (_span != _wholeWeek) return null;
+    if (_skateDays.isEmpty) return 'Pick a skating day';
+    return _offDays.length == 2 ? null : 'Pick two off-skate days';
+  }
+
+  bool get _ready => _missing == null;
+
+  @override
+  void initState() {
+    super.initState();
+    final me = ref.read(sessionProvider);
+    if (me == null || me.isGym) return;
+    SavedWeek.read(me.academyId).then((w) {
+      if (mounted && w != null && _plan == null) setState(() => _week = w);
+    });
+  }
+
+  void _keepWeek(Json? week) {
+    setState(() => _week = week);
+    final me = ref.read(sessionProvider);
+    if (me != null) SavedWeek.write(me.academyId, week);
+  }
 
   bool _busy = false;
   String? _error;
@@ -100,9 +138,35 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
     });
     final area = me.isGym ? _muscles.join(', ') : _area.text.trim();
     try {
-      final r = await ref.read(squadRepositoryProvider).plan(me.academyId, {
+      final squad = ref.read(squadRepositoryProvider);
+      if (_speed && _span == _wholeWeek) {
+        final r = await squad.planWeek(me.academyId, {
+          'parts': _parts.toList(),
+          'level': _level,
+          'duration': _minutes,
+          'skate_days': _skateDays.toList()..sort(),
+          'off_days': [..._offDays]..sort(),
+          'race_day': _raceDay,
+        });
+        if (!mounted) return;
+        if (r['week'] case final Json week) {
+          _keepWeek(week);
+        } else if (r['status'] == 'trial_expired') {
+          _error =
+              'Your trial has ended. Pick a plan under Academy to carry on.';
+        } else {
+          _error =
+              said(r['message']) ?? "The plan didn't come through. Try again.";
+        }
+        setState(() => _busy = false);
+        return;
+      }
+      final r = await squad.plan(me.academyId, {
         if (_speed)
-          'speed_skating': {'parts': _parts.toList(), 'level': _level}
+          'speed_skating': {
+            'parts': _span == _off ? ['off'] : _parts.toList(),
+            'level': _level,
+          }
         else
           'focus': _focus,
         'duration': _minutes,
@@ -146,23 +210,35 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
     ];
     final ready = SquadReadiness(squad.length, insights.map((i) => i.value));
     final waiting = insights.any((i) => i.isLoading && !i.hasValue);
-    final plan = _plan;
+    final week = _week;
+    final plan = _plan ?? week;
+    final skating = week != null || plan?['kind'] != null;
 
     void restart() => setState(() {
+      if (week != null) _keepWeek(null);
       _plan = null;
       _error = null;
     });
 
     return PopScope(
-      canPop: plan == null,
+      // A week stays for next time. Leaving is not throwing it away.
+      canPop: plan == null || week != null,
       onPopInvokedWithResult: (popped, _) {
         if (!popped) restart();
       },
       child: AppPage(
         // A finished plan opens at its top.
         key: ValueKey(plan == null),
-        title: plan == null ? 'Plan a session' : 'Your plan',
-        sub: gym
+        title: plan == null
+            ? 'Plan a session'
+            : week != null
+            ? 'Week plan'
+            : 'Your plan',
+        sub: week != null
+            ? 'Tap a day to open it'
+            : skating
+            ? 'Tap a drill to open it'
+            : gym
             ? 'Built for one person'
             : 'Built around how the squad is today',
         pacer: plan != null,
@@ -176,11 +252,10 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
                       ? AppButton(
                           _busy
                               ? 'Building your plan'
-                              : !_ready
-                              ? (_speed
-                                    ? 'Pick what to work on'
-                                    : 'Pick a focus first')
-                              : 'Build the plan',
+                              : _missing ??
+                                    (_speed && _span == _wholeWeek
+                                        ? 'Build the week'
+                                        : 'Build the plan'),
                           icon: Icons.auto_awesome_rounded,
                           onTap: _ready ? _generate : null,
                           busy: _busy,
@@ -197,16 +272,30 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
                                 wide: true,
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: AppButton(
-                                'WhatsApp',
-                                icon: Icons.send_rounded,
-                                onTap: () => openWhatsApp(planMessage(plan)),
-                                fill: Tw.green600,
-                                wide: true,
+                            if (week != null) ...[
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: AppButton(
+                                  'Week PDF',
+                                  icon: Icons.picture_as_pdf_rounded,
+                                  onTap: () => _weekPdf(week, me.academyName),
+                                  busy: _busy,
+                                  fill: Tw.indigo600,
+                                  wide: true,
+                                ),
                               ),
-                            ),
+                            ] else if (!skating) ...[
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: AppButton(
+                                  'WhatsApp',
+                                  icon: Icons.send_rounded,
+                                  onTap: () => openWhatsApp(planMessage(plan)),
+                                  fill: Tw.green600,
+                                  wide: true,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                 ),
@@ -216,6 +305,21 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
             roster.hasError
                 ? LoadFailed(onRetry: () => ref.invalidate(rosterProvider))
                 : const PageSkeleton()
+          else if (week != null) ...[
+            if (_error != null) ...[FormError(_error!), const Gap(14)],
+            SkatingWeek(week: week, onChange: _keepWeek),
+            const Gap(20),
+            AppButton(
+              'Share the week on WhatsApp',
+              icon: Icons.send_rounded,
+              onTap: () => openWhatsApp(weekMessage(week)),
+              colour: Tw.indigo400,
+            ),
+          ] else if (plan != null && skating)
+            SkatingSession(
+              plan: plan,
+              onChange: (p) => setState(() => _plan = p),
+            )
           else if (plan != null)
             ...planParts(plan, squad: gym ? null : ready)
           else ...[
@@ -370,6 +474,55 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
     'match_today': 'Today',
   };
 
+  Future<void> _weekPdf(Json week, String academy) async {
+    setState(() => _busy = true);
+    final ok = await sharePlan(week, academy, week: true);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = ok ? null : "The PDF couldn't be made. Try again.";
+    });
+  }
+
+  static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  Widget _dayPick(
+    String title,
+    bool Function(int) on,
+    void Function(int) tap,
+  ) => Named(
+    title,
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (i, d) in _days.indexed)
+          Choice(d, on: on(i), onTap: () => setState(() => tap(i))),
+      ],
+    ),
+  );
+
+  List<Widget> _weekForm() => [
+    const Gap(24),
+    _dayPick(
+      'Skating days',
+      _skateDays.contains,
+      (i) => _skateDays.contains(i) ? _skateDays.remove(i) : _skateDays.add(i),
+    ),
+    const Gap(24),
+    _dayPick('Off skates, two days a week', _offDays.contains, (i) {
+      if (_offDays.remove(i)) return;
+      _offDays.add(i);
+      if (_offDays.length > 2) _offDays.removeAt(0);
+    }),
+    const Gap(24),
+    _dayPick(
+      'Race this week?',
+      (i) => _raceDay == i,
+      (i) => _raceDay = _raceDay == i ? null : i,
+    ),
+  ];
+
   static const _skatingParts = {
     'stride': 'Straights',
     'corner': 'Corners',
@@ -385,24 +538,33 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
       colour: Tw.indigo400,
     ),
     const Gap(24),
-    Named(
-      'What to work on',
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final MapEntry(:key, :value) in _skatingParts.entries)
-            Choice(
-              value,
-              on: _parts.contains(key),
-              onTap: () => setState(
-                () =>
-                    _parts.contains(key) ? _parts.remove(key) : _parts.add(key),
-              ),
-            ),
-        ],
-      ),
+    _single(
+      'Plan for',
+      const ['One session', 'Off skates', 'Whole week'],
+      _span,
+      (i) => _span = i,
     ),
+    if (_span != _off) const Gap(24),
+    if (_span != _off)
+      Named(
+        'What to work on',
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final MapEntry(:key, :value) in _skatingParts.entries)
+              Choice(
+                value,
+                on: _parts.contains(key),
+                onTap: () => setState(
+                  () => _parts.contains(key)
+                      ? _parts.remove(key)
+                      : _parts.add(key),
+                ),
+              ),
+          ],
+        ),
+      ),
     const Gap(24),
     _single(
       'Level',
@@ -410,6 +572,7 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
       _levels.indexOf(_level),
       (i) => _level = _levels[i],
     ),
+    if (_span == _wholeWeek) ..._weekForm(),
   ];
 
   List<Widget> _form(bool gym, {bool skaters = false}) {
@@ -442,14 +605,16 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
           _focus == null ? -1 : focuses.indexOf(_focus!),
           (i) => _focus = focuses[i],
         ),
-      const Gap(24),
-      _single(
-        'How long',
-        [for (final d in _lengths) '$d min'],
-        _lengths.indexOf(_minutes),
-        (i) => _minutes = _lengths[i],
-      ),
-      const Gap(24),
+      if (!(_speed && _span == _off)) ...[
+        const Gap(24),
+        _single(
+          _speed && _span == _wholeWeek ? 'How long on skates' : 'How long',
+          [for (final d in _lengths) '$d min'],
+          _lengths.indexOf(_minutes),
+          (i) => _minutes = _lengths[i],
+        ),
+      ],
+      if (!(_speed && _span == _wholeWeek)) const Gap(24),
       if (gym)
         Named(
           'Muscle groups',
@@ -471,7 +636,7 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
             ],
           ),
         )
-      else ...[
+      else if (!(_speed && _span == _wholeWeek)) ...[
         _single(
           _speed ? 'Is there a race coming?' : 'Is there a match coming?',
           [

@@ -116,6 +116,27 @@ class SquadRepository {
     return r is Json ? r : const {};
   }
 
+  /// A week of skating and off-skate sessions from our own drills.
+  Future<Json> planWeek(String academyId, Json input) async {
+    final r = await api.post('/session-planner/week', {
+      'coach_id': 'coach_$academyId',
+      'academy_id': academyId,
+      'coach_input': input,
+    });
+    return r is Json ? r : const {};
+  }
+
+  /// Another drill for the same part of a session. [used] stay out of it.
+  Future<Json> swapDrill(Json drill, String level, List<String> used) async {
+    final r = await api.post('/session-planner/swap', {
+      'lesson': drill['lesson'],
+      'level': level,
+      'minutes': drill['duration_min'],
+      'used': used,
+    });
+    return r is Json ? r : const {};
+  }
+
   // ── injuries ──────────────────────────────────────────────────────────
 
   Future<void> logInjury(String academyId, String name, Json injury) =>

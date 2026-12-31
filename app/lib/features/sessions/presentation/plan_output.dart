@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/constants/app_config.dart';
 import '../../../core/utils/json.dart';
 import '../../../core/ui/kit.dart';
 import '../../../core/ui/stage.dart';
@@ -16,15 +14,6 @@ List<Json> _list(Object? v) => v is List ? v.whereType<Json>().toList() : [];
   _ => (dot: '🟡', word: 'Go easier', ink: Tw.amber400),
 };
 
-/// A speed skating drill's page on the website: 3D, and notes for the coach.
-/// Without a [drill], all of them.
-Uri lessonUri([String? drill]) => Uri.parse(
-  '${AppConfig.siteUrl}/speed-skating/index.html${drill == null ? '' : '#$drill'}',
-);
-
-Future<void> openLesson([String? drill]) =>
-    launchUrl(lessonUri(drill), mode: LaunchMode.inAppBrowserView);
-
 /// The plan as the website words it for WhatsApp.
 String planMessage(Json plan) {
   final m = StringBuffer('*${plan['session_title']}*\n')
@@ -35,10 +24,6 @@ String planMessage(Json plan) {
     m.write('*${b['name']} — ${b['duration_min']} min*\n');
     for (final d in _list(b['drills'])) {
       m.write('• ${d['name']} (${d['duration_min']} min)\n');
-      if (said(d['lesson']) case final key?) {
-        m.write('   ${d['sets']} x ${d['work']}, rest ${d['rest']}\n');
-        m.write('   ${lessonUri(key)}\n');
-      }
     }
     m.write('\n');
   }
@@ -276,107 +261,8 @@ class _Block extends StatelessWidget {
             ],
           ),
         ),
-      if (said(d['lesson']) case final key?) SkatingDrill(d, key),
     ],
   );
-}
-
-/// What our own skating drills add: how much to do, what to correct, and the
-/// 3D lesson.
-class SkatingDrill extends StatefulWidget {
-  const SkatingDrill(this.drill, this.lesson, {super.key});
-
-  final Json drill;
-  final String lesson;
-
-  @override
-  State<SkatingDrill> createState() => _SkatingDrillState();
-}
-
-class _SkatingDrillState extends State<SkatingDrill> {
-  bool _open = false;
-
-  Widget _figure(String name, Object? value) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(name, style: tx(12.5, Tw.gray400)),
-        const SizedBox(height: 2),
-        Text('$value', style: tx(14.5, Tw.ink, weight: bold, height: 1.3)),
-      ],
-    ),
-  );
-
-  Widget _note(String head, String text) => Padding(
-    padding: const EdgeInsets.only(top: 9),
-    child: Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: '$head ',
-            style: tx(14, Tw.ink, weight: semibold, height: 1.5),
-          ),
-          TextSpan(text: text, style: tx(14, Tw.gray400, height: 1.5)),
-        ],
-      ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final d = widget.drill;
-    final look = d['look_for'];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 14),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 56,
-              child: Row(children: [_figure('Sets', d['sets'])]),
-            ),
-            _figure('Work', d['work']),
-            const SizedBox(width: 12),
-            _figure('Rest', d['rest']),
-          ],
-        ),
-        if (said(d['safety']) case final safety?)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(safety, style: tx(14, Tw.amber400, height: 1.45)),
-          ),
-        if (_open) ...[
-          if (look is List)
-            for (final l in look)
-              if ('$l'.split(': ') case [final where, ...final what])
-                _note('$where:', what.join(': ')),
-          for (final f in _list(d['fix'])) _note('${f['see']}.', '${f['do']}'),
-          _note('Easier:', '${d['easier']}'),
-          _note('Harder:', '${d['harder']}'),
-        ],
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            AppButton(
-              'Watch in 3D',
-              icon: Icons.view_in_ar_rounded,
-              onTap: () => openLesson(widget.lesson),
-              fill: Tw.indigo600,
-            ),
-            AppButton(
-              _open ? 'Show less' : 'What to correct',
-              onTap: () => setState(() => _open = !_open),
-              fill: Tw.gray850,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
 }
 
 class _Changes extends StatelessWidget {
