@@ -60,10 +60,11 @@ class DrillPicture extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(radius),
     child: Image.asset(
-      drillPicture(lesson),
+      screenPicture(lesson),
       width: width,
       height: height,
       fit: BoxFit.cover,
+      alignment: const Alignment(0, -.4),
       excludeFromSemantics: true,
       // A drill newer than this app has no picture here yet.
       errorBuilder: (_, _, _) => Container(
@@ -284,8 +285,8 @@ class _SkatingSessionState extends ConsumerState<SkatingSession> {
   );
 
   Widget _drill(Json d, int bi, int i) {
-    final key = d['lesson'];
-    if (key is! String) {
+    final key = planShows(d);
+    if (key == null) {
       return AppCard(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -333,7 +334,7 @@ class _SkatingSessionState extends ConsumerState<SkatingSession> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      dose(d),
+                      isGame(d) ? 'Game' : dose(d),
                       style: tx(
                         13.5,
                         Tw.indigo400,
@@ -368,6 +369,14 @@ class _SkatingSessionState extends ConsumerState<SkatingSession> {
         padding: const EdgeInsets.only(top: 8),
         child: Text(safety, style: tx(14, Tw.amber400, height: 1.45)),
       ),
+    if (d['lesson'] == null)
+      Padding(
+        padding: const EdgeInsets.only(top: 9),
+        child: Text(
+          'Say: ${d['coaching_cue']}',
+          style: tx(14, Tw.ink, height: 1.5),
+        ),
+      ),
     for (final f in jsonList(d['fix']))
       Padding(
         padding: const EdgeInsets.only(top: 9),
@@ -391,14 +400,19 @@ class _SkatingSessionState extends ConsumerState<SkatingSession> {
       spacing: 8,
       runSpacing: 8,
       children: [
+        if (!isGame(d))
+          AppButton(
+            d['lesson'] == null ? 'Technique in 3D' : 'Watch in 3D',
+            icon: Icons.view_in_ar_rounded,
+            onTap: () => openLesson(key),
+            fill: Tw.indigo600,
+          ),
         AppButton(
-          'Watch in 3D',
-          icon: Icons.view_in_ar_rounded,
-          onTap: () => openLesson(key),
-          fill: Tw.indigo600,
-        ),
-        AppButton(
-          'Swap drill',
+          isGame(d)
+              ? 'Another game'
+              : d['lesson'] == null
+              ? 'Swap'
+              : 'Swap drill',
           icon: Icons.swap_horiz_rounded,
           onTap: () => _swap(bi, i, d),
           busy: _swapping,

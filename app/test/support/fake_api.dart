@@ -147,7 +147,7 @@ class FakeApi {
     '/session-planner/swap' => {
       'status': 'success',
       'drill': {
-        ...skatingWeek['days'][0]['sessions'][1]['blocks'][0]['drills'][1]
+        ...skatingWeek['days'][0]['sessions'][1]['blocks'][1]['drills'][0]
             as Map<String, dynamic>,
         'name': 'Swapped in',
       },

@@ -1,4 +1,4 @@
-import { LEVEL_NAMES, dose, lessonLink, minutesOf, picture } from './lessons';
+import { LEVEL_NAMES, dose, lessonLink, minutesOf, picture, shows } from './lessons';
 
 const INK = [15, 36, 56], SOFT = [79, 101, 121], LINE = [207, 219, 230], CORAL = [201, 63, 44], BLUE = [11, 95, 176];
 const W = 210, H = 297, M = 14;
@@ -20,7 +20,7 @@ async function load(url) {
 
 /** All pictures the plans need, so that a missing one never stops the PDF. */
 async function pictures(plans) {
-  const keys = [...new Set(plans.flatMap(p => p.blocks.flatMap(b => b.drills.map(d => d.lesson).filter(Boolean))))];
+  const keys = [...new Set(plans.flatMap(p => p.blocks.flatMap(b => b.drills.map(shows).filter(Boolean))))];
   return Object.fromEntries(await Promise.all(keys.map(async k => [k, await load(picture(k))])));
 }
 
@@ -72,30 +72,32 @@ class Sheet {
     const { doc } = this;
     if (plan.warning) this.y += this.text(plan.warning, M, this.y, { ink: CORAL, bold: true, width: W - 2 * M }) + 3;
     plan.blocks.forEach(b => {
-      this.room(b.drills[0].lesson ? 32 : 21);
+      this.room(b.drills[0].sets ? 31 : 18.5);
       this.text(b.name, M, this.y + 2, { size: 13, bold: true });
       this.text(`${b.duration_min} min`, W - M, this.y + 2, { size: 11, bold: true, align: 'right' });
       this.y += 6;
       b.drills.forEach(d => {
-        const tall = d.lesson ? 25.5 : 14, x = d.lesson ? M + 31 : M;
+        const shot = shows(d), x = shot ? M + 31 : M;
+        const rules = d.sets ? 0 : doc.setFont('helvetica', 'normal').setFontSize(9.5).splitTextToSize(`${d.setup}${d.safety ? ` ${d.safety}` : ''}`, W - M - x).length;
+        const tall = d.sets ? 24.6 : Math.max(shot ? 24.6 : 12.5, 9.5 + rules * 4);
         this.room(tall);
         const top = this.y;
         doc.setDrawColor(...LINE).setLineWidth(0.25).line(M, top, W - M, top);
-        if (d.lesson && shots[d.lesson]) doc.addImage(shots[d.lesson], 'JPEG', M, top + 1.6, 27, 22.5);
+        if (shot && shots[shot]) doc.addImage(shots[shot], 'JPEG', M, top + 1.2, 27, 22.5);
         this.text(d.name, x, top + 5.4, { size: 11.5, bold: true });
         this.text(`${d.duration_min} min`, W - M - 8, top + 5.4, { size: 10, ink: SOFT, align: 'right' });
         doc.setDrawColor(...SOFT).rect(W - M - 5, top + 2.4, 4.4, 4.4);
-        if (d.lesson) {
+        if (d.sets) {
           this.text(dose(d), x, top + 10.4, { size: 10.5, bold: true, ink: BLUE });
           this.text(`Say: ${d.coaching_cue}`, x, top + 14.8, { size: 9, width: W - M - x });
           this.text(`Look at: ${d.look_for[0]}`, x, top + 18.8, { size: 9, ink: SOFT, width: W - M - x });
-          this.text('Open this drill in 3D', x, top + 23.2, { size: 8.5, ink: BLUE, link: origin + lessonLink(d.lesson) });
+          if (d.lesson) this.text('Open this drill in 3D', x, top + 23.2, { size: 8.5, ink: BLUE, link: origin + lessonLink(d.lesson) });
         } else {
-          this.text(d.setup, x, top + 11, { size: 9.5, ink: SOFT, width: W - 2 * M });
+          this.text(`${d.setup}${d.safety ? ` ${d.safety}` : ''}`, x, top + 11, { size: 9.5, ink: SOFT, width: W - M - x });
         }
         this.y = top + tall;
       });
-      this.y += 4;
+      this.y += 2.5;
     });
     if (plan.modifications?.length) {
       this.room(14 + plan.modifications.length * 5.5);
@@ -134,7 +136,7 @@ export async function weekPdf(week, { academy = '', origin = window.location.ori
     d.sessions.forEach(p => {
       s.text(`${minutesOf(p)} min`, W - M, y, { size: 10.5, bold: true, align: 'right' });
       y += s.text(p.session_title, M + 34, y, { size: 11, bold: true, width: W - 2 * M - 52 }) + 0.8;
-      y += s.text(p.blocks.flatMap(b => b.drills.filter(x => x.lesson).map(x => x.name)).join(', '), M + 34, y, { size: 9, ink: SOFT, width: W - 2 * M - 40 }) + 3;
+      y += s.text(p.blocks.flatMap(b => b.drills.filter(shows).map(x => x.name)).join(', '), M + 34, y, { size: 9, ink: SOFT, width: W - 2 * M - 40 }) + 3;
     });
     s.y = Math.max(y + 1, top + 17);
   });

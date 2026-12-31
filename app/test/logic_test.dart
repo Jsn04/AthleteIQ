@@ -161,7 +161,8 @@ void main() {
     test('are shared with the sets, the lesson and the days', () {
       final m = skatingMessage(skatingPlan);
       expect(m, contains(RegExp(r'\d+ x .+, rest ')));
-      expect(m, contains('/speed-skating/index.html#position'));
+      expect(m, contains('/speed-skating/index.html#dloop'));
+      expect(m, contains('Half a lap'.toLowerCase()));
       expect(m, isNot(contains('null')));
       final w = weekMessage(skatingWeek);
       expect(w, contains('*Tuesday*: rest'));
@@ -193,6 +194,22 @@ void main() {
       expect(clockText(65), '1:05');
     });
 
+    test('know a sprint, a long skate and a game by their own names', () {
+      final byPart = {
+        for (final d in planDrills(skatingPlan)) d.drill['part']: d.drill,
+      };
+      for (final part in skatingExtras.keys) {
+        expect(planKey(byPart[part]!), isNotNull, reason: part);
+        expect(planShows(byPart[part]!), isNotNull, reason: part);
+      }
+      expect(isGame(byPart['game']!), isTrue);
+      expect(planKey(planDrills(skatingPlan).first.drill), isNull);
+      expect(
+        dose({'sets': 1, 'work': '8 minutes', 'rest': 'no rest'}),
+        '8 minutes',
+      );
+    });
+
     test('change one drill only', () {
       final p = withDrill(skatingPlan, 1, 0, {'name': 'New'});
       expect(
@@ -206,12 +223,13 @@ void main() {
     test('have a picture in the app for every drill', () {
       final keys = {
         for (final d in skatingWeek['days'] as List)
-          for (final s in d['sessions'] as List) ...planLessons(s as Json),
-        ...planLessons(skatingPlan),
+          for (final s in d['sessions'] as List) ...planPictures(s as Json),
+        ...planPictures(skatingPlan),
       };
       expect(keys.length, greaterThan(12));
       for (final k in keys) {
         expect(File(drillPicture(k)).existsSync(), isTrue, reason: k);
+        expect(File(screenPicture(k)).existsSync(), isTrue, reason: k);
       }
     });
 

@@ -129,7 +129,7 @@ class SquadRepository {
   /// Another drill for the same part of a session. [used] stay out of it.
   Future<Json> swapDrill(Json drill, String level, List<String> used) async {
     final r = await api.post('/session-planner/swap', {
-      'lesson': drill['lesson'],
+      'lesson': drill['lesson'] ?? drill['training'],
       'level': level,
       'minutes': drill['duration_min'],
       'used': used,

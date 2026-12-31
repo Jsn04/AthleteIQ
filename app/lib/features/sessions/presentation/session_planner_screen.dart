@@ -75,6 +75,9 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
   /// A session from our own speed skating drills, for a squad with skaters.
   bool _speed = false;
   final _parts = <String>{'stride'};
+
+  /// What comes next to the drills.
+  final _add = skatingExtras.keys.toSet();
   String _level = 'beginner';
 
   /// One skating session, one off skates, or a whole week.
@@ -142,6 +145,7 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
       if (_speed && _span == _wholeWeek) {
         final r = await squad.planWeek(me.academyId, {
           'parts': _parts.toList(),
+          'add': _add.toList(),
           'level': _level,
           'duration': _minutes,
           'skate_days': _skateDays.toList()..sort(),
@@ -165,6 +169,7 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
         if (_speed)
           'speed_skating': {
             'parts': _span == _off ? ['off'] : _parts.toList(),
+            'add': _add.toList(),
             'level': _level,
           }
         else
@@ -545,9 +550,28 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
       (i) => _span = i,
     ),
     if (_span != _off) const Gap(24),
-    if (_span != _off)
+    if (_span != _off) ...[
       Named(
-        'What to work on',
+        'Next to the drills',
+        optional: true,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final MapEntry(:key, :value) in skatingExtras.entries)
+              Choice(
+                value,
+                on: _add.contains(key),
+                onTap: () => setState(
+                  () => _add.contains(key) ? _add.remove(key) : _add.add(key),
+                ),
+              ),
+          ],
+        ),
+      ),
+      const Gap(24),
+      Named(
+        'Drills for',
         child: Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -565,6 +589,7 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
           ],
         ),
       ),
+    ],
     const Gap(24),
     _single(
       'Level',
@@ -590,7 +615,7 @@ class _SessionPlannerScreenState extends ConsumerState<SessionPlannerScreen> {
       if (skaters) ...[
         _single(
           'Kind of session',
-          const ['General', 'Speed skating drills'],
+          const ['General', 'Speed skating'],
           _speed ? 1 : 0,
           (i) => _speed = i == 1,
         ),

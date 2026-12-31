@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:athleteiq/core/router/app_routes.dart';
 import 'package:athleteiq/core/ui/kit.dart';
 import 'package:athleteiq/features/checkin/presentation/widgets/rating_page.dart';
+import 'package:athleteiq/features/sessions/application/skating_plan.dart';
 
 import 'support/app.dart';
 import 'support/fake_api.dart';
@@ -71,8 +72,8 @@ void main() {
         );
         router.push(AppRoutes.planner);
         await play(tester, 40);
-        await bring(tester, find.text('Speed skating drills'));
-        await press(tester, find.text('Speed skating drills'));
+        await bring(tester, find.text('Speed skating'));
+        await press(tester, find.text('Speed skating'));
         expect(find.text('Match Prep'), findsNothing);
         await bring(tester, find.text('Starts'));
         await press(tester, find.text('Starts'));
@@ -83,6 +84,7 @@ void main() {
         expect(asked['coach_input'], {
           'speed_skating': {
             'parts': ['stride', 'start'],
+            'add': ['sprint', 'pace', 'game'],
             'level': 'beginner',
           },
           'duration': 60,
@@ -90,16 +92,26 @@ void main() {
           'match_proximity': 'no_match',
         });
         expect(find.text('Start session'), findsOneWidget);
-        await bring(tester, find.text('Speed skating position'));
-        await press(tester, find.text('Speed skating position'));
+        await bring(tester, find.text('Loop behind'));
+        await press(tester, find.text('Loop behind'));
         expect(find.text('Watch in 3D'), findsOneWidget);
         await bring(tester, find.text('Swap drill'));
         await shot(tester, 'skating_plan_$text');
         await press(tester, find.text('Swap drill'), 20);
         final swap = api.sent.last.body as Map;
-        expect(swap['lesson'], 'position');
-        expect(swap['used'], contains('position'));
+        expect(swap['lesson'], 'dloop');
+        expect(swap['used'], containsAll(['dloop', 'halflap']));
         expect(find.text('Swapped in'), findsOneWidget);
+        // A game opens with its rules, and another one is a tap away.
+        final game = [
+          for (final d in planDrills(skatingPlan))
+            if (isGame(d.drill)) d.drill,
+        ].single;
+        await bring(tester, find.text('${game['name']}'));
+        await press(tester, find.text('${game['name']}'));
+        expect(find.text('${game['setup']}'), findsOneWidget);
+        await bring(tester, find.text('Another game'));
+        await shot(tester, 'skating_game_$text');
         await closeApp(tester);
       },
     );
@@ -122,10 +134,11 @@ void main() {
         await press(tester, what);
       }
 
-      await tap(find.text('Speed skating drills'));
+      await tap(find.text('Speed skating'));
       await tap(find.text('Off skates'));
-      expect(find.text('What to work on'), findsNothing);
+      expect(find.text('Drills for'), findsNothing);
       await tap(find.text('Whole week'));
+      await tap(find.text('Leading and pacing'));
       // A third off-skate day takes the place of the first.
       await tap(find.text('Thu').at(1));
       await tap(find.text('Sun').at(2));
@@ -133,6 +146,7 @@ void main() {
       await press(tester, find.text('Build the week'), 40);
       expect((api.sent.last.body as Map)['coach_input'], {
         'parts': ['stride'],
+        'add': ['sprint', 'game'],
         'level': 'beginner',
         'duration': 60,
         'skate_days': [0, 2, 4],

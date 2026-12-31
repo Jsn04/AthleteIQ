@@ -7,7 +7,7 @@ import API_BASE_URL from '../config';
 import SessionPlanOutput from '../components/SessionPlanOutput';
 import SkatingSession from '../components/skating/SkatingSession';
 import SkatingWeek from '../components/skating/SkatingWeek';
-import { LESSONS } from '../components/skating/lessons';
+import { EXTRAS, LESSONS, outline, screenPicture } from '../components/skating/lessons';
 import TopLoader from '../components/common/TopLoader';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 
@@ -93,6 +93,24 @@ function Chip({ label, active, onClick }) {
   );
 }
 
+// ── Something a session can hold, with its picture ────────────────────────────
+function Tile({ label, say, show, colour, active, fixed, onClick }) {
+  return (
+    <button type="button" onClick={onClick} disabled={fixed} aria-pressed={active}
+      className={`text-left rounded-2xl border overflow-hidden transition flex flex-col ${active ? 'bg-gray-900' : 'bg-gray-900/40 border-gray-700 hover:border-gray-500'}`}
+      style={active ? { borderColor: colour } : undefined}>
+      <img src={screenPicture(show)} alt="" className={`w-full h-32 flex-none object-cover bg-gray-950 transition ${active ? '' : 'opacity-40'}`} style={{ objectPosition: '50% 22%' }} />
+      <span className="block w-full p-4">
+        <span className="flex justify-between items-center gap-2">
+          <span className="font-black text-white">{label}</span>
+          <span aria-hidden="true" className="w-5 h-5 rounded-full border-2 grid place-items-center text-[11px] leading-none text-gray-950 font-black" style={{ borderColor: active ? colour : '#4b5563', background: active ? colour : 'transparent' }}>{active ? '✓' : ''}</span>
+        </span>
+        <span className="block text-gray-400 text-sm mt-1 leading-snug">{say}</span>
+      </span>
+    </button>
+  );
+}
+
 const weekKey = academy => `skatingWeek:${academy}`;
 function savedWeek(academy) {
   try {
@@ -142,6 +160,7 @@ export default function SessionPlannerPage() {
   const [raceDay, setRaceDay] = useState('');
   const [week, keepWeek] = useState(() => savedWeek(localStorage.getItem('academyId')));
   const [level, setLevel] = useState('beginner');
+  const [add, setAdd] = useState(['sprint', 'pace', 'game']);   // what comes next to the drills
 
   // Gym member picker state
   const [allMembers, setAllMembers] = useState([]);
@@ -239,6 +258,10 @@ export default function SessionPlannerPage() {
     : !skateDays.length ? 'Pick at least one skating day'
     : offDays.length !== 2 ? 'Pick two off-skate days' : '';
   const ready = !missing;
+  const raceSoon = span === 'session' && ['match_today', 'match_tomorrow'].includes(matchProximity);
+  const summary = speed
+    ? `${LEVELS.find(l => l.value === level).label}, ${span === 'off' ? 30 : duration} minutes${raceSoon ? '. Light, because of the race' : ''}`
+    : `${focus || 'No focus yet'}, ${duration} minutes`;
 
   const flip = (list, set) => i => set(list.includes(i) ? list.filter(x => x !== i) : [...list, i]);
 
@@ -256,12 +279,12 @@ export default function SessionPlannerPage() {
       const res = speed && span === 'week' ? await axios.post(`${API}/session-planner/week`, {
         coach_id: coachId,
         academy_id: academyId,
-        coach_input: { parts, level, duration, skate_days: skateDays, off_days: offDays, race_day: raceDay === '' ? null : Number(raceDay) },
+        coach_input: { parts, add, level, duration, skate_days: skateDays, off_days: offDays, race_day: raceDay === '' ? null : Number(raceDay) },
       }) : await axios.post(`${API}/session-planner/generate`, {
         coach_id: coachId,
         academy_id: academyId,
         coach_input: speed ? {
-          speed_skating: { parts: span === 'off' ? ['off'] : parts, level },
+          speed_skating: { parts: span === 'off' ? ['off'] : parts, add, level },
           duration,
           match_proximity: matchProximity,
         } : {
@@ -300,7 +323,7 @@ export default function SessionPlannerPage() {
   if (loadingSquad && !isGym) return (
     <div className="min-h-screen bg-gray-900 text-white p-6 md:p-8">
       <TopLoader loading={loadingSquad} />
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-[1480px] mx-auto">
         <LoadingSkeleton type="session-planner" />
       </div>
     </div>
@@ -309,23 +332,23 @@ export default function SessionPlannerPage() {
   return (
     <div className="min-h-screen bg-gray-900 text-white p-6 md:p-8">
       <TopLoader loading={loading || loadingSquad} />
-      <div className="page-enter max-w-4xl mx-auto">
+      <div className="page-enter max-w-[1480px] mx-auto">
 
         {/* Page Header */}
         <div className="flex justify-between items-start mb-8 flex-wrap gap-4">
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <Title className="text-3xl font-black tracking-tight">Session Planner</Title>
+              <Title className="text-4xl md:text-5xl font-black tracking-tight">Session Planner</Title>
               {coachSport && (
                 <span className="bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full">
                   {coachSport} only
                 </span>
               )}
             </div>
-            <p className="text-gray-400 text-sm mt-1">
+            <p className="text-gray-400 mt-2">
               {isGym
                 ? `AI-generated 1-to-1 workout plans · ${allMembers.length} members`
-                : `AI-generated session plans · ${squadSummary?.total ?? 0} athletes`}
+                : `Plans for one session or a whole week, for ${squadSummary?.total ?? 0} athletes`}
             </p>
           </div>
           <div className="flex gap-2">
@@ -416,7 +439,8 @@ export default function SessionPlannerPage() {
         ) : (
 
           /* ── Setup Form ── */
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl p-6 flex flex-col gap-7">
+          <div className="grid xl:grid-cols-[minmax(0,1fr)_380px] gap-6 xl:gap-8 items-start">
+          <div className="bg-gray-800 border border-gray-700 rounded-2xl p-6 md:p-8 flex flex-col gap-8">
 
             {/* Kind of session, for a squad with skaters */}
             {hasSkaters && (
@@ -426,11 +450,11 @@ export default function SessionPlannerPage() {
                 </p>
                 <div className="flex gap-2 flex-wrap">
                   <Chip label="General session" active={!speed} onClick={() => setSpeed(false)} />
-                  <Chip label="Speed skating drills" active={speed} onClick={() => setSpeed(true)} />
+                  <Chip label="Speed skating" active={speed} onClick={() => setSpeed(true)} />
                 </div>
                 {speed && (
                   <p className="text-gray-400 text-sm mt-3 leading-relaxed">
-                    Built from our 49 drills, with sets, reps and rest for each one.{' '}
+                    Built from our 49 drills, sprints, long skates and games, with sets and rest for each one.{' '}
                     <a href={LESSONS} target="_blank" rel="noopener noreferrer"
                       className="text-purple-400 font-bold underline underline-offset-2 hover:text-purple-300">
                       See all drills in 3D
@@ -452,8 +476,18 @@ export default function SessionPlannerPage() {
                 </div>
                 {span !== 'off' && (
                   <div>
+                    <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">What the training holds</p>
+                    <div className="grid sm:grid-cols-2 2xl:grid-cols-4 gap-3">
+                      <Tile label="Drills" say="Technique, in every session." show="stride" colour="#818cf8" active fixed />
+                      {EXTRAS.map(e => <Tile key={e.value} {...e} active={add.includes(e.value)} onClick={() => flip(add, setAdd)(e.value)} />)}
+                    </div>
+                    {span === 'week' && <p className="text-gray-400 text-sm mt-3">Sprints and pacing take turns over the week, so there is always a day between two sprint days.</p>}
+                  </div>
+                )}
+                {span !== 'off' && (
+                  <div>
                     <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
-                      What to work on <span className="text-gray-400 font-normal normal-case tracking-normal">(one or more)</span>
+                      Drills for <span className="text-gray-400 font-normal normal-case tracking-normal">(one or more)</span>
                     </p>
                     <div className="flex gap-2 flex-wrap">
                       {SKATING_PARTS.map(p => (
@@ -462,14 +496,6 @@ export default function SessionPlannerPage() {
                     </div>
                   </div>
                 )}
-                <div>
-                  <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">Level</p>
-                  <div className="flex gap-2 flex-wrap">
-                    {LEVELS.map(l => (
-                      <Chip key={l.value} label={l.label} active={level === l.value} onClick={() => setLevel(l.value)} />
-                    ))}
-                  </div>
-                </div>
                 {span === 'week' && (
                   <>
                     <DayRow title="Skating days" days={skateDays} onFlip={flip(skateDays, setSkateDays)} />
@@ -501,17 +527,29 @@ export default function SessionPlannerPage() {
               </div>
             </div>}
 
-            {/* Duration */}
-            {!(speed && span === 'off') && <div>
-              <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
-                Duration
-              </label>
-              <div className="flex gap-2 flex-wrap">
-                {DURATION_OPTIONS.map(d => (
-                  <Chip key={d} label={`${d} min`} active={duration === d} onClick={() => setDuration(d)} />
-                ))}
-              </div>
-            </div>}
+            {/* Level and duration */}
+            <div className="grid md:grid-cols-2 gap-8">
+              {speed && (
+                <div>
+                  <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">Level</p>
+                  <div className="flex gap-2 flex-wrap">
+                    {LEVELS.map(l => (
+                      <Chip key={l.value} label={l.label} active={level === l.value} onClick={() => setLevel(l.value)} />
+                    ))}
+                  </div>
+                </div>
+              )}
+              {!(speed && span === 'off') && <div>
+                <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+                  Duration
+                </label>
+                <div className="flex gap-2 flex-wrap">
+                  {DURATION_OPTIONS.map(d => (
+                    <Chip key={d} label={`${d} min`} active={duration === d} onClick={() => setDuration(d)} />
+                  ))}
+                </div>
+              </div>}
+            </div>
 
             {/* Gym: target muscles | Sport: specific area */}
             {isGym ? (
@@ -561,6 +599,25 @@ export default function SessionPlannerPage() {
               </div>
             )}
 
+          </div>
+
+          {/* What it will be, always in sight */}
+          <aside className="bg-gray-800 border border-gray-700 rounded-2xl p-6 xl:sticky xl:top-6 flex flex-col gap-5">
+            <div>
+              <h2 className="text-xl font-black">{speed && span === 'week' ? 'Every skating day' : 'Your session'}</h2>
+              <p className="text-gray-400 mt-1">{summary}</p>
+            </div>
+            {speed && (
+              <ol className="flex flex-col">
+                {outline({ span, duration, add: raceSoon ? [] : add }).map(([name, min, colour]) => (
+                  <li key={name} className="flex gap-3.5">
+                    <span aria-hidden="true" className="w-1.5 rounded-full flex-none my-0.5 transition-all duration-500" style={{ background: colour, height: 24 + min * 1.6 }} />
+                    <span className="flex-1 flex justify-between gap-3 text-gray-200"><span className="font-bold">{name}</span><span className="text-gray-400 whitespace-nowrap">{min === 5 ? '' : 'about '}{min} min</span></span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {speed && span === 'week' && <p className="text-gray-300">{skateDays.length} skating {skateDays.length === 1 ? 'day' : 'days'} and 2 half hours off skates{add.includes('sprint') && add.includes('pace') ? '. Each day has sprints or pacing, not both.' : '.'}</p>}
             {/* Error */}
             {error && (
               <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
@@ -580,10 +637,11 @@ export default function SessionPlannerPage() {
             </button>
 
             {!ready && (
-              <p className="text-gray-600 text-xs text-center -mt-4">
+              <p className="text-gray-400 text-sm text-center -mt-2">
                 {missing}
               </p>
             )}
+          </aside>
           </div>
         )}
 

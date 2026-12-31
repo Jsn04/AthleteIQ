@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { clock, dose, drillsOf, lessonLink, nextStep, player } from './lessons';
+import { clock, dose, drillsOf, lessonLink, nextStep, player, shows } from './lessons';
 
 /** The session on the track, one drill at a time: the 3D, what to say, and a clock for sets and rest. */
 export default function SessionRunner({ plan, onClose }) {
@@ -60,24 +60,25 @@ export default function SessionRunner({ plan, onClose }) {
 
   return (
     <div ref={top} role="dialog" aria-modal="true" aria-label={plan.session_title} className="fixed inset-0 z-[80] bg-gray-900 text-white overflow-y-auto">
-      <div className="max-w-5xl mx-auto min-h-full flex flex-col p-4 md:p-6 gap-4">
+      <div className="max-w-[1400px] mx-auto min-h-full flex flex-col p-4 md:p-6 gap-4">
         <div className="flex items-center gap-4">
           <div className="flex-1 flex gap-1" aria-hidden="true">
             {drills.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < at ? 'bg-green-500' : i === at ? 'bg-purple-500' : 'bg-gray-700'}`} />)}
           </div>
           <button onClick={onClose} className="border border-gray-600 text-gray-300 px-4 py-2 rounded-xl text-sm font-bold hover:border-white transition">Close</button>
         </div>
-        <div className="grid md:grid-cols-2 gap-5 flex-1">
+        <div className="grid md:grid-cols-2 xl:grid-cols-[1.4fr_1fr] gap-5 xl:gap-8 flex-1">
           <div className="rounded-2xl overflow-hidden bg-gray-800 h-[38vh] md:h-auto md:min-h-[420px]">
-            {drill.lesson
-              ? <iframe key={drill.lesson} title={`${drill.name} in 3D`} src={player(drill.lesson)} className="w-full h-full border-0" />
-              : <div className="h-full flex items-center justify-center p-8 text-center text-gray-300 text-lg leading-relaxed">{drill.setup}</div>}
+            {drill.sets
+              ? <iframe key={shows(drill)} title={`${drill.name} in 3D`} src={player(shows(drill))} className="w-full h-full border-0" />
+              : <div className="h-full flex items-center justify-center p-8 text-center text-gray-200 text-xl leading-relaxed"><p className="max-w-[46ch]">{drill.setup}{drill.safety && <span className="block text-yellow-400 text-base mt-5">{drill.safety}</span>}</p></div>}
           </div>
           <div className="flex flex-col gap-4">
             <div>
               <p className="text-gray-400 text-sm">{blockName}, {at + 1} of {drills.length}</p>
               <h2 className="text-3xl font-black tracking-tight mt-1">{drill.name}</h2>
               {drill.sets && <p className="text-purple-300 font-bold mt-1">{dose(drill)}</p>}
+              {drill.sets && !drill.lesson && <p className="text-gray-300 mt-2 leading-relaxed">{drill.setup}</p>}
             </div>
             <div className={`rounded-2xl p-5 text-center border ${resting ? 'bg-blue-500/10 border-blue-500/30' : 'bg-gray-800 border-gray-700'}`} aria-live="polite">
               <p className="text-gray-300 font-bold">{!drill.sets ? 'Time' : resting ? 'Rest' : `Set ${step.set} of ${drill.sets}`}</p>

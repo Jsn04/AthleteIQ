@@ -34,7 +34,7 @@ class _Paper {
       title: title,
       theme: pw.ThemeData.withFont(base: fonts[0], bold: fonts[1]),
     );
-    for (final key in {for (final p in plans) ...planLessons(p)}) {
+    for (final key in {for (final p in plans) ...planPictures(p)}) {
       try {
         final b = await rootBundle.load(drillPicture(key));
         _shots[key] = pw.MemoryImage(b.buffer.asUint8List());
@@ -141,7 +141,7 @@ class _Paper {
 
   pw.Widget _drill(Json d) {
     final key = d['lesson'];
-    final shot = _shots['$key'];
+    final shot = _shots[planShows(d)];
     final look = d['look_for'];
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(vertical: 5),
@@ -162,8 +162,11 @@ class _Paper {
               children: [
                 pw.Text('${d['name']}', style: _t(11, bold: true)),
                 pw.SizedBox(height: 2),
-                if (key == null)
-                  pw.Text('${d['setup']}', style: _t(9, ink: _soft))
+                if (d['sets'] == null)
+                  pw.Text(
+                    [d['setup'], ?d['safety']].join(' '),
+                    style: _t(9, ink: _soft),
+                  )
                 else ...[
                   pw.Text(dose(d), style: _t(10, ink: _blue, bold: true)),
                   pw.SizedBox(height: 1),
@@ -173,13 +176,14 @@ class _Paper {
                       'Look at: ${look.first}',
                       style: _t(8.5, ink: _soft),
                     ),
-                  pw.UrlLink(
-                    destination: '${lessonUri('$key')}',
-                    child: pw.Text(
-                      'Open this drill in 3D',
-                      style: _t(8, ink: _blue),
+                  if (key != null)
+                    pw.UrlLink(
+                      destination: '${lessonUri('$key')}',
+                      child: pw.Text(
+                        'Open this drill in 3D',
+                        style: _t(8, ink: _blue),
+                      ),
                     ),
-                  ),
                 ],
               ],
             ),
@@ -248,7 +252,7 @@ class _Paper {
                   pw.Text(
                     [
                       for (final x in planDrills(s))
-                        if (x.drill['lesson'] != null) '${x.drill['name']}',
+                        if (planKey(x.drill) != null) '${x.drill['name']}',
                     ].join(', '),
                     style: _t(8.5, ink: _soft),
                   ),

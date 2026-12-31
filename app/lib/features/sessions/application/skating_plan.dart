@@ -15,11 +15,31 @@ Uri lessonUri([String? drill]) => Uri.parse(
   '${AppConfig.siteUrl}/speed-skating/index.html${drill == null ? '' : '#$drill'}',
 );
 
+/// Light, for the PDFs.
 String drillPicture(Object key) => 'assets/drills/$key.jpg';
 
-/// "4 x 20 seconds, rest 30 seconds"
-String dose(Json d) =>
-    '${d['sets']} x ${d['work']}, ${d['rest'] == 'no rest' ? 'no rest' : 'rest ${d['rest']}'}';
+/// Dark like the 3D, for the screen.
+String screenPicture(Object key) => 'assets/shots/$key.jpg';
+
+/// "4 x 20 seconds, rest 30 seconds", or just "8 minutes" for one long skate.
+String dose(Json d) => _int(d['sets']) == 1 && d['rest'] == 'no rest'
+    ? '${d['work']}'
+    : '${d['sets']} x ${d['work']}, ${d['rest'] == 'no rest' ? 'no rest' : 'rest ${d['rest']}'}';
+
+/// What a drill, a set of sprints or a game is known by. Null for free laps.
+String? planKey(Json d) => (d['lesson'] ?? d['training']) as String?;
+
+/// The drill whose picture goes with it.
+String? planShows(Json d) => (d['lesson'] ?? d['show']) as String?;
+
+bool isGame(Json d) => d['part'] == 'game';
+
+/// What a coach can add to the drills.
+const skatingExtras = {
+  'sprint': 'Sprints',
+  'pace': 'Leading and pacing',
+  'game': 'Games',
+};
 
 String levelName(Object? level) =>
     '$level'.isEmpty ? '' : '$level'[0].toUpperCase() + '$level'.substring(1);
@@ -35,8 +55,13 @@ List<({Json drill, String block})> planDrills(Json plan) => [
 
 List<String> planLessons(Json plan) => [
   for (final d in planDrills(plan))
-    if (d.drill['lesson'] case final String key) key,
+    if (planKey(d.drill) case final String key) key,
 ];
+
+Set<String> planPictures(Json plan) => {
+  for (final d in planDrills(plan))
+    if (planShows(d.drill) case final String key) key,
+};
 
 /// The same plan with one drill changed.
 Json withDrill(Json plan, int block, int index, Json drill) => {
@@ -99,9 +124,9 @@ String skatingMessage(Json plan) {
     m.write('*${b['name']}, ${b['duration_min']} min*\n');
     for (final d in jsonList(b['drills'])) {
       m.write('• ${d['name']} (${d['duration_min']} min)\n');
-      if (d['lesson'] case final String key) {
-        m.write('   ${dose(d)}\n   ${lessonUri(key)}\n');
-      }
+      if (d['sets'] != null) m.write('   ${dose(d)}\n');
+      if (d['lesson'] case final String key) m.write('   ${lessonUri(key)}\n');
+      if (isGame(d)) m.write('   ${d['setup']}\n');
     }
     m.write('\n');
   }

@@ -93,7 +93,7 @@ class _SkatingRunState extends State<SkatingRun>
   @override
   Widget build(BuildContext context) {
     final d = _drill;
-    final key = d['lesson'];
+    final key = d['sets'] == null ? null : planShows(d);
     final look = d['look_for'];
     final last = _at == _drills.length - 1;
     final timed = _seconds != null;
@@ -175,15 +175,31 @@ class _SkatingRunState extends State<SkatingRun>
                         style: tx(15, Stage.risk(null), weight: semibold),
                       ),
                     ),
+                  if (key != null && d['lesson'] == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        '${d['setup']}',
+                        style: tx(15, Colors.white, height: 1.5),
+                      ),
+                    ),
                   const SizedBox(height: 16),
                   _timer(d, timed),
                   const SizedBox(height: 18),
-                  if (key == null)
+                  if (key == null) ...[
                     Text(
                       '${d['setup']}',
                       style: tx(16, Colors.white, height: 1.5),
-                    )
-                  else ...[
+                    ),
+                    if (d['safety'] case final String safety)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(
+                          safety,
+                          style: tx(15, Stage.risk('yellow'), height: 1.45),
+                        ),
+                      ),
+                  ] else ...[
                     for (final c in '${d['coaching_cue']}'.split('. '))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 7),
@@ -213,7 +229,7 @@ class _SkatingRunState extends State<SkatingRun>
                       child: AppButton(
                         'Watch in 3D',
                         icon: Icons.view_in_ar_rounded,
-                        onTap: () => openLesson('$key'),
+                        onTap: () => openLesson(key),
                         colour: Colors.white,
                         fill: Stage.track,
                       ),

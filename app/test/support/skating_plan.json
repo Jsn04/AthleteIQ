@@ -1,99 +1,34 @@
 {
- "session_title": "Speed skating: Straights and starts",
+ "session_title": "Speed skating: Straights and starts with sprints, pacing and a game",
  "coach_note": "Technique before speed. When the form goes, the set is over.",
- "intensity_level": "Medium",
- "warning": "Starts are heavy on young knees. Full rest between them, and fewer for children who are growing fast.",
+ "intensity_level": "High",
+ "warning": "Sprints today. No sprints or hard starts on the day before or after.",
  "level": "beginner",
  "kind": "skate",
+ "holds": [
+  "sprint",
+  "pace",
+  "game"
+ ],
  "blocks": [
   {
    "name": "Warm-up",
-   "duration_min": 18,
-   "objective": "Warm muscles and the right position before anything else",
+   "duration_min": 5,
+   "objective": "Get warm and get used to the skates",
    "drills": [
     {
-     "name": "Easy skating and loosening up",
-     "duration_min": 12,
-     "setup": "Easy laps, then ankles, knees, hips and shoulders. Check helmets, guards, laces and the ground.",
+     "name": "Free laps",
+     "duration_min": 5,
+     "setup": "Casual rounds on skates, from slow to medium pace. Check helmets, guards and laces first.",
      "coaching_cue": "You can still talk while you skate"
-    },
-    {
-     "name": "Speed skating position",
-     "duration_min": 6,
-     "setup": "Skaters in two lines, arm’s length apart. You stand to the side, so you see knees and backs.",
-     "coaching_cue": "Hips back and down. Chest over the knees. Eyes ahead",
-     "sets": 4,
-     "work": "20 seconds",
-     "rest": "40 seconds",
-     "work_sec": 20,
-     "rest_sec": 40,
-     "look_for": [
-      "From the side: Knee at about 90 degrees, knee over the toes, back almost flat.",
-      "From the front: Knees and toes point the same way. Shoulders level.",
-      "Feet: Weight on the whole foot. The heels stay down."
-     ],
-     "fix": [
-      {
-       "see": "Knees fall inwards",
-       "do": "Ask for a little pressure on the outside of the feet. Put a ball between the knees if it does not help."
-      },
-      {
-       "see": "Hips stay high, only the back bends",
-       "do": "Stand beside them, hold a hand at hip height and ask them to sit down to it."
-      },
-      {
-       "see": "Weight on the toes",
-       "do": "Ask them to wiggle their toes. That is only possible with the weight further back."
-      }
-     ],
-     "easier": "Sit on a box or bench and lift off by one centimetre.",
-     "harder": "Close the eyes, or rock slowly from foot to foot while holding.",
-     "safety": null,
-     "lesson": "position",
-     "part": "stride"
     }
    ]
   },
   {
    "name": "Straights",
-   "duration_min": 18,
+   "duration_min": 10,
    "objective": "Sit low, push to the side, and bring the foot back under your body.",
    "drills": [
-    {
-     "name": "One leg balance",
-     "duration_min": 5,
-     "setup": "A straight of 40 metres, slow speed. Pairs: one rolls, one follows and watches the ankle.",
-     "coaching_cue": "Tall ankle. Sit, do not stand. Look ahead",
-     "sets": 4,
-     "work": "5 seconds each leg",
-     "rest": "20 seconds",
-     "work_sec": null,
-     "rest_sec": 20,
-     "look_for": [
-      "Ankle: Upright. The skate rolls straight.",
-      "Hips: Level, and over the gliding skate.",
-      "Shoulders: Quiet. The arms are not used to save the balance."
-     ],
-     "fix": [
-      {
-       "see": "The skate curves inwards",
-       "do": "The weight is not over it yet. Ask for nose over knee. Check the laces."
-      },
-      {
-       "see": "They stand up to balance",
-       "do": "Lower position, shorter glide."
-      },
-      {
-       "see": "The free foot drops early",
-       "do": "Let the toe touch lightly behind and lift it later."
-      }
-     ],
-     "easier": "Hold a rail and do it standing still, then roll with the toe touching.",
-     "harder": "Swing one arm while gliding, or close the eyes for a second.",
-     "safety": null,
-     "lesson": "balance",
-     "part": "stride"
-    },
     {
      "name": "Loop behind",
      "duration_min": 5,
@@ -131,10 +66,10 @@
     },
     {
      "name": "Full front stride",
-     "duration_min": 8,
+     "duration_min": 5,
      "setup": "Straight of 80 to 100 metres. Film one length from the front and one from the side.",
      "coaching_cue": "Low and long. Push, then glide. Land under you",
-     "sets": 4,
+     "sets": 2,
      "work": "1 length, easy",
      "rest": "60 seconds",
      "work_sec": null,
@@ -168,126 +103,250 @@
   },
   {
    "name": "Starts",
-   "duration_min": 16,
+   "duration_min": 10,
    "objective": "Turn the toes out, stay low, and push yourself forwards from the first step.",
    "drills": [
     {
-     "name": "Ready position",
-     "duration_min": 4,
-     "setup": "Skaters on a line, 1.5 metres apart. You are the starter: on your marks, ready, whistle.",
-     "coaching_cue": "Toes out. Lean into it. Freeze",
-     "sets": 4,
-     "work": "hold 3 seconds",
-     "rest": "20 seconds",
-     "work_sec": 3,
-     "rest_sec": 20,
-     "look_for": [
-      "Feet: Front toe turned out a little, back toe turned out more.",
-      "Weight: On the front foot, shoulders in front of the knee.",
-      "Stillness: Nothing moves between ready and the whistle."
-     ],
-     "fix": [
-      {
-       "see": "Skates roll away",
-       "do": "Turn the back foot out more."
-      },
-      {
-       "see": "Weight on the back foot",
-       "do": "They should be able to lift the back foot for a moment."
-      },
-      {
-       "see": "They move early",
-       "do": "Change the waiting time, so nobody can guess it."
-      }
-     ],
-     "easier": "In shoes, or holding a partner’s hands.",
-     "harder": "Close the eyes and hold for 5 seconds.",
-     "safety": null,
-     "lesson": "ready",
-     "part": "start"
-    },
-    {
-     "name": "Rock and load",
-     "duration_min": 4,
-     "setup": "The same line. One hand’s width between the skates and the line.",
-     "coaching_cue": "Load. And forward. Stay low",
+     "name": "Knee drives",
+     "duration_min": 5,
+     "setup": "A line facing you, near a rail for beginners.",
+     "coaching_cue": "Knee up, stop. Tall. Other arm",
      "sets": 3,
-     "work": "6 rocks",
-     "rest": "30 seconds",
+     "work": "8 lifts each leg",
+     "rest": "40 seconds",
      "work_sec": null,
-     "rest_sec": 30,
+     "rest_sec": 40,
      "look_for": [
-      "Hips: Move back and forward at one low height.",
-      "Back leg: Bends when loaded.",
-      "Feet: Do not roll."
+      "Lifted knee: Comes up to hip height.",
+      "Standing leg: Almost straight and steady, toe turned out.",
+      "Body: Tall. No leaning back."
      ],
      "fix": [
       {
-       "see": "They stand up when moving forwards",
-       "do": "Hold a hand above their back."
+       "see": "They lean back to lift the knee",
+       "do": "Lift it less high."
       },
       {
-       "see": "Skates roll",
-       "do": "Toes further out."
+       "see": "The foot lands in front",
+       "do": "Put it down right beside the other foot."
       },
       {
-       "see": "Only the shoulders move",
-       "do": "Ask for hips first."
+       "see": "They lose balance",
+       "do": "Hold the rail and add the stop later."
       }
      ],
      "easier": "In shoes.",
-     "harder": "Turn every fourth rock into a first step.",
+     "harder": "Walk forwards with it.",
      "safety": null,
-     "lesson": "rock",
+     "lesson": "kneedrive",
      "part": "start"
     },
     {
-     "name": "First four steps",
-     "duration_min": 8,
-     "setup": "Start line and a marker at 5 metres. Two skaters at a time.",
-     "coaching_cue": "Push, do not lift. Long back leg. Quick, quick, quick, quick",
+     "name": "Duck walk",
+     "duration_min": 5,
+     "setup": "Lanes of 10 to 15 metres. Clean ground.",
+     "coaching_cue": "Make a V. Push it back. Knees over toes",
      "sets": 4,
-     "work": "1 start",
-     "rest": "90 seconds",
+     "work": "10 metres",
+     "rest": "40 seconds",
      "work_sec": null,
-     "rest_sec": 90,
+     "rest_sec": 40,
      "look_for": [
-      "First push: Off the front leg, which stretches fully.",
-      "First step: Lands with the toe out, under the hips.",
-      "Chest: Comes up slowly, not at the first step."
+      "Feet: Both toes turned out, like the letter V.",
+      "Push: From the inside edge. The skate does not roll back.",
+      "Back leg: Stretches at the end of every step."
      ],
      "fix": [
       {
-       "see": "They pop up",
-       "do": "Hold a stick at head height one metre after the line."
+       "see": "The skate rolls backwards",
+       "do": "Turn the toes out more."
       },
       {
-       "see": "The first step is too long",
-       "do": "Put a line 40 cm in front and land before it."
+       "see": "Knees fall inwards",
+       "do": "Ask for knees over toes and smaller steps."
       },
       {
-       "see": "A slow second step",
-       "do": "Clap the rhythm of the four steps."
+       "see": "Steps land far in front",
+       "do": "Land under the hips."
       }
      ],
-     "easier": "Walk through the four steps slowly.",
-     "harder": "Race a partner over 5 metres.",
-     "safety": "Hard starts are heavy on young knees. No more than 6 to 8 in one session, and fewer while a child is growing fast.",
-     "lesson": "first3",
+     "easier": "In shoes or on grass.",
+     "harder": "Faster steps until it becomes running.",
+     "safety": null,
+     "lesson": "duckwalk",
      "part": "start"
     }
    ]
   },
   {
-   "name": "Cool-down",
-   "duration_min": 8,
-   "objective": "Bring the pulse down and stretch",
+   "name": "Sprints",
+   "duration_min": 17,
+   "objective": "Full speed, full rest",
    "drills": [
     {
-     "name": "Slow laps and stretching",
+     "name": "Half-lap sprints",
      "duration_min": 8,
-     "setup": "Slow laps, then thighs, hips, calves and lower back, 30 seconds each.",
-     "coaching_cue": "Breathe out into the stretch"
+     "setup": "Roll up to the line, then go. One group of 3 or 4 skaters at a time. The way back is slow, on the outside of the track.",
+     "coaching_cue": "Roll in, then go. Low from the first push. Through the line",
+     "sets": 4,
+     "work": "half a lap",
+     "rest": "90 seconds",
+     "work_sec": null,
+     "rest_sec": 90,
+     "look_for": [
+      "Speed: Still full at the finish line.",
+      "Hips: Stay low when it gets hard.",
+      "Arms: Swing in time with the legs."
+     ],
+     "fix": [
+      {
+       "see": "They stand up halfway",
+       "do": "Shorten the sprint and keep it low."
+      },
+      {
+       "see": "They start too close together",
+       "do": "Send them one second apart."
+      }
+     ],
+     "easier": "Two sprints less, or a quarter lap.",
+     "harder": "One sprint more, or start from standing still.",
+     "safety": null,
+     "training": "halflap",
+     "show": "stride",
+     "part": "sprint"
+    },
+    {
+     "name": "One-lap sprints",
+     "duration_min": 9,
+     "setup": "Rolling start. Groups of 3 or 4. The others skate slowly on the outside or drink.",
+     "coaching_cue": "Fast into the corner. Keep pushing in the corner. Finish low",
+     "sets": 3,
+     "work": "1 lap",
+     "rest": "2 minutes",
+     "work_sec": null,
+     "rest_sec": 120,
+     "look_for": [
+      "Corner: They keep stepping, they do not roll through it.",
+      "Second straight: The strokes stay long.",
+      "Finish: Nobody stops pushing before the line."
+     ],
+     "fix": [
+      {
+       "see": "They roll through the corner",
+       "do": "Ask for three pushes in every corner."
+      },
+      {
+       "see": "The last half gets slow",
+       "do": "Start at 90 percent, not at 100."
+      }
+     ],
+     "easier": "One sprint less, or more rest.",
+     "harder": "Time every lap. All of them within one second.",
+     "safety": null,
+     "training": "onelap",
+     "show": "crossover",
+     "part": "sprint"
+    }
+   ]
+  },
+  {
+   "name": "Leading and pacing",
+   "duration_min": 18,
+   "objective": "Hold a pace, and learn to lead",
+   "drills": [
+    {
+     "name": "Long steady skate",
+     "duration_min": 8,
+     "setup": "One pace from the first lap to the last. They can still speak in short sentences. Call out the time every few laps.",
+     "coaching_cue": "Same pace every lap. Long pushes, quiet body. Drink before and after",
+     "sets": 1,
+     "work": "8 minutes",
+     "rest": "no rest",
+     "work_sec": 480,
+     "rest_sec": 0,
+     "look_for": [
+      "Laps: Every lap takes about the same time.",
+      "Position: Still low in the last minutes.",
+      "Breathing: Hard, but they can speak."
+     ],
+     "fix": [
+      {
+       "see": "They start too fast",
+       "do": "The coach leads the first two laps."
+      },
+      {
+       "see": "The form goes",
+       "do": "One easy lap, then back into the pace."
+      }
+     ],
+     "easier": "Two halves with 2 minutes of rest.",
+     "harder": "The last two laps are faster.",
+     "safety": null,
+     "training": "steady",
+     "show": "stride",
+     "part": "pace"
+    },
+    {
+     "name": "Every lap a little faster",
+     "duration_min": 10,
+     "setup": "The first lap is easy. Every lap is a little faster, and the last one is fast but not all out. Call out the lap times.",
+     "coaching_cue": "Start slow. A little more. Now the fast one",
+     "sets": 2,
+     "work": "3 laps",
+     "rest": "2 minutes",
+     "work_sec": null,
+     "rest_sec": 120,
+     "look_for": [
+      "First lap: Easy enough to speed up from.",
+      "Speed: Comes from longer pushes, not from quicker feet.",
+      "Last lap: The fastest one."
+     ],
+     "fix": [
+      {
+       "see": "They start too fast",
+       "do": "Tell them the time for lap one."
+      },
+      {
+       "see": "The last lap is slower",
+       "do": "One lap less in every set."
+      }
+     ],
+     "easier": "One lap less in every set.",
+     "harder": "They guess their lap time before you call it.",
+     "safety": null,
+     "training": "faster",
+     "show": "crossover",
+     "part": "pace"
+    }
+   ]
+  },
+  {
+   "name": "Game",
+   "duration_min": 10,
+   "objective": "Fun on skates to end with",
+   "drills": [
+    {
+     "name": "Lap relay",
+     "duration_min": 10,
+     "setup": "Teams of 3 or 4. Everybody skates one lap and touches the next one's hand. The next skater is already rolling. Mix fast and slow skaters in every team.",
+     "coaching_cue": "Roll before the touch. Touch the hand, do not push. Cheer for your team",
+     "safety": "The one who has finished moves to the outside.",
+     "training": "relay",
+     "show": "rightpush",
+     "part": "game"
+    }
+   ]
+  },
+  {
+   "name": "Cool-down",
+   "duration_min": 5,
+   "objective": "Bring the pulse down",
+   "drills": [
+    {
+     "name": "Slow laps the other way round",
+     "duration_min": 5,
+     "setup": "Skate slowly in the opposite direction and let the arms and legs go loose.",
+     "coaching_cue": "Slow and easy"
     }
    ]
   }

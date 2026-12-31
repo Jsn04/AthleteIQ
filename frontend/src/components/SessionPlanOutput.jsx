@@ -19,16 +19,16 @@ function DrillCard({ drill }) {
     return (
         <div className="bg-gray-700/40 rounded-xl p-4 border border-gray-600/40 flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-                <p className="font-bold text-white text-sm">{drill.name}</p>
+                <p className="font-bold text-white">{drill.name}</p>
                 <span className="bg-gray-700 text-gray-300 border border-gray-600 px-2 py-0.5 rounded-lg text-xs font-bold">
                     ⏱ {drill.duration_min} min
                 </span>
             </div>
             {drill.setup && (
-                <p className="text-gray-400 text-xs leading-relaxed">{drill.setup}</p>
+                <p className="text-gray-300 text-sm leading-relaxed">{drill.setup}</p>
             )}
             {drill.coaching_cue && (
-                <p className="text-purple-400 text-xs leading-relaxed border-t border-white/5 pt-2">
+                <p className="text-purple-300 text-sm leading-relaxed border-t border-white/5 pt-2">
                     🎯 {drill.coaching_cue}
                 </p>
             )}
@@ -60,7 +60,7 @@ function SessionBlock({ block, index }) {
                     {block.duration_min} min
                 </span>
             </div>
-            <div className="flex flex-col gap-3">
+            <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
                 {block.drills?.map((drill, i) => (
                     <DrillCard key={i} drill={drill} />
                 ))}
@@ -164,7 +164,7 @@ export default function SessionPlanOutput({ plan, onReset, squadSummary }) {
                     <h3 className="text-sm font-black text-white uppercase tracking-widest mb-4">
                         Individual Modifications
                     </h3>
-                    <div className="flex flex-col gap-3">
+                    <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
                         {plan.modifications.map((m, i) => {
                             const flag = FLAG_CONFIG[m.flag] || FLAG_CONFIG['MODIFIED'];
                             return (
