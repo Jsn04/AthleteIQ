@@ -11,8 +11,8 @@ PLANS = {
     "coach": {
         "label":   "Coach",
         "cap":     60,
-        "monthly": {"amount": 199900,  "label": "Coach — ₹1,999/mo"},
-        "annual":  {"amount": 1999900, "label": "Coach — ₹19,999/yr"},
+        "monthly": {"amount": 250000,  "label": "Coach — ₹2,500/mo"},
+        "annual":  {"amount": 2500000, "label": "Coach — ₹25,000/yr"},
     },
     "academy": {
         "label":   "Academy",

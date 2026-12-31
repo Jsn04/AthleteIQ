@@ -347,8 +347,8 @@ export default function AcademyLogin() {
 
                                 {tab === 'signup' && (
                                     <div className="flex items-center justify-center gap-2 bg-amber-500/8 border border-amber-500/20 rounded-xl px-4 py-2.5">
-                                        <span className="text-amber-400 text-xs">🔒</span>
-                                        <p className="text-amber-300/80 text-[11px] font-semibold">Your ₹999/mo rate locks in on signup — forever</p>
+                                        <span className="text-amber-400 text-xs">✓</span>
+                                        <p className="text-amber-300/80 text-[11px] font-semibold">14 days free. Coach plan ₹2,500/mo after that.</p>
                                     </div>
                                 )}
 

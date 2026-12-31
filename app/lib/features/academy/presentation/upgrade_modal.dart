@@ -27,8 +27,8 @@ const _plans = [
     name: 'Coach',
     cap: 'Up to 60 athletes',
     note: 'For a single coach or small academy',
-    month: '₹1,999',
-    year: '₹19,999',
+    month: '₹2,500',
+    year: '₹25,000',
     colour: Tw.emerald500,
   ),
   (
