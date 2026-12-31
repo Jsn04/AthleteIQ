@@ -24,8 +24,8 @@ function Drill({ drill, open, onToggle, onSwap, swapping }) {
   }
   return (
     <li className="bg-gray-700/40 rounded-xl overflow-hidden">
-      <button onClick={onToggle} aria-expanded={open} className="w-full flex items-center gap-4 text-left p-3 hover:bg-gray-700/70 transition">
-        <img src={picture(drill.lesson)} alt="" loading="lazy" className="w-24 h-20 object-cover rounded-lg bg-gray-600 flex-none" />
+      <button onClick={onToggle} aria-expanded={open} className="w-full flex items-center gap-3 sm:gap-4 text-left p-3 hover:bg-gray-700/70 transition">
+        <img src={picture(drill.lesson)} alt="" loading="lazy" className="w-20 h-16 sm:w-24 sm:h-20 object-cover rounded-lg bg-gray-600 flex-none" />
         <span className="flex-1 min-w-0">
           <span className="block font-bold text-white">{drill.name}</span>
           <span className="block text-purple-300 text-sm font-bold mt-0.5">{dose(drill)}</span>
