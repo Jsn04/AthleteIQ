@@ -11,7 +11,7 @@ log = logging.getLogger(__name__)
 
 
 @router.post("")
-async def mark_attendance(payload: dict):
+def mark_attendance(payload: dict):
     require_active_trial(payload.get("academy_id"))
     try:
         academy_id   = payload.get("academy_id")
@@ -34,7 +34,7 @@ async def mark_attendance(payload: dict):
 
 
 @router.get("/today")
-async def get_today_attendance(academy_id: str = Query(...)):
+def get_today_attendance(academy_id: str = Query(...)):
     try:
         today = date.today().isoformat()
         res = safe_query(
@@ -51,7 +51,7 @@ async def get_today_attendance(academy_id: str = Query(...)):
 
 
 @router.get("/{athlete_name}")
-async def get_athlete_attendance(athlete_name: str, academy_id: str = Query(...)):
+def get_athlete_attendance(athlete_name: str, academy_id: str = Query(...)):
     try:
         res = safe_query(
             lambda sb: sb.table("attendance_logs")

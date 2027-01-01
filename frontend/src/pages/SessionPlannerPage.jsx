@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
 import { readyText } from '../components/common/risk';
 import axios from 'axios';
+import { useLive, useSquad } from '../data';
 import API_BASE_URL from '../config';
 import SessionPlanOutput from '../components/SessionPlanOutput';
 import SkatingSession from '../components/skating/SkatingSession';
 import SkatingWeek from '../components/skating/SkatingWeek';
 import { EXTRAS, LESSONS, outline, screenPicture } from '../components/skating/lessons';
 import TopLoader from '../components/common/TopLoader';
-import LoadingSkeleton from '../components/common/LoadingSkeleton';
 
 const API = API_BASE_URL;
 const getAcademyId = () => localStorage.getItem('academyId') || '';
@@ -151,7 +151,6 @@ export default function SessionPlannerPage() {
   const [targetMuscles, setTargetMuscles] = useState([]);
 
   // Speed skating: sessions from our own drill library, offered to a squad with skaters
-  const [hasSkaters, setHasSkaters] = useState(false);
   const [speed, setSpeed] = useState(false);
   const [parts, setParts] = useState(['stride']);
   const [span, setSpan] = useState('session');       // 'session', 'off' or 'week'
@@ -163,83 +162,39 @@ export default function SessionPlannerPage() {
   const [add, setAdd] = useState(['sprint', 'pace', 'game']);   // what comes next to the drills
 
   // Gym member picker state
-  const [allMembers, setAllMembers] = useState([]);
   const [primaryMember, setPrimaryMember] = useState('');
   const [extraMembers, setExtraMembers] = useState([]);
   const [showExtraPicker, setShowExtraPicker] = useState(false);
 
   // Data state
-  const [squadSummary, setSquadSummary] = useState(null);
-  const [loadingSquad, setLoadingSquad] = useState(true);
 
   // Plan state
   const [plan, setPlan] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // ── Load members / squad summary on mount ─────────────────────────────────
-  useEffect(() => {
-    const loadSquad = async () => {
-      try {
-        const res = await axios.get(`${API}/athletes`, {
-          params: { academy_id: academyId }
-        });
-
-        const athletes = coachSport
-          ? res.data.filter(a =>
-            (a.sport || '').toLowerCase() === coachSport.toLowerCase()
-          )
-          : res.data;
-
-        setHasSkaters(!isGym && athletes.some(a => (a.sport || '').toLowerCase() === 'skating'));
-
-        if (isGym) {
-          setAllMembers(athletes);
-          setLoadingSquad(false);
-          return;
-        }
-
-        // Sport: load insights to compute readiness flags
-        const insightResults = await Promise.allSettled(
-          athletes.map(a =>
-            axios.get(`${API}/ai/insights/${encodeURIComponent(a.name)}`, {
-              params: { academy_id: academyId }
-            })
-          )
-        );
-
-        let restCount = 0, modifiedCount = 0, pushCount = 0;
-        let totalReadiness = 0, known = 0;
-
-        insightResults.forEach(result => {
-          if (result.status === 'fulfilled') {
-            const score = result.value.data?.score;
-            if (score == null) return; // nothing recent to go on
-            known++;
-            const risk = result.value.data?.risk ?? 'unknown';
-            totalReadiness += score;
-            if (score < 45 || risk === 'red') restCount++;
-            else if (score < 60 || risk === 'yellow') modifiedCount++;
-            else if (score >= 85) pushCount++;
-          }
-        });
-
-        setSquadSummary({
-          total: athletes.length,
-          avgReadiness: known ? Math.round(totalReadiness / known) : null,
-          restCount,
-          modifiedCount,
-          pushCount,
-        });
-      } catch (err) {
-        console.error('Failed to load squad summary:', err);
-      } finally {
-        setLoadingSquad(false);
-      }
+  // ── Members / squad ──────────────────────────────────────────────────────
+  // The page is there at once. The squad's readiness fills in behind it.
+  const squad = useLive('/athletes', { academy_id: academyId });
+  const allMembers = useMemo(() => (squad.data || []).filter(a => !coachSport
+    || (a.sport || '').toLowerCase() === coachSport.toLowerCase()), [squad.data, coachSport]);
+  const loadingSquad = squad.loading;
+  const hasSkaters = !isGym && allMembers.some(a => (a.sport || '').toLowerCase() === 'skating');
+  const { insights } = useSquad(academyId, isGym ? [] : allMembers.map(a => a.name), { kinds: ['insights'] });
+  const squadSummary = useMemo(() => {
+    if (isGym || !squad.data) return null;
+    const known = allMembers.map(a => insights[a.name]).filter(i => i?.score != null);
+    const count = (test) => known.filter(i => test(i.score, i.risk ?? 'unknown')).length;
+    const rest = (score, risk) => score < 45 || risk === 'red';
+    const easier = (score, risk) => !rest(score, risk) && (score < 60 || risk === 'yellow');
+    return {
+      total: allMembers.length,
+      avgReadiness: known.length ? Math.round(known.reduce((n, i) => n + i.score, 0) / known.length) : null,
+      restCount: count(rest),
+      modifiedCount: count(easier),
+      pushCount: count((score, risk) => !rest(score, risk) && !easier(score, risk) && score >= 85),
     };
-
-    loadSquad();
-  }, [academyId, coachSport, isGym]);
+  }, [isGym, squad.data, allMembers, insights]);
 
   // ── Generate plan ─────────────────────────────────────────────────────────
   // The week stays on this device until the coach makes a new one.
@@ -280,7 +235,7 @@ export default function SessionPlannerPage() {
         coach_id: coachId,
         academy_id: academyId,
         coach_input: { parts, add, level, duration, skate_days: skateDays, off_days: offDays, race_day: raceDay === '' ? null : Number(raceDay) },
-      }) : await axios.post(`${API}/session-planner/generate`, {
+      }, { timeout: 90000 }) : await axios.post(`${API}/session-planner/generate`, {
         coach_id: coachId,
         academy_id: academyId,
         coach_input: speed ? {
@@ -294,7 +249,7 @@ export default function SessionPlannerPage() {
           match_proximity: isGym ? 'no_match' : matchProximity,
           ...(isGym && { academy_type: 'gym', member_names: selectedMembers }),
         }
-      });
+      }, { timeout: 90000 });
 
       if (res.data.status === 'rate_limited') {
         setError(res.data.message);
@@ -318,16 +273,6 @@ export default function SessionPlannerPage() {
       setLoading(false);
     }
   };
-
-  // ── Loading state (only show skeleton for sport — gym is instant) ─────────
-  if (loadingSquad && !isGym) return (
-    <div className="min-h-screen bg-gray-900 text-white p-6 md:p-8">
-      <TopLoader loading={loadingSquad} />
-      <div className="max-w-[1480px] mx-auto">
-        <LoadingSkeleton type="session-planner" />
-      </div>
-    </div>
-  );
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-6 md:p-8">

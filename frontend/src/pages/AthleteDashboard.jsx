@@ -1,17 +1,15 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
-import api from '../api';
-import { checkedInToday } from '../components/checkin/metrics';
+import { aiPath, useLive } from '../data';
 import StatCard from '../components/common/StatCard';
 import RiskBadge from '../components/common/RiskBadge';
 import Performance from '../components/performance/Performance';
 import { levelText, readyFill, readyText } from '../components/common/risk';
 import Figure from '../components/motion/Figure';
 import WhenSeen from '../components/motion/WhenSeen';
-import LoadingSkeleton from '../components/common/LoadingSkeleton';
-import AthleteSidebar from '../components/common/AthleteSidebar';
-import ChatPanel from '../components/common/ChatPanel';
+import AthleteShell from '../components/common/AthleteShell';
+import { isGymAcademy } from '../homeRoutes';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer
@@ -22,73 +20,36 @@ export default function AthleteDashboard() {
   const athleteName = localStorage.getItem('athleteName') || '';
   const athleteSport = localStorage.getItem('athleteSport') || '';
 
-  const [history, setHistory] = useState([]);
-  const [doneToday, setDoneToday] = useState(false);
-  const [insight, setInsight] = useState(null);
-  const [injuryRisk, setInjuryRisk] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [athleteProfile, setAthleteProfile] = useState(null);
-  const [showChat, setShowChat] = useState(false);
-  const [injuries, setInjuries] = useState([]);
 
-  const fetchData = useCallback(async (isSilent = false) => {
-    if (!isSilent) setLoading(true);
-    try {
-      const academyId = localStorage.getItem('academyId') || '';
-      const [histRes, insRes, injRes] = await Promise.allSettled([
-        api.get(`/wellness/history/${encodeURIComponent(athleteName)}`, { params: { academy_id: academyId } }),
-        api.get(`/ai/insights/${encodeURIComponent(athleteName)}`, { params: { academy_id: academyId } }),
-        api.get(`/ai/injury-risk/${encodeURIComponent(athleteName)}`, { params: { academy_id: academyId } }),
-      ]);
+  // Each part arrives on its own, so a slow score never holds up the page.
+  const here = { academy_id: localStorage.getItem('academyId') || '' };
+  const mine = { academy_id: here.academy_id };
+  const who = encodeURIComponent(athleteName);
+  const past = useLive(athleteName && `/wellness/history/${who}`, here, { every: 30000 });
+  const score = useLive(athleteName && aiPath('insights', athleteName), mine, { every: 60000, timeout: 30000 });
+  const danger = useLive(athleteName && aiPath('risks', athleteName), mine, { every: 60000, timeout: 30000 });
+  const squad = useLive('/athletes', mine);
+  const hurt = useLive(athleteName && `/injuries/${who}`, mine);
 
-      if (histRes.status === 'fulfilled' && histRes.value.data.history) {
-        const formatted = histRes.value.data.history.slice().reverse().map((c, i) => ({
-          day: `Day ${i + 1}`,
-          date: new Date(c.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
-          energy: c.energy,
-          sleep: c.sleep,
-          soreness: c.soreness,
-          mood: c.mood,
-        }));
-        setHistory(formatted);
-        setDoneToday(checkedInToday(histRes.value.data.history));
-      }
-      if (insRes.status === 'fulfilled') setInsight(insRes.value.data);
-      if (injRes.status === 'fulfilled') setInjuryRisk(injRes.value.data);
-
-      try {
-        const profileRes = await api.get(`/athletes`, { params: { academy_id: academyId } });
-        const found = profileRes.data.find(a => a.name.toLowerCase() === athleteName.toLowerCase());
-        if (found) setAthleteProfile(found);
-      } catch { }
-
-      try {
-        const injuriesRes = await api.get(
-          `/injuries/${encodeURIComponent(athleteName)}`,
-          { params: { academy_id: academyId } }
-        );
-        setInjuries(injuriesRes.data || []);
-      } catch { setInjuries([]); }
-    } catch (err) {
-      console.error('Dashboard fetch error:', err);
-    } finally { setLoading(false); }
-  }, [athleteName]);
+  const insight = score.data || null;
+  const injuryRisk = danger.data || null;
+  const injuries = hurt.data || [];
+  const athleteProfile = (squad.data || []).find(a => a.name.toLowerCase() === athleteName.toLowerCase()) || null;
+  const rows = useMemo(() => past.data?.history || [], [past.data]);
+  const history = useMemo(() => rows.slice().reverse().map((c, i) => ({
+    day: `Day ${i + 1}`,
+    date: new Date(c.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+    created_at: c.created_at,
+    energy: c.energy,
+    sleep: c.sleep,
+    soreness: c.soreness,
+    mood: c.mood,
+  })), [rows]);
 
   useEffect(() => {
-    if (!athleteName) { navigate('/login'); return; }
-    if ((localStorage.getItem('academyType') || 'sport') === 'gym') {
-      navigate('/gym-member-dashboard', { replace: true });
-      return;
-    }
-    fetchData();
-    const iv = setInterval(() => fetchData(true), 30000);
-    return () => clearInterval(iv);
-  }, [athleteName, navigate, fetchData]);
-
-  const handleLogout = () => {
-    ['role', 'athleteName', 'athleteSport'].forEach(k => localStorage.removeItem(k));
-    navigate('/login');
-  };
+    if (!athleteName) navigate('/login');
+    else if (isGymAcademy()) navigate('/gym-member-dashboard', { replace: true });
+  }, [athleteName, navigate]);
 
   const avgOf = (key) => {
     if (!history.length) return '—';
@@ -106,26 +67,8 @@ export default function AthleteDashboard() {
     readiness: parseFloat(((h.energy + h.sleep + (10 - h.soreness) + h.mood) / 4).toFixed(1)),
   }));
 
-  if (loading && !history.length) return (
-    <div className="min-h-screen bg-gray-900 p-4 md:p-8">
-      <div className="fade-in max-w-6xl mx-auto">
-        <LoadingSkeleton type="profile" />
-      </div>
-    </div>
-  );
-
   return (
-    <div className="min-h-screen bg-gray-900 text-white lg:flex">
-      <AthleteSidebar onLogout={handleLogout} items={[
-        { key: 'home', label: 'Dashboard', to: '/athlete-dashboard', current: true },
-        { key: 'checkin', label: doneToday ? 'Check in again' : 'Check in', to: '/checkin', main: !doneToday },
-        { key: 'vitals', label: 'Vitals Scan', to: '/vitals' },
-        { key: 'meditate', label: 'Meditate', to: '/meditation' },
-        { key: 'messages', label: 'Messages', onClick: () => setShowChat(true) },
-        { key: 'profile', label: 'Profile', to: '/my-profile' },
-      ]} />
-      <div className="flex-1 min-w-0 p-4 md:p-8">
-      <div className="page-enter max-w-6xl mx-auto">
+    <AthleteShell current="home" wait={past.loading} problem={past.failed && { what: 'Your dashboard', retry: past.reload }}>
 
         {/* Header */}
         <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
@@ -404,17 +347,6 @@ export default function AthleteDashboard() {
             </div>
           </div>
         )}
-      </div>
-      </div>
-
-      {showChat && (
-        <ChatPanel
-          academyId={localStorage.getItem('academyId') || ''}
-          athleteName={athleteName}
-          sender="athlete"
-          onClose={() => setShowChat(false)}
-        />
-      )}
-    </div>
+    </AthleteShell>
   );
 }

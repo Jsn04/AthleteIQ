@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api';
+import { forget } from '../data';
 import { checkedInToday } from '../components/checkin/metrics';
 import { forgetNewAcademyPassword, newAcademyPassword, noteFirstPassword } from '../components/squad/CoachPassword';
 import logo from '../assets/athleteiq_logo.svg';
@@ -24,7 +25,7 @@ function Login() {
   const navigate = useNavigate();
   const isGym = (localStorage.getItem('academyType') || 'sport') === 'gym';
 
-  useEffect(() => { }, []);
+  useEffect(() => { forget(); }, []); // nothing of the last person stays
 
   const handleLogin = async () => {
     setError('');

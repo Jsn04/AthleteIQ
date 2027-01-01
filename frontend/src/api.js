@@ -51,6 +51,8 @@ const broadcastPaymentRequired = (error) => {
 };
 
 api.interceptors.response.use((res) => res, broadcastPaymentRequired);
+// No request on any page may wait forever.
+axios.defaults.timeout = 20000;
 // Pages that still import axios directly need the same handling.
 axios.interceptors.response.use((res) => res, broadcastPaymentRequired);
 

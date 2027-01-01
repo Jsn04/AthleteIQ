@@ -5,7 +5,7 @@ import re
 import time
 from datetime import datetime, timezone
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from db import safe_query, get_client
 from trial import check_trial_access
@@ -854,6 +854,38 @@ _RISK_TIER_TO_LEVEL = {
 }
 
 
+def _ready_insight(cached: dict):
+    """A stored answer as the pages expect it, or None when it is too old to use."""
+    cached_at = datetime.fromisoformat(cached["created_at"].replace("Z", "+00:00"))
+    age_hours = (datetime.now(timezone.utc) - cached_at).total_seconds() / 3600
+    if age_hours >= 12:
+        return None
+
+    metrics = cached.get("metrics") or {}
+    # Invalidate cache entries saved before baseline system was added
+    # those from before the advice was written in plain words, and those
+    # scored before the two scores agreed with each other.
+    if any(k not in metrics for k in ("baseline_days", "readiness_trend", "athlete_advice", "level")):
+        return None
+    athlete_message = metrics.get("athlete_message", "")
+    return {
+        "insight": cached["insight"],
+        "metrics": metrics,
+        "score": metrics.get("readiness"),
+        "risk": metrics["level"],
+        "athlete_message": athlete_message,
+        "athlete_advice": metrics.get("athlete_advice", ""),
+        "coach_advice": metrics.get("coach_advice", ""),
+        "cached": True,
+        "cache_age_mins": round(age_hours * 60),
+        "baseline_active": metrics.get("baseline_active", False),
+        "baseline_days": metrics.get("baseline_days", 0),
+        "confidence": metrics.get("confidence", {}),
+        "weight_split": metrics.get("weight_split", "60/40"),
+        "deviations": metrics.get("deviations", {}),
+    }
+
+
 async def _get_cached_insight(athlete_name: str, academy_id: str):
     try:
         result = await asyncio.to_thread(
@@ -865,37 +897,7 @@ async def _get_cached_insight(athlete_name: str, academy_id: str):
                 .execute()
             )
         )
-        if not result.data:
-            return None
-        cached    = result.data[0]
-        cached_at = datetime.fromisoformat(cached["created_at"].replace("Z", "+00:00"))
-        age_hours = (datetime.now(timezone.utc) - cached_at).total_seconds() / 3600
-        if age_hours >= 12:
-            return None
-
-        metrics = cached.get("metrics") or {}
-        # Invalidate cache entries saved before baseline system was added
-        # those from before the advice was written in plain words, and those
-        # scored before the two scores agreed with each other.
-        if any(k not in metrics for k in ("baseline_days", "readiness_trend", "athlete_advice", "level")):
-            return None
-        athlete_message = metrics.get("athlete_message", "")
-        return {
-            "insight": cached["insight"],
-            "metrics": metrics,
-            "score": metrics.get("readiness"),
-            "risk": metrics["level"],
-            "athlete_message": athlete_message,
-            "athlete_advice": metrics.get("athlete_advice", ""),
-            "coach_advice": metrics.get("coach_advice", ""),
-            "cached": True,
-            "cache_age_mins": round(age_hours * 60),
-            "baseline_active": metrics.get("baseline_active", False),
-            "baseline_days": metrics.get("baseline_days", 0),
-            "confidence": metrics.get("confidence", {}),
-            "weight_split": metrics.get("weight_split", "60/40"),
-            "deviations": metrics.get("deviations", {}),
-        }
+        return _ready_insight(result.data[0]) if result.data else None
     except Exception:
         return None
 
@@ -941,6 +943,20 @@ def _sanitise_verdict(result: dict) -> dict:
     return result
 
 
+def _ready_injury_risk(cached: dict):
+    """A stored injury risk as the pages expect it, or None when it is too old to use."""
+    cached_at = datetime.fromisoformat(cached["created_at"].replace("Z", "+00:00"))
+    age_hours = (datetime.now(timezone.utc) - cached_at).total_seconds() / 3600
+    if age_hours >= 12:
+        return None
+    if "level" not in (cached["result"].get("metrics") or {}):
+        return None
+    return _sanitise_verdict(
+        {**cached["result"], "cached": True,
+         "cache_age_mins": round(age_hours * 60)}
+    )
+
+
 def _get_cached_injury_risk(athlete_name: str, academy_id: str):
     try:
         result = safe_query(
@@ -950,19 +966,7 @@ def _get_cached_injury_risk(athlete_name: str, academy_id: str):
             .eq("academy_id", academy_id)
             .execute()
         )
-        if not result.data:
-            return None
-        cached    = result.data[0]
-        cached_at = datetime.fromisoformat(cached["created_at"].replace("Z", "+00:00"))
-        age_hours = (datetime.now(timezone.utc) - cached_at).total_seconds() / 3600
-        if age_hours >= 12:
-            return None
-        if "level" not in (cached["result"].get("metrics") or {}):
-            return None
-        return _sanitise_verdict(
-            {**cached["result"], "cached": True,
-             "cache_age_mins": round(age_hours * 60)}
-        )
+        return _ready_injury_risk(result.data[0]) if result.data else None
     except Exception:
         return None
 
@@ -1201,6 +1205,38 @@ SCORE: [{metrics['readiness']}]"""
         except Exception:
             return {"insight": "Insight temporarily unavailable", "risk": "unknown",
                     "score": None, "cached": False, "error": True}
+
+
+def _stored_scores(table: str, columns: str, academy_id: str, ready) -> dict:
+    """{athlete: answer} for every stored answer that is still good."""
+    try:
+        rows = safe_query(
+            lambda sb: sb.table(table).select(columns).eq("academy_id", academy_id).execute()
+        ).data or []
+    except Exception as e:
+        log.warning("squad-scores could not read %s: %s", table, e)
+        return {}
+    found = {}
+    for row in rows:
+        try:
+            answer = ready(row)
+        except Exception:
+            answer = None
+        if answer:
+            found[row["athlete_name"]] = answer
+    return found
+
+
+@router.get("/squad-scores")
+def get_squad_scores(academy_id: str = Query(...)):
+    """Everything already worked out for a squad, in one go. An athlete who is
+    missing here has nothing stored and is asked for on their own."""
+    if not check_trial_access(academy_id):
+        return {"insights": {}, "risks": {}}
+    return {
+        "insights": _stored_scores("ai_insights_cache", "athlete_name, insight, metrics, created_at", academy_id, _ready_insight),
+        "risks": _stored_scores("ai_injury_cache", "athlete_name, result, created_at", academy_id, _ready_injury_risk),
+    }
 
 
 @router.get("/squad-insights")

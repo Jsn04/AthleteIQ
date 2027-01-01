@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
 import UpgradeModal from './UpgradeModal';
+import { homeForRole } from '../homeRoutes';
 import logo from '../assets/athleteiq_logo.svg';
 
 export default function AcademyProfile() {
     const navigate = useNavigate();
+    const role = localStorage.getItem('role');
+    const home = homeForRole(role);
     const [showUpgrade, setShowUpgrade] = useState(false);
 
     const academyName = localStorage.getItem('academyName') || 'Unknown Academy';
@@ -25,13 +28,13 @@ export default function AcademyProfile() {
                 {/* Header */}
                 <div className="flex items-center justify-between mb-8">
                     <div>
-                        <img src={logo} alt="AthleteIQ" className="h-16 w-auto mb-4 cursor-pointer" onClick={() => navigate('/dashboard')} />
+                        <img src={logo} alt="AthleteIQ" className="h-16 w-auto mb-4 cursor-pointer" onClick={() => navigate(home)} />
                         <Title className="text-3xl font-black tracking-tight">Academy Profile</Title>
                         <p className="text-gray-500 text-sm mt-1">Your academy details and plan</p>
                     </div>
-                    <button onClick={() => navigate('/dashboard')}
+                    <button onClick={() => navigate(home)}
                         className="border border-gray-600 text-gray-400 px-4 py-2 rounded-xl text-sm hover:border-blue-500 hover:text-blue-400 transition">
-                        ← Dashboard
+                        {role ? '← Dashboard' : '← Back'}
                     </button>
                 </div>
 

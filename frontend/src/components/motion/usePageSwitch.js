@@ -18,6 +18,8 @@ export default function usePageSwitch() {
     const [shown, setShown] = useState(location);
     const latest = useRef(location);
     latest.current = location;
+    const shownNow = useRef(shown);
+    shownNow.current = shown;
 
     useLayoutEffect(() => {
         if (location === shown) return;
@@ -35,6 +37,15 @@ export default function usePageSwitch() {
         });
         move.ready.catch(() => { });    // skipped by a newer switch: expected
         move.finished.catch(() => { });
+        move.updateCallbackDone.catch(() => { });
+        // A busy or covered window can keep the browser from starting the
+        // transition at all. The page must change anyway.
+        const late = setTimeout(() => {
+            if (shownNow.current === latest.current) return;
+            move.skipTransition();
+            setShown(latest.current);
+        }, 450);
+        move.updateCallbackDone.finally(() => clearTimeout(late)).catch(() => { });
         // Only a new location starts a switch; `shown` changing ends one.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [location]);

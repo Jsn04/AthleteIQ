@@ -2,6 +2,7 @@ import logo from '../assets/athleteiq_logo.svg';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { forget } from '../data';
 import API_BASE_URL from '../config';
 import RisingWords from '../components/motion/RisingWords';
 import CountUp from '../components/motion/CountUp';
@@ -26,7 +27,7 @@ export default function AcademyLogin() {
     const navigate = useNavigate();
     const formRef = useRef(null);
 
-    useEffect(() => { setTimeout(() => setMounted(true), 50); }, []);
+    useEffect(() => { forget(); setTimeout(() => setMounted(true), 50); }, []);
     useEffect(() => {
         axios.get(`${API}/auth/founding-status`)
             .then(res => setStats(res.data))
@@ -45,11 +46,11 @@ export default function AcademyLogin() {
             const res = await axios.post(`${API}/auth/academy-login`, {
                 email: email.trim(),
                 password,
-            });
+            }, { timeout: 90000 });
             storeAndGo(res.data);
         } catch (err) {
             const detail = err.response?.data?.detail;
-            setError(typeof detail === 'string' ? detail : 'Login failed. Check your credentials.');
+            setError(typeof detail === 'string' ? detail : err.response ? 'Login failed. Check your credentials.' : 'No answer from the server. Check your connection and try again.');
         } finally { setLoading(false); }
     };
 
@@ -61,7 +62,7 @@ export default function AcademyLogin() {
         try {
             const res = await axios.post(`${API}/auth/register-academy`, {
                 name: name.trim(), email: email.trim().toLowerCase(), password, academy_type: academyType,
-            });
+            }, { timeout: 90000 });
             setSuccess(`Academy "${name.trim()}" created! Signing you in...`);
             setTimeout(() => storeAndGo(res.data), 1200);
         } catch (err) {

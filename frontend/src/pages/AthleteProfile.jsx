@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import WhenSeen from '../components/motion/WhenSeen';
 import { useParams, useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
 import { coachHome, isGymAcademy } from '../homeRoutes';
 import { GymLogModal } from './GymTrainerDashboard';
-import axios from 'axios';
-import API_BASE_URL from '../config';
+import api from '../api';
+import { aiPath, useLive } from '../data';
+import DidntLoad from '../components/common/DidntLoad';
 import { levelText, readyText } from '../components/common/risk';
 import StatCard from '../components/common/StatCard';
 import RiskBadge from '../components/common/RiskBadge';
@@ -30,17 +31,8 @@ function AthleteProfile() {
   const academyId = getAcademyId();
   const isGym = isGymAcademy();
 
-  const [history, setHistory] = useState([]);
-  const [trainingLogs, setTrainingLogs] = useState([]);
-  const [insight, setInsight] = useState(null);
-  const [injuryRisk, setInjuryRisk] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('7D');
-  const [error, setError] = useState(null);
   const [showBulkModal, setShowBulkModal] = useState(false);
-  const [injuries, setInjuries] = useState([]);
-  const [attendanceLog, setAttendanceLog] = useState([]);
-  const [record, setRecord] = useState(undefined); // undefined while loading, null when it failed
   const [showInjuryModal, setShowInjuryModal] = useState(false);
   const [showMlRisk, setShowMlRisk] = useState(false);
   const [injuryForm, setInjuryForm] = useState({
@@ -54,100 +46,56 @@ function AthleteProfile() {
   const [savingInjury, setSavingInjury] = useState(false);
   const [showWeeklyReport, setShowWeeklyReport] = useState(false);
 
-  const prevCheckinsRef = useRef(null);
-  const retryTimerRef = useRef(null);
-  const [fetchTick, setFetchTick] = useState(0);
-  const [partialLoad, setPartialLoad] = useState(false);
   const [logged, setLogged] = useState(0); // a new session can carry a new rating
 
-  const fetchData = useCallback(async (isSilent = false, bustCache = false) => {
-    if (!isSilent) setLoading(true);
-    setError(null);
-    try {
-      // Clear backend cache first when explicitly requested
-      if (bustCache) {
-        try {
-          await axios.delete(
-            `${API_BASE_URL}/ai/cache/${encodeURIComponent(name)}`,
-            { params: { academy_id: academyId } }
-          );
-        } catch { /* ignore — cache clear is best-effort */ }
-      }
-      const params = { academy_id: academyId };
-      const [historyRes, logsRes, insightRes, injuryRes] = await Promise.allSettled([
-        axios.get(`${API_BASE_URL}/wellness/history/${encodeURIComponent(name)}`, { params }),
-        axios.get(`${API_BASE_URL}/wellness/training-log/${encodeURIComponent(name)}`, { params }),
-        axios.get(`${API_BASE_URL}/ai/insights/${encodeURIComponent(name)}`, { params }),
-        axios.get(`${API_BASE_URL}/ai/injury-risk/${encodeURIComponent(name)}`, { params }),
-      ]);
+  // Each part arrives on its own, so a slow score never holds up the page.
+  const here = { academy_id: academyId };
+  const who = encodeURIComponent(name);
+  const past = useLive(`/wellness/history/${who}`, here, { every: 30000 });
+  const sessions = useLive(isGym ? null : `/wellness/training-log/${who}`, here, { every: 60000 });
+  const score = useLive(aiPath('insights', name), here, { every: 60000, timeout: 30000 });
+  const danger = useLive(aiPath('risks', name), here, { every: 60000, timeout: 30000 });
+  const hurt = useLive(`/injuries/${who}`, here, { every: 60000 });
+  const came = useLive(`/attendance/${who}`, here);
+  const squad = useLive('/athletes', here);
 
-      if (historyRes.status === 'fulfilled') {
-        const allRows = historyRes.value.data.history || [];
-        // Gym sessions share the checkins table with member self check-ins.
-        // `logged_by` separates them: trainer rows carry no wellness scores.
-        const rawHistory = allRows.filter(c => !c.logged_by);
-        if (isGym) setTrainingLogs(allRows.filter(c => c.logged_by === 'trainer'));
-        const chronological = [...rawHistory].reverse();
-        const formatted = chronological.map((c) => ({
-          date: new Date(c.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
-          energy: c.energy,
-          sleep: c.sleep,
-          soreness: c.soreness,
-          mood: c.mood,
-          readiness: parseFloat(((c.energy + c.sleep + (10 - c.soreness) + c.mood) / 4).toFixed(1)),
-          notes: c.notes || '',
-          created_at: c.created_at,
-        }));
-        setHistory(formatted);
-        prevCheckinsRef.current = JSON.stringify(rawHistory);
-      }
-      if (!isGym && logsRes.status === 'fulfilled') setTrainingLogs([...logsRes.value.data.logs || []].reverse());
-      if (insightRes.status === 'fulfilled') setInsight(insightRes.value.data);
-      if (injuryRes.status === 'fulfilled') setInjuryRisk(injuryRes.value.data);
+  const { loading } = past;
+  const insight = score.data || null;
+  const injuryRisk = danger.data || null;
+  const injuries = hurt.data || [];
+  const attendanceLog = came.data || [];
+  // undefined while loading, null when it failed
+  const record = squad.data ? squad.data.find(a => sameName(a.name, name)) || null : squad.failed ? null : undefined;
 
-      // Flag a partial load if any of the AI panels came back rejected. A follow-up
-      // effect schedules a fast retry so readiness + injury risk don't stay blank
-      // while waiting for a 429 or stale Supabase connection to clear.
-      setPartialLoad(
-        insightRes.status !== 'fulfilled' ||
-        injuryRes.status !== 'fulfilled'
-      );
-      setFetchTick(t => t + 1);
+  // Gym sessions share the checkins table with member self check-ins.
+  // `logged_by` separates them: trainer rows carry no wellness scores.
+  const history = useMemo(() => (past.data?.history || []).filter(c => !c.logged_by).reverse().map((c) => ({
+    date: new Date(c.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+    energy: c.energy,
+    sleep: c.sleep,
+    soreness: c.soreness,
+    mood: c.mood,
+    readiness: parseFloat(((c.energy + c.sleep + (10 - c.soreness) + c.mood) / 4).toFixed(1)),
+    notes: c.notes || '',
+    created_at: c.created_at,
+  })), [past.data]);
+  const trainingLogs = useMemo(() => (isGym
+    ? (past.data?.history || []).filter(c => c.logged_by === 'trainer')
+    : [...(sessions.data?.logs || [])].reverse()), [isGym, past.data, sessions.data]);
 
-      try {
-        const injuriesRes = await axios.get(
-          `${API_BASE_URL}/injuries/${encodeURIComponent(name)}`,
-          { params: { academy_id: academyId } }
-        );
-        setInjuries(injuriesRes.data || []);
-      } catch { setInjuries([]); }
-
-      try {
-        const attRes = await axios.get(
-          `${API_BASE_URL}/attendance/${encodeURIComponent(name)}`,
-          { params: { academy_id: academyId } }
-        );
-        setAttendanceLog(attRes.data || []);
-      } catch { setAttendanceLog([]); }
-
-      try {
-        const squad = await axios.get(`${API_BASE_URL}/athletes`, { params: { academy_id: academyId } });
-        const mine = (squad.data || []).find(a => sameName(a.name, name));
-        setRecord(was => mine || was || null);
-      } catch { setRecord(was => was || null); }
-
-    } catch (err) {
-      console.error('Error fetching athlete details:', err);
-      setError('Failed to load athlete data. Please refresh.');
-    } finally {
-      setLoading(false);
+  const everything = [past, sessions, score, danger, hurt, came, squad];
+  const fetchData = async (_quiet, bustCache = false) => {
+    if (bustCache) {
+      // Best effort: the scores are worked out again instead of read back.
+      await api.delete(`/ai/cache/${who}`, { params: here }).catch(() => { });
     }
-  }, [name, academyId, isGym]);
+    everything.forEach(part => part.reload());
+  };
 
   const handleLogInjury = async () => {
     setSavingInjury(true);
     try {
-      await axios.post(`${API_BASE_URL}/injuries/`, {
+      await api.post('/injuries', {
         ...injuryForm,
         athlete_name: name,
         academy_id: academyId,
@@ -166,32 +114,10 @@ function AthleteProfile() {
 
   const handleUpdateInjuryStatus = async (injuryId, newStatus, notes) => {
     try {
-      await axios.patch(`${API_BASE_URL}/injuries/${injuryId}`, { status: newStatus, notes });
+      await api.patch(`/injuries/${injuryId}`, { status: newStatus, notes });
       fetchData(true);
     } catch (err) { console.error('Status update failed:', err); }
   };
-
-  useEffect(() => {
-    fetchData();
-    const interval = setInterval(() => fetchData(true), 30000);
-    return () => clearInterval(interval);
-  }, [fetchData]);
-
-  // Fast retry when an AI panel fails on first open (Groq 429, stale Supabase
-  // connection, cold start). Without this the coach sees a blank readiness /
-  // recovery card and has to manually refresh 3-4 times. Capped at 5 attempts
-  // (~15s) so a broken backend doesn't turn into a request storm — after that
-  // the normal 30s polling interval takes over.
-  useEffect(() => {
-    if (!partialLoad) return;
-    if (insight && injuryRisk) return;
-    if (fetchTick > 5) return;
-    if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
-    retryTimerRef.current = setTimeout(() => fetchData(true), 3000);
-    return () => {
-      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
-    };
-  }, [partialLoad, fetchTick, insight, injuryRisk, fetchData]);
 
   const filteredHistory = (() => {
     const n = timeRange === '7D' ? 7 : timeRange === '14D' ? 14 : timeRange === '30D' ? 30 : 999;
@@ -208,19 +134,12 @@ function AthleteProfile() {
       }, 0)
     : 0;
 
-  if (loading && history.length === 0) return (
-    <div className="min-h-screen bg-gray-900 p-4 md:p-8">
+  if (loading || past.failed) return (
+    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
       <div className="fade-in max-w-6xl mx-auto">
-        <LoadingSkeleton type="profile" />
-      </div>
-    </div>
-  );
-
-  if (error) return (
-    <div className="min-h-screen bg-gray-950 p-6 flex items-center justify-center">
-      <div className="text-center">
-        <p className="text-rose-400 font-bold mb-4">{error}</p>
-        <button onClick={() => fetchData(false)} className="bg-blue-600 text-white px-6 py-3 rounded-xl font-bold text-sm">Retry</button>
+        <button onClick={() => navigate(coachHome())} className="text-gray-500 hover:text-white font-bold text-sm uppercase mb-6 transition">← Back</button>
+        <h1 className="text-3xl md:text-5xl font-black tracking-tight mb-8">{name}</h1>
+        {past.failed ? <DidntLoad what={name} onRetry={() => fetchData()} /> : <LoadingSkeleton type="profile" />}
       </div>
     </div>
   );

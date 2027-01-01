@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
 import { coachHome } from '../homeRoutes';
 import axios from 'axios';
+import DidntLoad from '../components/common/DidntLoad';
+import { useLive, useSquad } from '../data';
 import API_BASE_URL from '../config';
 import { requireTrial } from '../utils/trialUtils';
 import Figure from '../components/motion/Figure';
@@ -87,12 +89,9 @@ function AthleteList() {
   const label = isGym ? 'member' : 'athlete';
   const Label = isGym ? 'Member' : 'Athlete';
 
-  const [athletes, setAthletes] = useState([]);
-  const [riskMap, setRiskMap] = useState({});
   // Gyms let a member carry more than one goal, so they are held as a list and
   // stored comma-joined in the same `sport` column a sport academy uses.
   const [form, setForm] = useState({ name: '', sport: OPTIONS[0], age: '', goals: [] });
-  const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(null);
@@ -110,30 +109,12 @@ function AthleteList() {
     }
   }, [coachSport]);
 
-  const fetchAthletes = async () => {
-    try {
-      const res = await axios.get(`${API}/athletes`, { params: { academy_id: academyId } });
-      setAthletes(res.data);
-      const risks = await Promise.allSettled(
-        res.data.map(a =>
-          axios.get(`${API}/ai/injury-risk/${encodeURIComponent(a.name)}`, { params: { academy_id: academyId } })
-            .then(r => ({ name: a.name, data: r.data }))
-            .catch(() => ({ name: a.name, data: null }))
-        )
-      );
-      const map = {};
-      risks.forEach(r => {
-        if (r.status === 'fulfilled' && r.value.data) map[r.value.name] = r.value.data;
-      });
-      setRiskMap(map);
-    } catch (err) {
-      console.error('Error fetching athletes:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const squad = useLive('/athletes', { academy_id: academyId });
+  const athletes = squad.data || [];
+  const { loading } = squad;
+  const { risks: riskMap } = useSquad(academyId, athletes.map(a => a.name), { kinds: ['risks'] });
+  const fetchAthletes = squad.reload;
 
-  useEffect(() => { fetchAthletes(); }, []);
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -142,6 +123,7 @@ function AthleteList() {
     const sportValue = isGym ? form.goals.join(', ') : form.sport.trim();
     if (!form.name.trim() || !sportValue) return;
     setAdding(true);
+    setAddError('');
     try {
       await axios.post(`${API}/athletes?academy_id=${academyId}`, {
         name: form.name.trim(),
@@ -152,6 +134,8 @@ function AthleteList() {
       await fetchAthletes();
     } catch (err) {
       console.error('Error adding athlete:', err);
+      const why = err.response?.data?.detail;
+      setAddError(typeof why === 'string' ? why : 'That did not save. Check your connection and try again.');
     } finally {
       setAdding(false);
     }
@@ -192,7 +176,7 @@ function AthleteList() {
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-6 md:p-8">
-      <div className="page-enter max-w-3xl mx-auto">
+      <div className="page-enter max-w-6xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <div>
             <div className="flex items-center gap-3 flex-wrap">
@@ -322,6 +306,8 @@ function AthleteList() {
 
           {loading ? (
             <LoadingSkeleton type="athlete-list" />
+          ) : squad.failed ? (
+            <DidntLoad what="The list" onRetry={squad.reload} className="border-0" />
           ) : filtered.length === 0 ? (
             <div className="p-10 text-center">
               <p className="text-gray-500 text-sm">

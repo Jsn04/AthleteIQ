@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import api from '../../api';
+import { useLive } from '../../data';
 import { norm } from '../squad/squad';
 
 const GROUPS = [
@@ -20,12 +20,9 @@ function Line({ points, colour }) {
 
 /** Whether the training is working, for the whole team. Each athlete's detail stays on their own page. */
 export default function TeamPerformance({ academyId, sport }) {
-    const [data, setData] = useState(undefined); // undefined while loading, null when it failed
-
-    const load = useCallback(async () => {
-        try { setData((await api.get('/performance', { params: { academy_id: academyId }, timeout: 60000 })).data); } catch { setData((was) => was || null); }
-    }, [academyId]);
-    useEffect(() => { load(); }, [load]);
+    const live = useLive('/performance', { academy_id: academyId }, { timeout: 60000 });
+    const data = live.failed ? null : live.data; // undefined while loading, null when it failed
+    const load = live.reload;
 
     const team = (data?.team || []).filter((t) => !sport || norm(t.sport) === norm(sport));
     const of = (group) => team.filter((t) => t.group === group);
@@ -45,7 +42,7 @@ export default function TeamPerformance({ academyId, sport }) {
             {data === undefined && <p className="text-gray-400 text-sm bg-gray-800 border border-gray-700 rounded-2xl p-8">Reading the team's notes and results.</p>}
             {data === null && (
                 <div className="bg-gray-800 border border-gray-700 rounded-2xl p-8 text-center">
-                    <p className="text-gray-300 mb-4">Performance didn't load.</p>{button('Try again', () => { setData(undefined); load(); }, true)}
+                    <p className="text-gray-300 mb-4">Performance didn't load.</p>{button('Try again', load, true)}
                 </div>
             )}
             {data && !team.length && <p className="text-gray-400 bg-gray-800 border border-gray-700 rounded-2xl p-8">Add athletes to see how they are doing.</p>}

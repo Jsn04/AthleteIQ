@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { athleteHome } from '../homeRoutes';
 import axios from 'axios';
+import AthleteShell from '../components/common/AthleteShell';
 import API_BASE_URL from '../config';
 
 const getAcademyId = () => localStorage.getItem('academyId') || '';
@@ -697,8 +698,9 @@ export default function VitalsScan() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center p-4">
-      <div className="page-enter w-full max-w-sm">
+    <AthleteShell current="vitals" bare>
+    <div className="lg:min-h-screen flex items-center justify-center p-4 sm:p-8">
+      <div className="page-enter w-full max-w-md">
 
         {/* Hidden video + canvas for camera processing */}
         <video ref={videoRef} playsInline muted className="hidden" />
@@ -965,5 +967,6 @@ export default function VitalsScan() {
         )}
       </div>
     </div>
+    </AthleteShell>
   );
 }

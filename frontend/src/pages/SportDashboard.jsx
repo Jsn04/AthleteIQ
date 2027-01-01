@@ -1,51 +1,24 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import React from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
-import axios from 'axios';
-import API_BASE_URL from '../config';
+import DidntLoad from '../components/common/DidntLoad';
+import { useLive, useSquad } from '../data';
 import StatCard from '../components/common/StatCard';
 import { readyText } from '../components/common/risk';
 import RiskBadge from '../components/common/RiskBadge';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import TopLoader from '../components/common/TopLoader';
+import { coachHome } from '../homeRoutes';
 import logo from '../assets/athleteiq_logo.svg';
 
 function SportDashboard() {
   const { sport: sportName } = useParams();
   const academyId = localStorage.getItem('academyId') || '';
   const navigate = useNavigate();
-  const [athletes, setAthletes] = useState([]);
-  const [insights, setInsights] = useState({});
-  const [loading, setLoading] = useState(true);
-
-  const fetchData = useCallback(async (isSilent = false) => {
-    if (!isSilent) setLoading(true);
-    try {
-      const athletesRes = await axios.get(`${API_BASE_URL}/athletes`, { params: { academy_id: academyId } });
-      const filtered = athletesRes.data.filter(a => a.sport.toLowerCase() === sportName.toLowerCase());
-      setAthletes(filtered);
-      setLoading(false); // ← show athletes immediately, don't wait for AI
-
-      // load insights in background one by one
-      filtered.forEach(async (athlete) => {
-        try {
-          const res = await axios.get(`${API_BASE_URL}/ai/insights/${encodeURIComponent(athlete.name)}`, { params: { academy_id: academyId } });
-          setInsights(prev => ({ ...prev, [athlete.name]: res.data }));
-        } catch {
-          setInsights(prev => ({ ...prev, [athlete.name]: null }));
-        }
-      });
-    } catch (err) {
-      console.error('Error fetching sport data:', err);
-      setLoading(false);
-    }
-  }, [sportName, academyId]);
-
-  useEffect(() => {
-    fetchData();
-    const interval = setInterval(() => fetchData(true), 30000);
-    return () => clearInterval(interval);
-  }, [fetchData]);
+  const squad = useLive('/athletes', { academy_id: academyId }, { every: 60000 });
+  const athletes = (squad.data || []).filter(a => (a.sport || '').toLowerCase() === (sportName || '').toLowerCase());
+  const { loading } = squad;
+  const { insights } = useSquad(academyId, athletes.map(a => a.name), { kinds: ['insights'] });
 
   if (loading && athletes.length === 0) return (
     <div className="min-h-screen bg-gray-900 p-4 md:p-8">
@@ -66,7 +39,7 @@ function SportDashboard() {
         {/* Header */}
         <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
             <div className="flex items-center gap-3">
-              <img src={logo} alt="AthleteIQ" className="h-16 w-auto cursor-pointer" onClick={() => navigate('/dashboard')} />
+              <img src={logo} alt="AthleteIQ" className="h-16 w-auto cursor-pointer" onClick={() => navigate(coachHome())} />
               <div>
                 <Title className="text-3xl font-black uppercase tracking-tight">{sportName} Dashboard</Title>
                 <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mt-1">Live Wellness Updates</p>
@@ -85,6 +58,8 @@ function SportDashboard() {
           <StatCard label="Caution" value={sportYellow} color="text-yellow-400" />
           <StatCard label="Status" value="Live" color="text-green-400" />
         </div>
+
+        {squad.failed && <DidntLoad what="The squad" onRetry={squad.reload} className="mb-6" />}
 
         {/* Athlete Grid */}
         <div className="stagger grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

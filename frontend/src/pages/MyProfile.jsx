@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import api from '../api';
-import { athleteHome, isGymAcademy } from '../homeRoutes';
+import { isGymAcademy } from '../homeRoutes';
 import Title from '../components/motion/Title';
-import LoadingSkeleton from '../components/common/LoadingSkeleton';
+import AthleteShell from '../components/common/AthleteShell';
 import PhotoCircle from '../components/profile/PhotoCircle';
 import ChangePassword from '../components/profile/ChangePassword';
 import ProfileFields from '../components/profile/ProfileFields';
@@ -21,7 +21,6 @@ const Section = ({ title, note, children }) => (
 
 /** Everything the academy has on file about this athlete, to read and to change. */
 export default function MyProfile() {
-    const navigate = useNavigate();
     const { state } = useLocation();
     const gym = isGymAcademy();
     const academyId = localStorage.getItem('academyId') || '';
@@ -102,7 +101,7 @@ export default function MyProfile() {
     };
 
     if (row === undefined) return (
-        <div className="min-h-screen bg-gray-900 p-4 md:p-8"><div className="fade-in max-w-2xl mx-auto"><LoadingSkeleton type="profile" /></div></div>
+        <AthleteShell current="profile" wait />
     );
 
     const header = (title, action) => (
@@ -114,20 +113,14 @@ export default function MyProfile() {
     const quiet = 'border border-gray-600 text-gray-400 px-4 py-2 rounded-xl text-sm hover:border-blue-500 hover:text-blue-400 transition';
 
     if (!row) return (
-        <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
-            <div className="page-enter max-w-2xl mx-auto">
-                {header('My profile', <button type="button" className={quiet} onClick={() => navigate(athleteHome())}>← Dashboard</button>)}
-                <div className="bg-gray-800 rounded-2xl p-10 text-center border border-gray-700">
-                    <p className="text-gray-300 text-sm mb-5">Your profile didn't load.</p>
-                    <button type="button" onClick={() => { setRow(undefined); load(); }} className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition">Try again</button>
-                </div>
-            </div>
-        </div>
+        <AthleteShell current="profile" problem={{ what: 'Your profile', retry: () => { setRow(undefined); load(); } }} />
     );
 
+
     if (draft) return (
-        <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
-            <form ref={form} onSubmit={save} noValidate className="page-enter max-w-2xl mx-auto" key="edit">
+        <AthleteShell current="profile" bare>
+        <div className="p-4 md:p-8">
+            <form ref={form} onSubmit={save} noValidate className="page-enter max-w-4xl mx-auto" key="edit">
                 {header('Edit profile', <button type="button" className={quiet} disabled={busy} onClick={() => setDraft(null)}>Cancel</button>)}
                 {EDITABLE.map((s) => (
                     <Section key={s.key} title={gym && s.key === 'sport' ? 'Your goals' : s.title}>
@@ -141,6 +134,7 @@ export default function MyProfile() {
                 </button>
             </form>
         </div>
+        </AthleteShell>
     );
 
     const { missing, percent } = completion(row, gym);
@@ -157,15 +151,17 @@ export default function MyProfile() {
         ? new Date(`${row.date_of_birth.slice(0, 10)}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
     return (
-        <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
-            <div className="page-enter max-w-2xl mx-auto" key="view">
+        <AthleteShell current="profile" bare>
+        <div className="p-4 md:p-8">
+            <div className="page-enter max-w-[1480px] mx-auto" key="view">
                 {header('My profile', (
                     <div className="flex gap-2">
-                        <button type="button" className={quiet} onClick={() => navigate(athleteHome())}>← Dashboard</button>
                         <button type="button" onClick={() => edit(row)} className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-sm font-bold transition">Edit profile</button>
                     </div>
                 ))}
 
+                <div className="grid lg:grid-cols-[360px_1fr] gap-x-6 items-start">
+                <div>
                 <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 mb-4 text-center">
                     <PhotoCircle name={row.name} photo={photo} onPick={changePhoto} busy={sending} />
                     {photoError && <p role="alert" className="text-rose-400 text-xs font-bold mt-1">{photoError}</p>}
@@ -190,6 +186,8 @@ export default function MyProfile() {
                     </button>
                 )}
 
+                </div>
+                <div>
                 <Section title="About you">
                     <div className="space-y-2">
                         {line('Date of birth', born)}
@@ -211,7 +209,10 @@ export default function MyProfile() {
                 <Section title="Password">
                     <ChangePassword academyId={academyId} name={row.name} coach={gym ? 'trainer' : 'coach'} />
                 </Section>
+                </div>
+                </div>
             </div>
         </div>
+        </AthleteShell>
     );
 }

@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { whatsappNumber } from '../components/profile/profile';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Title from '../components/motion/Title';
-import api, { warmup } from '../api';
+import api from '../api';
+import { useLive, useSquad } from '../data';
 import { readyText } from '../components/common/risk';
 import Figure from '../components/motion/Figure';
 import StatCard from '../components/common/StatCard';
@@ -665,13 +666,7 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
 }
 
 function Dashboard() {
-  const [athletes, setAthletes] = useState([]);
-  const [checkins, setCheckins] = useState([]);
-  const [insights, setInsights] = useState({});
-  const [injuryRisks, setInjuryRisks] = useState({});
-  const [loading, setLoading] = useState(true);
   const [showBulkModal, setShowBulkModal] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showBroadcast, setShowBroadcast] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -684,7 +679,6 @@ function Dashboard() {
   const [loadingRecovery, setLoadingRecovery] = useState({});
   const [attendance, setAttendance] = useState({});
   const [markingAttendance, setMarkingAttendance] = useState({});
-  const [loadError, setLoadError] = useState(false);
   const [sessionStatus, setSessionStatus] = useState(null);
   const [showSessionSetup, setShowSessionSetup] = useState(false);
   const [sessionStart, setSessionStart] = useState('17:00');
@@ -695,100 +689,46 @@ function Dashboard() {
   const view = ['athletes', 'performance'].includes(params.get('view')) ? params.get('view') : 'dashboard';
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
   const navigate = useNavigate();
-  const prevCheckinsRef = useRef(null);
-  const retryTimerRef = useRef(null);
   const coachSport = getCoachSport();
   const academyId = getAcademyId();
   const isGym = getAcademyType() === 'gym';
 
-  const fetchData = useCallback(async (isSilent = false) => {
-    if (!isSilent) setLoading(true);
-    try {
-      const [athletesRes, checkinsRes] = await Promise.allSettled([
-        api.get(`/athletes`, { params: { academy_id: academyId } }),
-        api.get(`/wellness`, { params: { academy_id: academyId } }),
-      ]);
-
-      if (athletesRes.status !== 'fulfilled') throw new Error('Athletes fetch failed');
-      const athletesData = athletesRes.value.data;
-      const checkinsData = checkinsRes.status === 'fulfilled' ? checkinsRes.value.data : [];
-
-      const newCheckinsRaw = JSON.stringify(checkinsData);
-      const dataChanged = newCheckinsRaw !== prevCheckinsRef.current;
-
-      setAthletes(athletesData);
-      setCheckins(checkinsData);
-      setLoadError(false);
-      setLastUpdated(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-
-      if (dataChanged || !isSilent) {
-        const insightResults = {};
-        const injuryResults = {};
-        await Promise.all(
-          athletesData.map(async (athlete) => {
-            const [insightRes, injuryRes] = await Promise.allSettled([
-              api.get(`/ai/insights/${encodeURIComponent(athlete.name)}`, { params: { academy_id: academyId } }),
-              api.get(`/ai/injury-risk/${encodeURIComponent(athlete.name)}`, { params: { academy_id: academyId } }),
-            ]);
-            insightResults[athlete.name] = insightRes.status === 'fulfilled' ? insightRes.value.data : null;
-            injuryResults[athlete.name] = injuryRes.status === 'fulfilled' ? injuryRes.value.data : null;
-          })
-        );
-        setInsights(insightResults);
-        setInjuryRisks(injuryResults);
-        prevCheckinsRef.current = newCheckinsRaw;
-      }
-
-      try {
-        const attendanceRes = await api.get(`/attendance/today`, {
-          params: { academy_id: academyId }
-        });
-        const attendanceMap = {};
-        (attendanceRes.data || []).forEach(a => {
-          attendanceMap[a.athlete_name.toLowerCase().trim()] = a.status;
-        });
-        setAttendance(attendanceMap);
-      } catch {
-        // attendance fetch failure should not block dashboard
-      }
-
-      // Fetch session logging status
-      try {
-        const statusRes = await api.get(`/wellness/session-status`, {
-          params: { academy_id: academyId }
-        });
-        setSessionStatus(statusRes.data);
-        // If no session_time configured yet, prompt setup (only once per session)
-        if (!statusRes.data.session_time && !sessionStorage.getItem('session_setup_dismissed')) {
-          setShowSessionSetup(true);
-        }
-      } catch {
-        // session status failure should not block dashboard
-      }
-    } catch (err) {
-      console.error('Error fetching data:', err);
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [academyId]);
+  // Each part comes on its own. The squad is on the page as soon as it is
+  // known; scores, attendance and reminders fill in behind it.
+  const here = isGym ? null : { academy_id: academyId };
+  const squad = useLive(here && '/athletes', here, { every: 30000 });
+  const today_ = useLive(here && '/wellness', here, { every: 30000 });
+  const marks = useLive(here && '/attendance/today', here, { every: 60000 });
+  const status = useLive(here && '/wellness/session-status', here, { every: 60000 });
+  const athletes = useMemo(() => squad.data || [], [squad.data]);
+  const checkins = useMemo(() => today_.data || [], [today_.data]);
+  const loading = squad.loading || (!!squad.data && today_.loading);
+  const loadError = squad.failed;
+  const lastUpdated = squad.at ? new Date(squad.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+  // A new check-in is a reason to score again.
+  const { insights, risks: injuryRisks } = useSquad(academyId, athletes.map(a => a.name), {
+    stamp: checkins.map(c => c.id || c.created_at).join(),
+  });
+  const reloads = [squad.reload, today_.reload, status.reload];
+  const fetchData = () => reloads.forEach(r => r());
 
   useEffect(() => {
-    if (isGym) { navigate('/gym-dashboard', { replace: true }); return; }
-    warmup().then(() => fetchData());
-    const interval = setInterval(() => fetchData(true), 30000);
-    return () => clearInterval(interval);
-  }, [fetchData, isGym, navigate]);
+    if (isGym) navigate('/gym-dashboard', { replace: true });
+  }, [isGym, navigate]);
 
   useEffect(() => {
-    if (loadError && athletes.length === 0) {
-      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
-      retryTimerRef.current = setTimeout(() => fetchData(true), 3000);
-    }
-    return () => {
-      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
-    };
-  }, [loadError, athletes.length, fetchData]);
+    if (!marks.data) return;
+    const map = {};
+    marks.data.forEach(a => { map[a.athlete_name.toLowerCase().trim()] = a.status; });
+    setAttendance(map);
+  }, [marks.data]);
+
+  useEffect(() => {
+    if (!status.data) return;
+    setSessionStatus(status.data);
+    // If no session_time configured yet, prompt setup (only once per session)
+    if (!status.data.session_time && !sessionStorage.getItem('session_setup_dismissed')) setShowSessionSetup(true);
+  }, [status.data]);
 
   const visibleAthletes = coachSport
     ? athletes.filter(a => norm(a.sport) === norm(coachSport))
@@ -932,10 +872,12 @@ function Dashboard() {
     }
   };
 
-  if (loading && athletes.length === 0) return (
-    <div className="min-h-screen bg-gray-900 p-4 sm:p-6 md:p-10">
-      <div className="fade-in max-w-6xl mx-auto">
-        <LoadingSkeleton type="dashboard" />
+  if (loading) return (
+    <div className="min-h-screen bg-gray-900 text-white lg:flex">
+      <CoachSidebar page={view} onPassword={() => setShowPassword(true)} />
+      <div className="flex-1 min-w-0 p-4 sm:p-6 md:p-10">
+        <TopLoader loading />
+        <div className="fade-in max-w-6xl mx-auto"><LoadingSkeleton type="dashboard" /></div>
       </div>
     </div>
   );
@@ -1146,7 +1088,7 @@ function Dashboard() {
                 <h2 className="text-xl sm:text-2xl font-black text-white">Reconnecting…</h2>
               </div>
               <p className="text-gray-500 mb-6 font-medium text-sm">Couldn't reach the server. Retrying automatically.</p>
-              <button onClick={() => fetchData(false)}
+              <button onClick={fetchData}
                 className="inline-block bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-xl font-bold transition-all">
                 Retry now
               </button>
@@ -1211,7 +1153,7 @@ function Dashboard() {
         <BulkLogModal
           athletes={visibleAthletes.filter(a => attendance[a.name.toLowerCase().trim()] === 'present')}
           onClose={() => setShowBulkModal(false)}
-          onSuccess={() => fetchData(true)}
+          onSuccess={fetchData}
         />
       )}
 

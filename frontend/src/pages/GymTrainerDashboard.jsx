@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
-import api, { warmup } from '../api';
+import api from '../api';
+import { useLive } from '../data';
+import DidntLoad from '../components/common/DidntLoad';
 import StatCard from '../components/common/StatCard';
 import CheckinSignals from '../components/common/CheckinSignals';
 import CoachPassword, { FirstPasswordNotice, usesFirstPassword } from '../components/squad/CoachPassword';
@@ -216,13 +218,9 @@ export default function GymTrainerDashboard() {
   const navigate   = useNavigate();
   const academyId  = getAcademyId();
 
-  const [members, setMembers]               = useState([]);
-  const [checkins, setCheckins]             = useState([]);
-  const [trainerLogs, setTrainerLogs]       = useState([]);
   const [attendance, setAttendance]         = useState({});
   const [markingAtt, setMarkingAtt]         = useState({});
   const [logModal, setLogModal]             = useState(null);
-  const [loading, setLoading]               = useState(true);
   const [menuOpen, setMenuOpen]             = useState(false);
   const [showPassword, setShowPassword]     = useState(false);
   const [firstPassword, setFirstPassword]   = useState(usesFirstPassword);
@@ -230,44 +228,28 @@ export default function GymTrainerDashboard() {
   const now = new Date();
   const dateLabel = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
 
-  const fetchData = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    try {
-      const [membRes, checkinRes, logRes, attRes] = await Promise.allSettled([
-        api.get('/athletes', { params: { academy_id: academyId } }),
-        // Same endpoint the sport dashboard uses — today's check-ins for this academy.
-        api.get('/wellness', { params: { academy_id: academyId } }),
-        api.get('/wellness/all', { params: { academy_id: academyId } }),
-        api.get('/attendance/today', { params: { academy_id: academyId } }),
-      ]);
-      if (membRes.status === 'fulfilled') setMembers(membRes.value.data || []);
-      if (checkinRes.status === 'fulfilled') {
-        const rows = checkinRes.value.data?.checkins || checkinRes.value.data || [];
-        setCheckins(Array.isArray(rows) ? rows : []);
-      }
-      if (logRes.status === 'fulfilled') {
-        setTrainerLogs(logRes.value.data?.checkins || logRes.value.data || []);
-      }
-      // Attendance has to be read back, not just written, or marks vanish on
-      // refresh and "Absent Today" stays stuck at zero.
-      if (attRes.status === 'fulfilled') {
-        const map = {};
-        (attRes.value.data || []).forEach(a => { map[norm(a.athlete_name)] = a.status; });
-        setAttendance(map);
-      }
-    } catch (err) {
-      console.error('Fetch error:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [academyId]);
+  const here = { academy_id: academyId };
+  const squad = useLive('/athletes', here, { every: 60000 });
+  const today_ = useLive('/wellness', here, { every: 30000 });
+  const logs_ = useLive('/wellness/all', here, { every: 60000 });
+  const marks = useLive('/attendance/today', here, { every: 60000 });
+  const members = squad.data || [];
+  const rows = today_.data?.checkins || today_.data || [];
+  const checkins = Array.isArray(rows) ? rows : [];
+  const trainerLogs = logs_.data?.checkins || logs_.data || [];
+  const { loading } = squad;
+  const fetchData = () => { today_.reload(); logs_.reload(); };
 
+  // Attendance has to be read back, not just written, or marks vanish on
+  // refresh and "Absent Today" stays stuck at zero.
   useEffect(() => {
-    if (!academyId) { navigate('/'); return; }
-    warmup().then(() => fetchData());
-    const iv = setInterval(() => fetchData(true), 30000);
-    return () => clearInterval(iv);
-  }, [academyId, navigate, fetchData]);
+    if (!marks.data) return;
+    const map = {};
+    marks.data.forEach(a => { map[norm(a.athlete_name)] = a.status; });
+    setAttendance(map);
+  }, [marks.data]);
+
+  useEffect(() => { if (!academyId) navigate('/'); }, [academyId, navigate]);
 
   const handleLogout = () => {
     // Match the sport dashboard: sign out of the trainer session but stay inside
@@ -315,6 +297,10 @@ export default function GymTrainerDashboard() {
     <div className="min-h-screen bg-gray-900 flex items-center justify-center">
       <div className="w-8 h-8 border-2 border-purple-500/30 border-t-purple-500 rounded-full animate-spin" />
     </div>
+  );
+
+  if (squad.failed) return (
+    <div className="min-h-screen bg-gray-900 p-4 md:p-8 flex items-center justify-center"><DidntLoad what="Your members" onRetry={squad.reload} /></div>
   );
 
   return (
@@ -585,7 +571,7 @@ export default function GymTrainerDashboard() {
           member={logModal}
           academyId={academyId}
           onClose={() => setLogModal(null)}
-          onSaved={() => fetchData(true)}
+          onSaved={fetchData}
         />
       )}
     </div>

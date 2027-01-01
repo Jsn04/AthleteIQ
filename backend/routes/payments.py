@@ -27,7 +27,7 @@ def _paid_until(cycle: str) -> str:
 
 
 @router.post("/create-order")
-async def create_order(payload: dict):
+def create_order(payload: dict):
     academy_id = payload.get("academy_id")
     tier       = payload.get("plan", "coach")
     cycle      = payload.get("cycle", "monthly")
@@ -66,7 +66,7 @@ async def create_order(payload: dict):
 
 
 @router.post("/verify")
-async def verify_payment(payload: dict):
+def verify_payment(payload: dict):
     order_id   = payload.get("razorpay_order_id")
     payment_id = payload.get("razorpay_payment_id")
     signature  = payload.get("razorpay_signature")

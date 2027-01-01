@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import api from '../api';
+import { useLive } from '../data';
 import logo from '../assets/athleteiq_logo.svg';
 
 const getAcademyId = () => localStorage.getItem('academyId') || '';
@@ -33,39 +33,17 @@ export default function GymTrainingLog() {
   const navigate  = useNavigate();
   const academyId = getAcademyId();
 
-  const [logs, setLogs]           = useState([]);
-  const [members, setMembers]     = useState([]);
   const [filter, setFilter]       = useState('all');
-  const [loading, setLoading]     = useState(true);
 
-  const fetchLogs = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [membRes, logRes] = await Promise.allSettled([
-        api.get('/athletes', { params: { academy_id: academyId } }),
-        api.get('/wellness/all', { params: { academy_id: academyId } }),
-      ]);
+  const squad = useLive('/athletes', { academy_id: academyId });
+  const all = useLive('/wellness/all', { academy_id: academyId });
+  const members = squad.data || [];
+  const loading = all.loading;
+  const logs = useMemo(() => (all.data?.checkins || (Array.isArray(all.data) ? all.data : []))
+    .filter(c => c.logged_by === 'trainer')
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), [all.data]);
 
-      if (membRes.status === 'fulfilled') setMembers(membRes.value.data || []);
-
-      if (logRes.status === 'fulfilled') {
-        const all = logRes.value.data?.checkins || logRes.value.data || [];
-        const trainerLogs = all
-          .filter(c => c.logged_by === 'trainer')
-          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-        setLogs(trainerLogs);
-      }
-    } catch (err) {
-      console.error('Fetch error:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [academyId]);
-
-  useEffect(() => {
-    if (!academyId) { navigate('/'); return; }
-    fetchLogs();
-  }, [academyId, navigate, fetchLogs]);
+  useEffect(() => { if (!academyId) navigate('/'); }, [academyId, navigate]);
 
   const filtered = filter === 'all'
     ? logs

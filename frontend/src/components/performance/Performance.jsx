@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import api from '../../api';
+import { useLive } from '../../data';
 import Chips from '../checkin/Chips';
 import WhenSeen from '../motion/WhenSeen';
 import { COLOURS, RATING, from, headline, shown } from './results';
@@ -41,16 +41,12 @@ function Picture({ level, title, text, parts }) {
 
 /** Whether an athlete is getting better, from what the coach has logged. */
 export default function Performance({ academyId, name, coach = false, className = '' }) {
-    const [data, setData] = useState(undefined); // undefined while loading, null when it failed
     const [picked, setPicked] = useState('');
 
-    const load = useCallback(async () => {
-        try {
-            const r = await api.get(`/performance/${encodeURIComponent(name)}`, { params: { academy_id: academyId, view: coach ? 'coach' : 'athlete' } });
-            setData(r.data);
-        } catch { setData((was) => was || null); }
-    }, [academyId, name, coach]);
-    useEffect(() => { setData(undefined); setPicked(''); load(); }, [load]);
+    const live = useLive(name && `/performance/${encodeURIComponent(name)}`, { academy_id: academyId, view: coach ? 'coach' : 'athlete' }, { timeout: 30000 });
+    const data = live.failed ? null : live.data; // undefined while loading, null when it failed
+    const load = live.reload;
+    useEffect(() => { setPicked(''); }, [name]);
 
     const results = data?.results || [];
     const weeks = data?.weeks || [];

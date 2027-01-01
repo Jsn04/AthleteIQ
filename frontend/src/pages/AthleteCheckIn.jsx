@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { athleteHome, isGymAcademy } from '../homeRoutes';
 import api from '../api';
+import AthleteShell from '../components/common/AthleteShell';
 import { requireTrial } from '../utils/trialUtils';
 import RatingStep from '../components/checkin/RatingStep';
 import Chips from '../components/checkin/Chips';
@@ -106,16 +107,10 @@ function AthleteCheckIn() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('role');
-    localStorage.removeItem('athleteName');
-    localStorage.removeItem('athleteSport');
-    navigate('/login');
-  };
 
   const first = athleteName.split(' ')[0];
   if (done) {
-    return <CheckInDone name={first} form={form} last={past.todays || past.before[0]} insight={insight} tip={tip} coach={coach} onHome={() => navigate(athleteHome())} />;
+    return <AthleteShell current="checkin" bare><CheckInDone name={first} form={form} last={past.todays || past.before[0]} insight={insight} tip={tip} coach={coach} onHome={() => navigate(athleteHome())} /></AthleteShell>;
   }
 
   const metric = METRICS[at];
@@ -123,12 +118,9 @@ function AthleteCheckIn() {
   const quiet = 'border border-gray-700 text-gray-400 px-3 py-2 rounded-xl text-xs font-bold transition hover:border-gray-500 hover:text-gray-200';
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 sm:p-6 md:p-10">
-      <div className="page-enter max-w-xl mx-auto">
-        <div className="flex items-center justify-between gap-3 mb-6">
-          <button type="button" onClick={() => navigate(athleteHome())} className={quiet}>← Dashboard</button>
-          <button type="button" onClick={handleLogout} className={quiet}>Logout</button>
-        </div>
+    <AthleteShell current="checkin" bare>
+    <div className="p-4 sm:p-6 md:p-10 lg:min-h-screen lg:flex lg:items-center">
+      <div className="page-enter w-full max-w-2xl mx-auto">
 
         <div className="flex items-center gap-3 mb-4">
           <div className="flex gap-1.5 flex-1" aria-hidden="true">
@@ -210,6 +202,7 @@ function AthleteCheckIn() {
         )}
       </div>
     </div>
+    </AthleteShell>
   );
 }
 

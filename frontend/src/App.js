@@ -23,6 +23,8 @@ import ScrollToTop from './components/motion/ScrollToTop';
 import PageMotion from './components/motion/PageMotion';
 import usePageSwitch from './components/motion/usePageSwitch';
 import PacerDock from './components/pacer/PacerDock';
+import { homeForRole } from './homeRoutes';
+import PageProblem from './components/common/PageProblem';
 import UpgradeGate from './components/common/UpgradeGate';
 import Terms from './pages/legal/Terms';
 import Privacy from './pages/legal/Privacy';
@@ -34,15 +36,16 @@ const ProtectedRoute = ({ children, allowedRole }) => {
   const role = localStorage.getItem('role');
   const academyId = localStorage.getItem('academyId');
 
-  if (!academyId) return <Navigate to="/" />;
-  if (!role) return <Navigate to="/login" />;
-  if (allowedRole && role !== allowedRole) return <Navigate to="/login" />;
+  if (!academyId) return <Navigate to="/" replace />;
+  if (!role) return <Navigate to="/login" replace />;
+  // Signed in, but this page is for somebody else: their own first page.
+  if (allowedRole && role !== allowedRole) return <Navigate to={homeForRole(role)} replace />;
   return children;
 };
 
 const AcademyRoute = ({ children }) => {
   const academyId = localStorage.getItem('academyId');
-  if (!academyId) return <Navigate to="/" />;
+  if (!academyId) return <Navigate to="/" replace />;
   return children;
 };
 
@@ -51,6 +54,7 @@ function Pages() {
   return (
     <>
       <ScrollToTop pathname={shown.pathname} />
+      <PageProblem where={shown.pathname}>
       <Routes location={shown}>
         <Route path="/" element={<AcademyLogin />} />
 
@@ -117,7 +121,9 @@ function Pages() {
         <Route path="/academy-profile" element={
           <AcademyRoute><AcademyProfile /></AcademyRoute>
         } />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </PageProblem>
     </>
   );
 }

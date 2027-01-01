@@ -11,4 +11,4 @@ export const athleteHome = () =>
   isGymAcademy() ? '/gym-member-dashboard' : '/athlete-dashboard';
 
 export const homeForRole = (role) =>
-  role === 'coach' ? coachHome() : athleteHome();
+  role === 'coach' ? coachHome() : role === 'parent' ? '/parent' : role === 'athlete' ? athleteHome() : '/login';

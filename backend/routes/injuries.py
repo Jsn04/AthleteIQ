@@ -12,7 +12,7 @@ log = logging.getLogger(__name__)
 
 
 @router.post("")
-async def log_injury(payload: dict, background_tasks: BackgroundTasks):
+def log_injury(payload: dict, background_tasks: BackgroundTasks):
     require_active_trial(payload.get("academy_id"))
     try:
         data = {
@@ -36,7 +36,7 @@ async def log_injury(payload: dict, background_tasks: BackgroundTasks):
 
 
 @router.get("/{athlete_name}")
-async def get_injuries(athlete_name: str, academy_id: str):
+def get_injuries(athlete_name: str, academy_id: str):
     try:
         res = safe_query(
             lambda sb: sb.table("injury_logs")
@@ -53,7 +53,7 @@ async def get_injuries(athlete_name: str, academy_id: str):
 
 
 @router.patch("/{injury_id}")
-async def update_injury(injury_id: str, payload: dict, background_tasks: BackgroundTasks):
+def update_injury(injury_id: str, payload: dict, background_tasks: BackgroundTasks):
     try:
         res = safe_query(
             lambda sb: sb.table("injury_logs")
