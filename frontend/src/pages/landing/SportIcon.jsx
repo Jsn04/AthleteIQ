@@ -20,12 +20,12 @@ export const SPORTS = [
     ['Gym and fitness', 'M7 12h10M4 8.5v7M7 6.5v11M17 6.5v11M20 8.5v7M2 11v2M22 11v2'],
 ];
 
-export default function SportIcon({ sport, size = 28, className = '' }) {
+export default function SportIcon({ sport, size = 28, className = '', draw = false }) {
     const one = SPORTS.find((s) => s[0] === sport);
     if (!one) return null;
     return (
         <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-            <path d={one[1]} />{(one[2] || []).map(([x, y, r]) => <circle key={`${x}${y}`} cx={x} cy={y} r={r} />)}
+            <path d={one[1]} {...(draw && { pathLength: 1, className: 'draw-line' })} />{(one[2] || []).map(([x, y, r]) => <circle key={`${x}${y}`} cx={x} cy={y} r={r} {...(draw && { pathLength: 1, className: 'draw-line' })} />)}
         </svg>
     );
 }

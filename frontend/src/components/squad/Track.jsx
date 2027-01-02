@@ -42,7 +42,7 @@ function Tag({ p, name, on, spot, onPick }) {
  * The squad along one line, from rest to ready. Each part is what those
  * athletes should do today. On a phone the three parts are stacked instead.
  */
-export default function Track({ people, picked, onPick, reading }) {
+export default function Track({ people, picked, onPick, reading, wideFrom = 760 }) {
     const box = useRef(null);
     const [width, setWidth] = useState(0);
     useLayoutEffect(() => {
@@ -56,7 +56,7 @@ export default function Track({ people, picked, onPick, reading }) {
 
     const names = shortNames(people.map((p) => p.athlete.name));
     const of = (key) => people.filter((p) => p.spot.zone === key);
-    const wide = width >= 760;
+    const wide = width >= wideFrom;
     const tagWidth = (p) => Math.min(150, 52 + names[p.athlete.name].length * 8.2 + (['red', 'yellow'].includes(p.injury) ? 21 : 0));
     const { spots, rows } = wide ? pack(people.map((p) => ({ id: p.athlete.id, zone: p.spot.zone, at: p.spot.at, w: tagWidth(p) })), width) : { spots: {}, rows: 0 };
     const head = (z) => (

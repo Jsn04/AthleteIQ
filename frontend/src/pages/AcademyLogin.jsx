@@ -2,17 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import logo from '../assets/athleteiq_logo.svg';
 import { forget } from '../data';
-import RisingWords from '../components/motion/RisingWords';
 import Reveal from '../components/motion/Reveal';
 import ScrollProgress from '../components/motion/ScrollProgress';
 import ProductStory from './landing/ProductStory';
 import SignIn from './landing/SignIn';
 import SquadBoard from './landing/SquadBoard';
+import SCENES from './landing/squad';
 import './landing/landing.css';
 
 /** The front page: what AthleteIQ is, shown in graphs, with signing in right beside it. */
 export default function AcademyLogin() {
     const [tab, setTab] = useState('signin');
+    const [sport, setSport] = useState(0);
 
     useEffect(() => { forget(); }, []);
     const goTo = (id) => (e) => {
@@ -49,14 +50,16 @@ export default function AcademyLogin() {
             <main>
                 <section className="max-w-[1360px] mx-auto px-4 sm:px-8 pt-8 sm:pt-12 grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_1fr] gap-x-14 gap-y-8">
                     <div>
-                        <RisingWords className="display hero-title text-gray-100" lines={[['KNOW', 'EVERY', { t: 'ATHLETE.', c: 'text-indigo-400' }], ['EVERY', 'SESSION.']]} />
+                        <h1 className="display hero-title text-gray-100" aria-label="Know every athlete. Every session.">
+                            <span aria-hidden="true">KNOW EVERY <span className="inline-block overflow-hidden align-bottom text-indigo-400"><span key={sport} className="word-roll inline-block">{SCENES[sport].word.toUpperCase()}.</span></span><br />EVERY SESSION.</span>
+                        </h1>
                         <p className="text-gray-300 text-lg sm:text-xl leading-relaxed mt-4 max-w-[56ch]">Built for coaches who want more than gut feel. Athletes check in for 30 seconds, and you see who is ready to train, who should go easier and who to talk to first.</p>
                     </div>
                     <div id="enter" className="lg:col-start-2 lg:row-start-1 lg:row-span-2"><Reveal index={2} y={20} className="lg:sticky lg:top-24"><SignIn tab={tab} onTab={setTab} /></Reveal></div>
-                    <Reveal index={3} y={32} className="min-w-0"><SquadBoard /></Reveal>
+                    <Reveal index={3} y={32} className="min-w-0"><SquadBoard at={sport} onSport={setSport} /></Reveal>
                 </section>
 
-                <ProductStory onStart={() => openForm('signup')} />
+                <ProductStory at={sport} onSport={setSport} onStart={() => openForm('signup')} />
             </main>
 
             <footer className="border-t border-white/[0.06]">
