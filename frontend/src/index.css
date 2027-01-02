@@ -3,7 +3,9 @@
 @tailwind utilities;
 
 /* Behind every page, so nothing white shows at the edges or between pages. */
-body { background: #030712; }
+body { background: #030712; font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif; }
+::selection { background: #4f46e5; color: #fff; }
+:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
 
 #nprogress .bar {
   background: #6366f1 !important;

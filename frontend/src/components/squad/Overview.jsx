@@ -1,45 +1,88 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import Figure from '../motion/Figure';
 import { METRICS, wordFor } from '../checkin/metrics';
-import { LEVEL_FILL, levelText, readyText } from '../common/risk';
-import { average, byUrgency, norm, today } from './squad';
+import { LEVEL_FILL, levelText } from '../common/risk';
+import Track, { Alert } from './Track';
+import { ZONES, standing } from './standing';
+import { average, byUrgency, norm, plainAdvice, today } from './squad';
 
-const ROUND = 2 * Math.PI * 52;
-const Card = ({ title, note, children, className = '' }) => (
-    <section className={`bg-gray-800 rounded-2xl p-5 sm:p-6 border border-gray-700 ${className}`}>
-        {title && (
-            <div className="flex justify-between items-baseline gap-3 mb-4">
-                <h2 className="text-lg font-black text-white tracking-tight">{title}</h2>
-                {note && <p className="text-gray-400 text-xs shrink-0">{note}</p>}
-            </div>
-        )}
-        {children}
-    </section>
-);
 const pageOf = (a) => `/athlete/${encodeURIComponent(a.name)}`;
-const TAG = { red: 'bg-rose-500/10 text-rose-300 border-rose-500/30', yellow: 'bg-amber-500/10 text-amber-300 border-amber-500/30' };
+const DO = Object.fromEntries(ZONES.map((z) => [z.key, z.label]));
+const AT_FIRST = 8;
 
-/** The whole team on one page: who has checked in, who needs a look, and what today should be for each. */
+/** One answer on its scale of ten. */
+function Scale({ m, value }) {
+    return (
+        <div>
+            <p className="flex items-baseline justify-between gap-3 text-sm"><span className="text-gray-400">{m.label}</span><span className="text-gray-100 font-semibold">{wordFor(m, value)}</span></p>
+            <div className="flex gap-1 mt-2" role="img" aria-label={`${m.label} ${value} out of 10`}>
+                {Array.from({ length: 10 }, (_, i) => <span key={i} className="h-2.5 flex-1 rounded-sm" style={{ background: i < value ? m.track : '#1f2937' }} />)}
+            </div>
+        </div>
+    );
+}
+
+/** Whoever is picked on the track: how they answered and what to do. */
+function Picked({ p, gone }) {
+    const advice = p.look?.advice || (p.ready == null ? 'Ask how they feel before training.' : plainAdvice(p.row, p.plan));
+    return (
+        <div className="min-w-0" aria-live="polite">
+            <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                    <h3 className="text-2xl font-bold tracking-tight text-white truncate">{p.athlete.name}</h3>
+                    <p className="text-sm text-gray-400 mt-1">
+                        {p.ready != null && <>Ready <span className="text-gray-100 font-semibold tabular-nums">{p.ready}</span></>}
+                        {p.danger != null && <span className={p.ready != null ? 'ml-4' : ''}>Injury risk <span className={`font-semibold tabular-nums ${levelText(p.injury)}`}>{p.danger}</span></span>}
+                    </p>
+                </div>
+                <Link to={pageOf(p.athlete)} className="shrink-0 rounded-xl border border-gray-600 hover:border-gray-300 px-4 py-2.5 text-sm font-bold text-white transition-colors">Open profile</Link>
+            </div>
+            <p className="text-gray-100 mt-4 leading-relaxed max-w-prose">{gone ? 'Marked absent today.' : advice}</p>
+            {p.row
+                ? <div className="grid sm:grid-cols-2 gap-x-8 gap-y-5 mt-6">{METRICS.filter((m) => p.row[m.key] > 0).map((m) => <Scale key={m.key} m={m} value={Math.min(10, Math.round(p.row[m.key]))} />)}</div>
+                : <p className="text-sm text-gray-400 mt-4">{p.ready == null ? 'No check-in today.' : 'No check-in today. The score is from earlier answers.'}</p>}
+        </div>
+    );
+}
+
+/** How everyone answered one question: how many gave each number, and the average. */
+function Spread({ m, rows }) {
+    const given = rows.map((r) => Math.round(r[m.key])).filter((n) => n >= 1 && n <= 10);
+    if (!given.length) return null;
+    const count = Array.from({ length: 10 }, (_, i) => given.filter((n) => n === i + 1).length);
+    const most = Math.max(...count);
+    const mean = average(rows, m.key);
+    return (
+        <div>
+            <p className="flex items-baseline justify-between gap-3"><span className="font-bold text-gray-100">{m.label}</span><span className="text-sm text-gray-400">{wordFor(m, Math.max(1, Math.round(mean)))} <span className="text-gray-100 font-semibold tabular-nums ml-1">{mean.toFixed(1)}</span></span></p>
+            <div className="flex items-end gap-1 h-20 mt-4" role="img" aria-label={`${m.label}: ${count.map((c, i) => (c ? `${c} gave ${i + 1}` : '')).filter(Boolean).join(', ')}`}>
+                {count.map((c, i) => (
+                    <span key={i} title={`${c} gave ${i + 1}`} className="bar-rise flex-1 rounded-t-sm" style={{ height: c ? `${Math.max(12, (c / most) * 100)}%` : 3, background: c ? m.track : '#374151', animationDelay: `${i * 35}ms` }} />
+                ))}
+            </div>
+            <p className="flex justify-between border-t border-gray-700 pt-2 text-xs text-gray-400"><span>{m.low}</span><span>{m.high}</span></p>
+        </div>
+    );
+}
+
+/** The whole team on one page: where each stands today, who needs a look and why, and how the team feels. */
 export default function Overview({ athletes, checkins, insights, risks, attendance, gym }) {
-    const [all, setAll] = useState(false);
-    const [part, setPart] = useState('');
+    const [chosen, setChosen] = useState(null);
     const [show, setShow] = useState('Everyone');
+    const [all, setAll] = useState(false);
 
-    const people = athletes.map((a) => today(a, checkins, insights[a.name], risks[a.name])).sort(byUrgency);
+    const people = athletes.map((a) => today(a, checkins, insights[a.name], risks[a.name]))
+        .map((p) => ({ ...p, spot: standing(p.ready, p.plan) })).sort(byUrgency);
     // Until every score is in, "nobody" would be a guess.
     const reading = athletes.some((a) => !(a.name in insights));
     const look = people.filter((p) => p.look);
     const here = people.filter((p) => p.row);
-    const absent = people.filter((p) => attendance[norm(p.athlete.name)] === 'absent');
-    const count = (level) => people.filter((p) => p.level === level).length;
+    const placed = people.filter((p) => p.spot);
+    const unplaced = people.filter((p) => !p.spot);
+    const away = (p) => attendance[norm(p.athlete.name)] === 'absent';
+    const absent = people.filter(away);
+    const picked = people.find((p) => p.athlete.id === chosen) || look[0] || (reading ? null : placed[0] || people[0]);
 
-    const plan = [
-        ['Train as planned', here.filter((p) => p.plan === 'green'), LEVEL_FILL.green],
-        ['Go easier', here.filter((p) => p.plan === 'yellow'), LEVEL_FILL.yellow],
-        ['Rest', here.filter((p) => p.plan === 'red'), LEVEL_FILL.red],
-        ['No check-in or score yet', people.filter((p) => !p.row || p.plan === 'unknown'), '#4b5563'],
-    ];
     const views = {
         Everyone: people,
         'Needs attention': look,
@@ -48,134 +91,96 @@ export default function Overview({ athletes, checkins, insights, risks, attendan
         ...(absent.length ? { Absent: absent } : {}),
     };
     const shown = views[show] || people;
+    const rows = all ? shown : shown.slice(0, AT_FIRST);
 
     return (
-        <div className="space-y-5">
-            <div className="grid lg:grid-cols-5 gap-5">
-                <Card className="lg:col-span-2 flex flex-col justify-center">
-                    <div className="flex items-center gap-6">
-                        <div className="relative w-32 h-32 shrink-0">
-                            <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90" aria-hidden="true">
-                                <circle cx="60" cy="60" r="52" fill="none" stroke="#374151" strokeWidth="9" />
-                                <circle className="ring-draw" cx="60" cy="60" r="52" fill="none" stroke="#6366f1" strokeWidth="9" strokeLinecap={here.length ? 'round' : 'butt'}
-                                    strokeDasharray={ROUND} strokeDashoffset={ROUND * (1 - here.length / Math.max(1, people.length))} />
-                            </svg>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                <span className="text-4xl font-black leading-none"><Figure value={here.length} /></span>
-                                <span className="text-gray-400 text-xs mt-1">of {people.length}</span>
-                            </div>
-                        </div>
-                        <div className="min-w-0">
-                            <h2 className="text-xl font-black tracking-tight">Checked in today</h2>
-                            <p className="text-gray-400 text-sm mt-1 leading-relaxed">
-                                {reading ? "Reading everyone's scores." : look.length ? `${look.length} to look at before you train.` : 'Nobody needs a closer look.'}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-4 gap-2 mt-6">
-                        {[['High risk', 'red'], ['Caution', 'yellow'], ['Low risk', 'green'], ['No score', 'unknown']].map(([label, level]) => (
-                            <div key={level} className="bg-gray-900/50 rounded-xl px-1 py-3 text-center border border-gray-700/50">
-                                <p className={`text-2xl font-black ${levelText(level)}`}>{reading ? '–' : <Figure value={count(level)} />}</p>
-                                <p className="text-gray-400 text-xs mt-0.5">{label}</p>
-                            </div>
-                        ))}
-                    </div>
-                </Card>
+        <div className="space-y-12">
+            <section aria-label="Today's squad" className="rounded-2xl bg-[#141c2b] border border-gray-700/70 p-4 sm:p-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 mb-4">
+                    <h2 className="text-xl font-bold tracking-tight text-white"><span className="tabular-nums">{here.length} of {people.length}</span> checked in</h2>
+                    <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-gray-400">
+                        {reading && <span className="text-indigo-300">Reading scores</span>}
+                        <span className="flex items-center gap-2"><span className="w-5 h-3 rounded-full border border-dashed border-gray-400" />No check-in yet</span>
+                        <span className="flex items-center gap-2"><Alert level="yellow" />Injury risk</span>
+                    </p>
+                </div>
 
-                <Card className="lg:col-span-3" title="Look here first" note={reading ? 'Checking scores' : look.length ? `${look.length} of ${people.length}` : ''}>
-                    {!look.length && (
-                        <p className="text-gray-300 text-sm py-4">{reading ? "Reading everyone's scores. This takes a few seconds." : 'Nobody is at risk right now.'}</p>
-                    )}
-                    <ul className="divide-y divide-gray-700/60 -my-3">
-                        {look.slice(0, all ? undefined : 3).map((p) => (
-                            <li key={p.athlete.id}>
-                                <Link to={pageOf(p.athlete)} className="flex items-start gap-4 py-3.5 group">
-                                    <span className="w-11 h-11 rounded-full border-[3px] flex items-center justify-center font-black shrink-0 bg-gray-900" style={{ borderColor: LEVEL_FILL[p.look.level] }}>{p.athlete.name[0]}</span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="flex items-center gap-2 flex-wrap">
-                                            <span className="font-black text-white group-hover:text-indigo-300 transition">{p.athlete.name}</span>
-                                            <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${TAG[p.look.level]}`}>{p.look.cause}</span>
-                                        </span>
-                                        <span className="block text-gray-400 text-sm mt-1 leading-relaxed">{p.look.reason}</span>
-                                        <span className="block text-gray-100 text-sm font-semibold mt-0.5 leading-relaxed">{p.look.advice}</span>
-                                    </span>
-                                    <span className="text-gray-400 text-lg mt-2" aria-hidden="true">›</span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                    {look.length > 3 && (
-                        <button type="button" onClick={() => setAll(!all)} className="mt-5 text-indigo-400 hover:text-indigo-300 text-sm font-bold">{all ? 'Show fewer' : `Show all ${look.length}`}</button>
-                    )}
-                </Card>
-            </div>
+                <Track people={placed} picked={picked?.athlete.id} onPick={setChosen} reading={reading} />
+                {!reading && unplaced.length > 0 && (
+                    <p className="text-sm text-gray-400 mt-4">No score yet: {unplaced.slice(0, 8).map((p, i) => <React.Fragment key={p.athlete.id}>{i > 0 && ', '}<Link to={pageOf(p.athlete)} className="text-gray-200 underline decoration-gray-600 underline-offset-4 hover:decoration-gray-200">{p.athlete.name}</Link></React.Fragment>)}{unplaced.length > 8 && ` and ${unplaced.length - 8} more`}</p>
+                )}
 
-            <div className="grid lg:grid-cols-2 gap-5">
-                <Card title="Today's training" note="What each should do">
-                    <div className="flex gap-0.5 h-3.5 rounded-full overflow-hidden mb-3 bg-gray-900" aria-hidden="true">
-                        {!reading && plan.map(([label, who, colour]) => who.length > 0 && <div key={label} className="bar-grow" style={{ flex: who.length, background: colour }} />)}
+                <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-x-12 gap-y-8 mt-7">
+                    {picked && <div className="lg:order-2 lg:border-l lg:border-gray-700/70 lg:pl-12"><Picked p={picked} gone={away(picked)} /></div>}
+                    <div className="min-w-0">
+                        <h3 className="flex items-baseline justify-between font-bold text-gray-100 mb-2">Look here first<span className="text-sm font-normal text-gray-400">{!reading && look.length > 0 && look.length}</span></h3>
+                        {!look.length && <p className="text-gray-400 text-sm py-2">{reading ? 'Reading everyone’s scores.' : 'Nobody needs a closer look today.'}</p>}
+                        <ul className="-mx-3 max-h-[22.6rem] overflow-y-auto">
+                            {look.map((p) => {
+                                const on = picked === p;
+                                return (
+                                    <li key={p.athlete.id}>
+                                        <button type="button" aria-pressed={on} onClick={() => setChosen(p.athlete.id)}
+                                            className={`w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors ${on ? 'bg-gray-700/50' : 'hover:bg-gray-700/25'}`}>
+                                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: LEVEL_FILL[p.look.level] }} />
+                                            <span className="flex-1 min-w-0 truncate font-semibold text-gray-100">{p.athlete.name}</span>
+                                            <span className="text-sm text-gray-400 shrink-0 tabular-nums">{p.look.cause.replace('Ready to train: ', 'Ready ').replace('/100', '')}</span>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
                     </div>
-                    {plan.map(([label, who, colour]) => (
-                        <div key={label}>
-                            <button type="button" disabled={!who.length || reading} aria-expanded={part === label} onClick={() => setPart(part === label ? '' : label)}
-                                className="w-full flex items-center gap-3 py-2 text-left disabled:cursor-default group">
-                                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: colour }} />
-                                <span className="flex-1 text-gray-200 text-sm group-enabled:group-hover:text-white">{label}</span>
-                                <span className="text-xl font-black">{reading ? '–' : who.length}</span>
-                                <span className={`text-gray-400 w-3 transition-transform ${part === label ? 'rotate-90' : ''} ${who.length && !reading ? '' : 'opacity-0'}`} aria-hidden="true">›</span>
+                </div>
+            </section>
+
+            <section aria-labelledby="feel">
+                <h2 id="feel" className="text-xl font-bold tracking-tight text-white mb-6">How the {gym ? 'floor' : 'team'} feels</h2>
+                {here.length > 0
+                    ? <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-x-10 gap-y-9">{METRICS.map((m) => <Spread key={m.key} m={m} rows={here.map((p) => p.row)} />)}</div>
+                    : <p className="text-gray-400">This fills in with the first check-in.</p>}
+            </section>
+
+            <section aria-labelledby="team">
+                <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 mb-4">
+                    <h2 id="team" className="text-xl font-bold tracking-tight text-white">The whole team</h2>
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Who to show">
+                        {Object.entries(views).map(([label, who]) => (
+                            <button key={label} type="button" aria-pressed={show === label} onClick={() => setShow(label)}
+                                className={`px-3.5 py-2 rounded-full text-sm font-semibold border transition-colors ${show === label ? 'bg-indigo-600 border-indigo-500 text-white' : 'border-gray-700 text-gray-300 hover:border-gray-400'}`}>
+                                {label} <span className="tabular-nums">{who.length}</span>
                             </button>
-                            {part === label && (
-                                <div className="drop-in flex flex-wrap gap-2 pb-3 pl-5">
-                                    {who.map((p) => <Link key={p.athlete.id} to={pageOf(p.athlete)} className="bg-gray-900/60 border border-gray-700 hover:border-gray-500 rounded-full px-3 py-1 text-xs font-bold text-gray-200 transition">{p.athlete.name}</Link>)}
-                                </div>
-                            )}
-                        </div>
-                    ))}
-                </Card>
-
-                <Card title={`How the ${gym ? 'floor' : 'team'} feels today`} note={here.length ? `Average of ${here.length} check-in${here.length === 1 ? '' : 's'}` : ''}>
-                    {!here.length && <p className="text-gray-400 text-sm">This fills in with the first check-in.</p>}
-                    <div className="space-y-4">
-                        {here.length > 0 && METRICS.map((m) => {
-                            const n = average(here.map((p) => p.row), m.key);
-                            return n == null ? null : (
-                                <div key={m.key} className="flex items-center gap-4">
-                                    <div className="flex-1">
-                                        <div className="flex justify-between text-sm mb-1.5"><span className="text-gray-400">{m.label}</span><span className="text-gray-200 font-bold">{wordFor(m, Math.max(1, Math.round(n)))}</span></div>
-                                        <div className="h-2 bg-gray-900 rounded-full overflow-hidden"><div className="bar-grow h-full rounded-full" style={{ width: `${n * 10}%`, background: m.track }} /></div>
-                                    </div>
-                                    <span className="text-2xl font-black w-12 text-right">{n.toFixed(1)}</span>
-                                </div>
-                            );
-                        })}
+                        ))}
                     </div>
-                </Card>
-            </div>
-
-            <Card title="The whole team" note="Most pressing first">
-                <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="Who to show">
-                    {Object.entries(views).map(([label, who]) => (
-                        <button key={label} type="button" aria-pressed={show === label} onClick={() => setShow(label)}
-                            className={`px-3.5 py-2 rounded-full text-xs font-bold border transition ${show === label ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-gray-900/60 border-gray-700 text-gray-300 hover:border-gray-500'}`}>
-                            {label} <span className="opacity-70">{who.length}</span>
-                        </button>
-                    ))}
                 </div>
-                {!shown.length && <p className="text-gray-400 text-sm py-3">Nobody here right now.</p>}
-                <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                    {shown.map((p) => (
-                        <Link key={p.athlete.id} to={pageOf(p.athlete)} className="flex items-center gap-3 bg-gray-900/50 border border-gray-700/60 hover:border-gray-500 rounded-xl px-3.5 py-3 transition min-w-0">
-                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: p.level === 'unknown' ? '#4b5563' : LEVEL_FILL[p.level] }} />
-                            <span className="min-w-0 flex-1">
-                                <span className="block text-white text-sm font-bold truncate">{p.athlete.name}</span>
-                                <span className={`block text-xs ${p.row ? 'text-emerald-400' : 'text-gray-400'}`}>{p.row ? 'Checked in' : 'No check-in'}</span>
-                            </span>
-                            <span className="text-center w-12"><span className={`block text-lg font-black leading-tight ${readyText(p.ready)}`}>{p.ready ?? '–'}</span><span className="block text-gray-400 text-xs">Ready</span></span>
-                            <span className="text-center w-12"><span className={`block text-lg font-black leading-tight ${levelText(p.injury)}`}>{p.danger ?? '–'}</span><span className="block text-gray-400 text-xs">Injury</span></span>
-                        </Link>
-                    ))}
-                </div>
-            </Card>
+                {!shown.length ? <p className="text-gray-400 py-4">Nobody here right now.</p> : (
+                    <table className="w-full text-left">
+                        <thead className="text-sm text-gray-400">
+                            <tr className="border-b border-gray-700">
+                                <th scope="col" className="font-normal py-2.5 pr-4">Athlete</th>
+                                <th scope="col" className="font-normal py-2.5 pr-4 hidden md:table-cell w-[18%]">Check-in</th>
+                                <th scope="col" className="font-normal py-2.5 pr-4 w-[30%] sm:w-[34%]">Ready</th>
+                                <th scope="col" className="font-normal py-2.5 pr-4 w-16 sm:w-[11%]">Injury</th>
+                                <th scope="col" className="font-normal py-2.5 hidden sm:table-cell w-[12%]">Today</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((p) => (
+                                <tr key={p.athlete.id} className="relative border-b border-gray-800 hover:bg-gray-800/60 transition-colors">
+                                    <td className="py-3.5 pr-4 font-semibold text-gray-100"><Link to={pageOf(p.athlete)} className="after:absolute after:inset-0">{p.athlete.name}</Link><span className={`block md:hidden text-sm font-normal ${p.row ? 'text-emerald-400' : 'text-gray-400'}`}>{p.row ? 'Checked in' : 'Not yet'}</span></td>
+                                    <td className={`py-3.5 pr-4 text-sm hidden md:table-cell ${p.row ? 'text-emerald-400' : 'text-gray-400'}`}>{p.row ? 'Checked in' : 'Not yet'}</td>
+                                    <td className="py-3.5 pr-4">
+                                        <span className="flex items-center gap-3"><span className="w-7 font-semibold tabular-nums text-gray-100">{p.ready ?? '–'}</span><span className="flex-1 max-w-[260px] h-2 rounded-sm bg-gray-800 overflow-hidden" aria-hidden="true"><span className="block h-full" style={{ width: `${p.ready ?? 0}%`, background: LEVEL_FILL[p.rest] }} /></span></span>
+                                    </td>
+                                    <td className={`py-3.5 pr-4 font-semibold tabular-nums ${levelText(p.injury)}`}>{p.danger ?? '–'}</td>
+                                    <td className="py-3.5 text-sm text-gray-300 hidden sm:table-cell">{away(p) ? 'Absent' : DO[p.plan] || 'Ask first'}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+                {shown.length > AT_FIRST && <button type="button" onClick={() => setAll(!all)} className="mt-5 text-indigo-300 hover:text-white font-semibold underline underline-offset-4">{all ? 'Show fewer' : `Show all ${shown.length}`}</button>}
+            </section>
         </div>
     );
 }

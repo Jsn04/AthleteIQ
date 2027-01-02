@@ -44,17 +44,7 @@ const InjuryScorePill = ({ score, riskLevel }) => {
   );
 };
 
-const LiveIndicator = ({ lastUpdated }) => (
-  <div className="flex items-center gap-2 bg-gray-800 border border-gray-700 rounded-full px-3 py-1">
-    <span className="relative flex h-2 w-2">
-      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-    </span>
-    <span className="text-xs font-bold text-gray-400">
-      Live {lastUpdated && `· ${lastUpdated}`}
-    </span>
-  </div>
-);
+const LiveIndicator = ({ lastUpdated }) => (lastUpdated ? <span className="text-sm text-gray-400 tabular-nums">Updated {lastUpdated}</span> : null);
 
 const MUSCLE_OPTIONS = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Full Body'];
 const WORKOUT_TYPES = ['Strength', 'Cardio', 'HIIT', 'Flexibility', 'Mobility'];
@@ -863,7 +853,7 @@ function Dashboard() {
   if (loading) return (
     <CoachShell current={place} onPassword={() => setShowPassword(true)}>
         <TopLoader loading />
-        <div className="fade-in max-w-6xl mx-auto"><LoadingSkeleton type="dashboard" /></div>
+        <div className="fade-in max-w-[1480px] mx-auto"><LoadingSkeleton type="dashboard" /></div>
     </CoachShell>
   );
 
@@ -872,12 +862,12 @@ function Dashboard() {
   return (
     <CoachShell current={place} attention={attention} onPassword={() => setShowPassword(true)}>
       <TopLoader loading={loading} />
-      <div className="page-enter max-w-6xl mx-auto" key={view}>
+      <div className="page-enter max-w-[1480px] mx-auto" key={view}>
 
         {/* ── Header ── */}
         <div className="flex items-end justify-between flex-wrap gap-4 mb-8">
           <div>
-            <div className="flex items-center gap-3 flex-wrap mb-1">
+            <div className="flex items-baseline gap-4 flex-wrap mb-1">
               <Title className="text-3xl sm:text-4xl font-black tracking-tight">{view === 'athletes' ? 'Athletes' : view === 'performance' ? 'Performance' : 'Today'}</Title>
               <LiveIndicator lastUpdated={lastUpdated} />
               {coachSport && <span className="bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 text-xs font-bold px-3 py-1 rounded-full">{coachSport} coach</span>}
