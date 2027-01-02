@@ -8,39 +8,39 @@ import { contactsOf } from './profile';
 export default function CoachContacts({ row, name, gym, onRetry }) {
     const first = name.split(' ')[0];
     const box = (children) => (
-        <section className="bg-gray-800 rounded-2xl p-5 border border-gray-700 mb-8">
-            <h2 className="text-xs font-black text-gray-400 mb-4">Medical notes and contacts</h2>
+        <section className="rounded-2xl p-4 sm:p-6 border border-line">
+            <h2 className="t-sub mb-6">Medical notes and contacts</h2>
             {children}
         </section>
     );
-    if (row === undefined) return box(<p className="text-gray-400 text-sm">Loading...</p>);
+    if (row === undefined) return box(<p className="text-soft t-label">Loading...</p>);
     if (row === null) return box(
-        <p className="text-gray-300 text-sm">
+        <p className="text-soft t-label">
             {first}'s medical notes and contacts didn't load.{' '}
-            <button type="button" onClick={onRetry} className="text-indigo-400 hover:text-indigo-300 font-bold">Try again</button>
+            <button type="button" onClick={onRetry} className="text-ink hover:text-ink font-semibold">Try again</button>
         </p>,
     );
 
     const { medical, emergency, parent, own } = contactsOf(row, gym);
     const person = (label, { name: who, phone }) => (
-        <div key={label} className="bg-gray-900/50 rounded-xl px-4 py-3 border border-gray-700/50 min-w-0">
-            <p className="text-gray-400 text-xs mb-1">{label}</p>
-            {who && <p className="text-white text-sm font-bold break-words">{who}</p>}
-            {phone && <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="text-indigo-400 hover:text-indigo-300 text-sm font-bold">{phone}</a>}
-            {!who && !phone && <p className="text-gray-400 text-sm">Not added yet</p>}
+        <div key={label} className="min-w-0">
+            <dt className="text-soft t-label">{label}</dt>
+            <dd className="t-body mt-1">
+                {who && <span className="block font-semibold break-words">{who}</span>}
+                {phone && <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="underline underline-offset-4 decoration-edge hover:decoration-ink tabular-nums">{phone}</a>}
+                {!who && !phone && <span className="text-soft">Not added yet</span>}
+            </dd>
         </div>
     );
     return box(
-        <>
-            <div className={`rounded-xl px-4 py-3 border mb-3 ${medical ? 'bg-amber-500/10 border-amber-500/30' : 'bg-gray-900/50 border-gray-700/50'}`}>
-                <p className={`text-xs mb-1 ${medical ? 'text-amber-300 font-bold' : 'text-gray-400'}`}>Medical notes</p>
-                <p className={`text-sm whitespace-pre-line break-words ${medical ? 'text-white' : 'text-gray-400'}`}>{medical || 'Not added yet'}</p>
+        <dl className="grid sm:grid-cols-2 xl:grid-cols-4 gap-6">
+            <div className="min-w-0">
+                <dt className={`t-label ${medical ? 'text-easy font-semibold' : 'text-soft'}`}>Medical notes</dt>
+                <dd className={`t-body mt-1 whitespace-pre-line break-words ${medical ? 'font-semibold' : 'text-soft'}`}>{medical || 'Not added yet'}</dd>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {person('In an emergency', emergency)}
-                {(!gym || parent.name || parent.phone) && person('Parent', parent)}
-                {person(`${first}'s phone`, own)}
-            </div>
-        </>,
+            {person('In an emergency', emergency)}
+            {(!gym || parent.name || parent.phone) && person('Parent', parent)}
+            {person(`${first}'s phone`, own)}
+        </dl>,
     );
 }

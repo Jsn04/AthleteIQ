@@ -47,4 +47,4 @@ export const from = (r) => (r.direction === 'new'
     ? 'The next one shows the change.'
     : `From ${shown(r.then, r.unit)} to ${shown(r.now, r.unit)}`);
 
-export const COLOURS = { better: '#34d399', worse: '#fb7185', same: '#818cf8', new: '#818cf8' };
+export const COLOURS = { better: 'rgb(var(--go))', worse: 'rgb(var(--rest))', same: 'rgb(var(--ink))', new: 'rgb(var(--ink))' };

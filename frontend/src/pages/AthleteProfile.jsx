@@ -9,8 +9,11 @@ import { GymLogModal } from './GymTrainerDashboard';
 import api from '../api';
 import { aiPath, useLive } from '../data';
 import DidntLoad from '../components/common/DidntLoad';
-import { levelText, readyText } from '../components/common/risk';
-import StatCard from '../components/common/StatCard';
+import { LEVEL_FILL, levelText, readyText } from '../components/common/risk';
+import Stats from '../components/common/Stats';
+import Panel from '../components/common/Panel';
+import Close from '../components/common/Close';
+import { Go, success } from './landing/Form';
 import RiskBadge from '../components/common/RiskBadge';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import BulkLogModal from './BulkLogModal';
@@ -23,9 +26,12 @@ import { sameName } from '../components/profile/profile';
 import TopLoader from '../components/common/TopLoader';
 import {
   LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, ResponsiveContainer,
+  Tooltip, ResponsiveContainer,
 } from 'recharts';
 
+const ANSWERS = [['energy', 'Energy'], ['sleep', 'Sleep'], ['soreness', 'Soreness'], ['mood', 'Mood']];
+const AXIS = { fill: 'rgb(var(--soft))', fontSize: 14 };
+const TIP = { backgroundColor: 'rgb(var(--paper))', border: '1px solid rgb(var(--edge))', borderRadius: 12 };
 const getAcademyId = () => localStorage.getItem('academyId') || '';
 
 function AthleteProfile() {
@@ -46,7 +52,8 @@ function AthleteProfile() {
     notes: '',
     status: 'active',
   });
-  const [savingInjury, setSavingInjury] = useState(false);
+  const [savingInjury, setSavingInjury] = useState('idle');
+  const [allLogs, setAllLogs] = useState(false);
   const [showWeeklyReport, setShowWeeklyReport] = useState(false);
 
   const [logged, setLogged] = useState(0); // a new session can carry a new rating
@@ -84,7 +91,7 @@ function AthleteProfile() {
   })), [past.data]);
   const trainingLogs = useMemo(() => (isGym
     ? (past.data?.history || []).filter(c => c.logged_by === 'trainer')
-    : [...(sessions.data?.logs || [])].reverse()), [isGym, past.data, sessions.data]);
+    : sessions.data?.logs || []), [isGym, past.data, sessions.data]);
 
   const everything = [past, sessions, score, danger, hurt, came, squad];
   const fetchData = async (_quiet, bustCache = false) => {
@@ -96,13 +103,15 @@ function AthleteProfile() {
   };
 
   const handleLogInjury = async () => {
-    setSavingInjury(true);
+    setSavingInjury('busy');
     try {
       await api.post('/injuries', {
         ...injuryForm,
         athlete_name: name,
         academy_id: academyId,
       });
+      await success(setSavingInjury);
+      setSavingInjury('idle');
       setShowInjuryModal(false);
       setInjuryForm({
         body_part: 'Knee', injury_type: 'Sprain', severity: 'mild',
@@ -112,7 +121,8 @@ function AthleteProfile() {
       fetchData(true);
     } catch (err) {
       console.error('Injury log failed:', err);
-    } finally { setSavingInjury(false); }
+      setSavingInjury('failed');
+    }
   };
 
   const handleUpdateInjuryStatus = async (injuryId, newStatus, notes) => {
@@ -137,11 +147,19 @@ function AthleteProfile() {
       }, 0)
     : 0;
 
+  const active = injuries.filter(i => i.status === 'active').length;
+  const ready = insight?.metrics?.readiness ?? insight?.score;
+  const acwr = injuryRisk?.acwr > 0 ? injuryRisk.acwr : null;
+  const load = !acwr ? ['', 'Building baseline — need sessions from earlier weeks']
+    : acwr > 1.5 ? ['text-rest', 'High risk'] : acwr > 1.3 ? ['text-easy', 'Caution'] : acwr < 0.8 ? ['text-easy', 'Undertraining'] : ['text-go', 'Optimal'];
+  const came_ = attendanceLog.filter(a => a.status === 'present').length;
+  const logs = [...history].reverse();
+
   if (loading || past.failed) return (
     <CoachShell current="athletes">
-      <div className="fade-in max-w-6xl mx-auto">
-        <button onClick={() => navigate(coachHome())} className="text-gray-400 hover:text-white font-bold text-sm mb-6 transition">← Back</button>
-        <h1 className="text-3xl md:text-5xl font-black tracking-tight mb-8">{name}</h1>
+      <div className="fade-in max-w-[1480px] mx-auto">
+        <button type="button" onClick={() => navigate(coachHome())} className="text-soft hover:text-ink t-label font-semibold h-11">← Back</button>
+        <h1 className="t-title mb-6">{name}</h1>
         {past.failed ? <DidntLoad what={name} onRetry={() => fetchData()} /> : <LoadingSkeleton type="profile" />}
       </div>
     </CoachShell>
@@ -150,124 +168,246 @@ function AthleteProfile() {
   return (
     <CoachShell current="athletes">
       <TopLoader loading={loading} />
-      <div className="page-enter max-w-6xl mx-auto">
+      <div className="page-enter max-w-[1480px] mx-auto space-y-6">
 
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
-          <div className="flex items-center gap-6">
-            <button onClick={() => navigate(coachHome())}
-              className="text-gray-400 hover:text-white transition group flex items-center gap-2">
-              <span className="text-xl group-hover:-translate-x-1 transition-transform">←</span>
-              <span className="font-bold text-sm">Back</span>
-            </button>
+        <header>
+          <button type="button" onClick={() => navigate(coachHome())} className="text-soft hover:text-ink t-label font-semibold h-11">← Back</button>
+          <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <Title className="text-3xl md:text-5xl font-black tracking-tight">{name}</Title>
-              <p className="text-gray-400 font-bold text-xs mt-1">
-                {isGym ? 'Member Training Profile' : 'Athlete Performance Profile'} · {history.length} Entries
-              </p>
+              <div className="flex flex-wrap items-center gap-4">
+                <Title>{name}</Title>
+                {insight && <RiskBadge risk={insight.risk} />}
+                {active > 0 && <span className="text-rest t-label font-semibold">{active} active {active === 1 ? 'injury' : 'injuries'}</span>}
+              </div>
+              <p className="text-soft t-label mt-2">{isGym ? 'Member training profile' : 'Athlete performance profile'}, {history.length} entries</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setShowBulkModal(true)} className="btn">{isGym ? '+ Log gym session' : '+ Log session'}</button>
+              <button type="button" onClick={() => setShowWeeklyReport(true)} className="btn-line">Weekly report</button>
+              <button type="button" onClick={() => setShowInjuryModal(true)} className="btn-line">Injury log</button>
+              <button type="button" onClick={() => fetchData(false, true)} className="btn-line">Refresh data</button>
             </div>
           </div>
-          <div className="flex items-center gap-3 flex-wrap">
-            {insight && <RiskBadge risk={insight.risk} />}
-            {injuries.filter(i => i.status === 'active').length > 0 && (
-              <span className="bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-black px-3 py-1 rounded-full">
-                🩹 {injuries.filter(i => i.status === 'active').length} Active {injuries.filter(i => i.status === 'active').length === 1 ? 'Injury' : 'Injuries'}
-              </span>
-            )}
-            <button onClick={() => setShowWeeklyReport(true)}
-              className="bg-gray-800 border border-gray-600 hover:border-gray-400 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
-              📊 Weekly Report
-            </button>
-            <button onClick={() => setShowInjuryModal(true)}
-              className="bg-gray-800 border border-gray-600 hover:border-gray-400 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
-              🩹 Injury Log
-            </button>
-            <button onClick={() => setShowBulkModal(true)}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
-              {isGym ? '+ Log Gym Session' : '+ Log Session'}
-            </button>
-            <button onClick={() => fetchData(false, true)}
-              className="bg-gray-800 border border-gray-600 hover:border-gray-400 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
-              Refresh Data
-            </button>
+        </header>
+
+        <Stats items={[
+          { label: 'Ready to train', value: ready != null ? `${ready}/100` : '—', tone: readyText(ready) },
+          { label: 'Injury risk', value: injuryRisk?.injury_risk_score != null ? `${injuryRisk.injury_risk_score}/100` : '—', tone: levelText(injuryRisk?.risk_level) },
+          // ACWR needs dated training loads, which the gym pipeline doesn't
+          // produce — show logged volume instead.
+          isGym ? { label: 'This week', value: weeklyGymMinutes ? `${weeklyGymMinutes} min` : '—', sub: `${trainingLogs.length} session${trainingLogs.length === 1 ? '' : 's'} logged`, info: 'Total minutes logged for this member in the last 7 days.' }
+            : { label: 'ACWR', value: acwr || '—', tone: load[0], sub: load[1], info: 'Acute:Chronic Workload Ratio — compares your last 7 days of training load to your 28-day average to flag injury risk from sudden spikes.' },
+          { label: 'Active days', value: new Set(history.map(h => h.date)).size },
+        ]} />
+
+        <div className="grid lg:grid-cols-2 gap-6">
+          <Panel title="Recovery insight">
+            <p className={insight?.insight || insight?.athlete_message ? 't-body' : 'text-soft t-body'}>{insight?.insight || insight?.athlete_message || 'Gathering wellness patterns...'}</p>
+          </Panel>
+          <Panel title="Injury prediction" aside={injuryRisk && <p className={`t-label font-semibold ${levelText(injuryRisk.risk_level)}`}>{{ red: 'High risk', yellow: 'Caution', green: 'Low risk' }[injuryRisk.risk_level] || injuryRisk.risk_level}, {injuryRisk.injury_risk_score}/100</p>}>
+            {injuryRisk ? (
+              <>
+                <div className="h-2 rounded-full bg-line overflow-hidden"><div className="bar-grow h-full rounded-full" style={{ width: `${injuryRisk.injury_risk_score}%`, background: LEVEL_FILL[injuryRisk.risk_level] || LEVEL_FILL.unknown }} /></div>
+                {injuryRisk.verdict && <p className="t-body mt-4">{injuryRisk.verdict}</p>}
+                {injuryRisk.deception_flag && <p className="text-easy t-label font-semibold mt-4">Deception warning</p>}
+                {injuryRisk.signals?.length > 0 && (
+                  <>
+                    <h3 className="text-soft t-label font-semibold mt-6">Risk signals</h3>
+                    <ul className="divide-y divide-line">{injuryRisk.signals.map((sig, i) => <li key={i} className={`t-label py-2 ${sig.startsWith('Baseline alert') ? 'text-ink' : 'text-soft'}`}>{sig}</li>)}</ul>
+                  </>
+                )}
+              </>
+            ) : <p className="text-soft t-body">Analyzing training load...</p>}
+          </Panel>
+        </div>
+
+        <Performance coach academyId={academyId} name={name} key={`performance-${logged}`} />
+
+        <Panel title="Wellness trends" aside={(
+          <div className="flex gap-1 rounded-xl border border-line p-1" role="group" aria-label="How far back">
+            {['7D', '14D', '30D', 'All'].map(range => (
+              <button key={range} type="button" aria-pressed={timeRange === range} onClick={() => setTimeRange(range)} className={`h-9 px-4 rounded-lg t-label font-semibold ${timeRange === range ? 'bg-accent text-on' : 'text-soft hover:text-ink'}`}>{range}</button>
+            ))}
           </div>
-        </div>
-
-        {/* Stat Cards — Readiness and Injury Risk show /100 */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-          <StatCard
-            label="Ready to train"
-            value={
-              (insight?.metrics?.readiness ?? insight?.score) != null
-                ? `${insight?.metrics?.readiness ?? insight?.score}/100`
-                : '—'
-            }
-            color={readyText(insight?.metrics?.readiness ?? insight?.score)}
-          />
-          <StatCard
-            label="Injury Risk"
-            value={injuryRisk?.injury_risk_score != null ? `${injuryRisk.injury_risk_score}/100` : '—'}
-            color={levelText(injuryRisk?.risk_level)}
-          />
-          {isGym ? (
-            // ACWR needs dated training loads, which the gym pipeline doesn't
-            // produce — show logged volume instead.
-            <StatCard
-              label="This Week"
-              value={weeklyGymMinutes ? `${weeklyGymMinutes} min` : '—'}
-              color="text-indigo-400"
-              sub={`${trainingLogs.length} session${trainingLogs.length === 1 ? '' : 's'} logged`}
-              info="Total minutes logged for this member in the last 7 days."
-            />
-          ) : (
-          <StatCard
-            label="ACWR"
-            value={injuryRisk?.acwr && injuryRisk.acwr > 0 ? injuryRisk.acwr : '—'}
-            color={
-              !injuryRisk?.acwr || injuryRisk.acwr === 0 ? 'text-blue-400'
-              : injuryRisk.acwr > 1.5 ? 'text-rose-400'
-              : injuryRisk.acwr > 1.3 ? 'text-amber-400'
-              : injuryRisk.acwr < 0.8 ? 'text-amber-400'
-              : 'text-emerald-400'
-            }
-            subtitle={
-              !injuryRisk?.acwr || injuryRisk.acwr === 0 ? 'Building baseline — need sessions from earlier weeks'
-              : injuryRisk.acwr > 1.5 ? 'High risk'
-              : injuryRisk.acwr > 1.3 ? 'Caution'
-              : injuryRisk.acwr < 0.8 ? 'Undertraining'
-              : 'Optimal'
-            }
-            info="Acute:Chronic Workload Ratio — compares your last 7 days of training load to your 28-day average to flag injury risk from sudden spikes."
-          />
+        )}>
+          {filteredHistory.length === 0 ? <p className="text-soft t-body">No wellness data yet for this range.</p> : (
+            <>
+              <WhenSeen height={260}>
+                <ResponsiveContainer width="100%" height={260}>
+                  <AreaChart data={filteredHistory} margin={{ top: 8, right: 24, left: -24, bottom: 0 }}>
+                    <CartesianGrid stroke="rgb(var(--line))" vertical={false} />
+                    <XAxis dataKey="date" tick={AXIS} axisLine={false} tickLine={false} minTickGap={24} />
+                    <YAxis domain={[0, 10]} tick={AXIS} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={TIP} />
+                    <Area type="monotone" dataKey="readiness" stroke="rgb(var(--accent))" strokeWidth={3} fill="rgb(var(--accent))" fillOpacity={0.18} name="Wellness" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </WhenSeen>
+              <div className="grid grid-cols-2 xl:grid-cols-4 gap-6 mt-6 pt-6 border-t border-line">
+                {ANSWERS.map(([key, label]) => (
+                  <div key={key}>
+                    <p className="flex justify-between t-label"><span className="text-soft">{label}</span><span className="font-semibold tabular-nums">{filteredHistory[filteredHistory.length - 1][key]}/10</span></p>
+                    <WhenSeen height={96}>
+                      <ResponsiveContainer width="100%" height={96}>
+                        <LineChart data={filteredHistory} margin={{ top: 12, right: 6, left: 6, bottom: 6 }}>
+                          <YAxis domain={[0, 10]} hide /><XAxis dataKey="date" hide />
+                          <Tooltip contentStyle={TIP} />
+                          <Line type="monotone" dataKey={key} name={label} stroke="rgb(var(--soft))" strokeWidth={2} dot={filteredHistory.length < 2} />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </WhenSeen>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
-          <StatCard label="Active Days" value={new Set(history.map(h => h.date)).size} color="text-white" />
-        </div>
-
-        <Performance coach academyId={academyId} name={name} className="mb-6" key={`performance-${logged}`} />
-
-        {!isGym && <ParentCode athlete={record} academyId={academyId} />}
+        </Panel>
 
         <CoachContacts row={record} name={name} gym={isGym} onRetry={() => fetchData(true)} />
 
-        {/* Experimental ML model — off by default, grey/monochrome so it can't
-            be mistaken for a validated risk signal like the cards above. */}
-        {injuryRisk?.ml_risk_score != null && (
-          <div className="mb-8">
-            <button
-              onClick={() => setShowMlRisk(v => !v)}
-              className="text-gray-400 hover:text-white text-xs font-bold flex items-center gap-1.5 transition"
-            >
-              <span className={`transition-transform ${showMlRisk ? 'rotate-90' : ''}`}>›</span>
-              {showMlRisk ? 'Hide' : 'Show'} experimental ML model
-            </button>
-            {showMlRisk && (
-              <div className="drop-in mt-3 bg-gray-800/50 rounded-2xl p-5 border border-dashed border-gray-700 max-w-sm">
-                <div className="flex items-center justify-between mb-1">
-                  <p className="text-gray-400 text-xs font-black">AI Model Risk</p>
-                  <span className="text-gray-400 text-xs font-bold border border-gray-600 rounded px-1.5 py-0.5">Experimental</span>
+        {insight?.deviations?.hrv && (
+          <Stats items={[
+            { label: 'Heart rate', value: insight.deviations.heart_rate ? `${insight.deviations.heart_rate.value}` : '—', sub: insight.deviations.heart_rate?.status, info: 'Resting heart rate measured via phone camera PPG. Lower resting HR generally indicates better cardiovascular fitness.' },
+            { label: 'HRV', value: `${insight.deviations.hrv.value}`, sub: insight.deviations.hrv.status, info: 'Heart Rate Variability (RMSSD) — measures beat-to-beat variation. Higher HRV means better recovery.' },
+          ]} />
+        )}
+
+        {insight && (
+          <Panel title="Baseline intelligence" aside={<p className={`t-label font-semibold ${insight.baseline_active ? 'text-go' : 'text-soft'}`}>{insight.baseline_active ? 'Active' : 'Building'}</p>}
+            note={insight.baseline_active ? `Personal baseline built from ${insight.baseline_days} days of data` : 'Personal baseline requires 14 days of check-in data'}>
+            {!insight.baseline_active ? (
+              <>
+                <div className="flex items-center gap-4">
+                  <div className="flex-1 h-2 rounded-full bg-line overflow-hidden"><div className="bar-grow h-full rounded-full bg-soft" style={{ width: `${Math.min(((insight.baseline_days || 0) / 14) * 100, 95)}%` }} /></div>
+                  <span className="t-label font-semibold tabular-nums">{insight.baseline_days || 0}/14 days</span>
                 </div>
-                <p className="text-3xl font-black text-gray-300">{injuryRisk.ml_risk_score}/100</p>
-                <p className="text-gray-400 text-xs leading-relaxed mt-2">
+                <p className="text-soft t-label mt-4">Using generic thresholds until baseline is ready. Scores will become more personalized after {Math.max(0, 14 - (insight.baseline_days || 0))} more days.</p>
+              </>
+            ) : (
+              <>
+                {insight.deviations && (
+                  <dl className="grid grid-cols-2 xl:grid-cols-4 gap-6">
+                    {ANSWERS.map(([key, label]) => {
+                      const dev = insight.deviations[key];
+                      if (!dev) return null;
+                      const [, says] = comparedToUsual(key, dev.status);
+                      return (
+                        <div key={key} className="t-label">
+                          <div className="flex justify-between"><dt className="text-soft">{label}</dt><dd className="font-semibold tabular-nums">{dev.value}/10</dd></div>
+                          <div className="h-2 rounded-full bg-line mt-2 overflow-hidden"><div className="bar-grow h-full rounded-full bg-soft" style={{ width: `${dev.value * 10}%` }} /></div>
+                          <dd className={`mt-2 ${['below', 'low'].includes(dev.status) ? 'text-easy' : 'text-soft'}`}>{says[0].toUpperCase() + says.slice(1)}, average {dev.mean}</dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                )}
+                {insight.confidence?.enough_data && (
+                  <div className="mt-6 pt-6 border-t border-line">
+                    <p className="flex justify-between gap-4 t-label"><span className="text-soft">Data trust</span><span className={`font-semibold ${insight.confidence.score < 70 ? 'text-easy' : ''}`}>{insight.confidence.score}%, {insight.confidence.label}</span></p>
+                    <div className="h-2 rounded-full bg-line mt-2 overflow-hidden"><div className="bar-grow h-full rounded-full bg-soft" style={{ width: `${insight.confidence.score}%` }} /></div>
+                    <p className="text-soft t-label mt-2">Check-in consistency: {insight.baseline_days}/14 days</p>
+                    {insight.confidence.flags?.map((flag, i) => <p key={i} className="text-easy t-label mt-2">{flag}</p>)}
+                  </div>
+                )}
+              </>
+            )}
+          </Panel>
+        )}
+
+        <div className="grid lg:grid-cols-2 gap-6 items-start">
+          <Panel title={isGym ? 'Recent gym sessions' : 'Recent training sessions'}>
+            {trainingLogs.length === 0 ? <p className="text-soft t-body">No logs on record.</p> : (
+              <ul className="divide-y divide-line -my-4">
+                {trainingLogs.slice(0, 10).map((log, i) => (
+                  <li key={i} className="py-4">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <p className="t-body font-semibold">{isGym ? log.workout_type || 'Session' : `${log.duration} mins`}</p>
+                      <p className="text-soft t-label tabular-nums">{new Date(log.created_at).toLocaleDateString()}</p>
+                    </div>
+                    <p className="text-soft t-label mt-1">
+                      {[`${log.intensity} intensity`, !isGym && `RPE ${log.rpe}/10`, isGym && log.session_duration && `${log.session_duration} mins`, isGym && log.progression && `${log.progression} weight`, isGym && log.muscle_groups?.join(', ')].filter(Boolean).join(', ')}
+                      {isGym && log.goal_progress && <span className={`font-semibold ml-2 ${log.goal_progress === 'On Track' ? 'text-go' : log.goal_progress === 'Progressing' ? 'text-ink' : 'text-easy'}`}>{log.goal_progress}</span>}
+                    </p>
+                    {(isGym ? log.notes : log.coach_notes) && <p className="t-label mt-2">{isGym ? log.notes : log.coach_notes}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          <Panel title="Injury history" aside={<button type="button" onClick={() => setShowInjuryModal(true)} className="btn-line">+ Log injury</button>}>
+            {injuries.length === 0 ? <p className="text-soft t-body">No injuries logged yet.</p> : (
+              <ul className="divide-y divide-line -my-4">
+                {injuries.map(inj => (
+                  <li key={inj.id} className="py-4 flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <p className="t-body font-semibold">{inj.body_part}, {inj.injury_type.toLowerCase()} <span className={`t-label ml-2 ${{ severe: 'text-rest', moderate: 'text-easy' }[inj.severity] || 'text-go'}`}>{inj.severity}</span></p>
+                      <p className="text-soft t-label mt-1">{inj.date_occurred}{inj.notes && `. ${inj.notes}`}</p>
+                    </div>
+                    <select value={inj.status} aria-label={`How the ${inj.body_part.toLowerCase()} is now`} onChange={e => handleUpdateInjuryStatus(inj.id, e.target.value, inj.notes)} className="field !w-auto">
+                      <option value="active">Active</option>
+                      <option value="recovering">Recovering</option>
+                      <option value="cleared">Cleared</option>
+                    </select>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+
+        <Panel title="All wellness logs">
+          {logs.length === 0 ? <p className="text-soft t-body">No check-ins recorded yet.</p> : (
+            <>
+              <table className="w-full text-left -mt-2">
+                <thead className="text-soft t-label"><tr className="border-b border-line">{['Date', ...ANSWERS.map(([, l]) => l)].map(h => <th key={h} scope="col" className="font-normal py-2 pr-2">{h}</th>)}<th scope="col" className="font-normal py-2 hidden md:table-cell w-[40%]">Note</th></tr></thead>
+                <tbody>
+                  {(allLogs ? logs : logs.slice(0, 10)).map((entry, i) => (
+                    <React.Fragment key={i}>
+                      <tr className={entry.notes ? 'md:border-b border-line' : 'border-b border-line'}>
+                        <td className="py-4 pr-2 text-soft t-label whitespace-nowrap">{entry.date}</td>
+                        {ANSWERS.map(([key]) => <td key={key} className="py-4 pr-2 t-body font-semibold tabular-nums">{entry[key]}</td>)}
+                        <td className="py-4 text-soft t-label hidden md:table-cell">{entry.notes}</td>
+                      </tr>
+                      {entry.notes && <tr className="md:hidden border-b border-line"><td colSpan={5} className="pb-4 text-soft t-label">{entry.notes}</td></tr>}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+              {logs.length > 10 && <button type="button" onClick={() => setAllLogs(v => !v)} className="text-soft hover:text-ink t-label font-semibold underline underline-offset-4 h-11 mt-2">{allLogs ? 'Show fewer' : `Show all ${logs.length}`}</button>}
+            </>
+          )}
+        </Panel>
+
+        <Panel title="Attendance" note="Last 30 days" aside={attendanceLog.length > 0 && <p className="t-label font-semibold">{Math.round((came_ / attendanceLog.length) * 100)}% attendance rate</p>}>
+          {attendanceLog.length === 0 ? <p className="text-soft t-body">No attendance logged yet.</p> : (
+            <ul className="flex flex-wrap gap-2">
+              {attendanceLog.map((a, i) => {
+                const was = a.status === 'present';
+                return (
+                  <li key={i} className={`px-4 py-2 rounded-xl border t-label text-center ${was ? 'border-line' : 'border-rest'}`}>
+                    <span className={`block font-semibold ${was ? 'text-go' : 'text-rest'}`}>{was ? 'Present' : 'Absent'}</span>
+                    <span className="text-soft">{new Date(a.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Panel>
+
+        {!isGym && <ParentCode athlete={record} academyId={academyId} />}
+        {record && <ResetPassword academyId={academyId} athlete={record} />}
+
+        {/* Experimental ML model — off by default and plain, so it can't be
+            mistaken for a validated risk signal like the numbers on top. */}
+        {injuryRisk?.ml_risk_score != null && (
+          <div>
+            <button type="button" aria-expanded={showMlRisk} onClick={() => setShowMlRisk(v => !v)} className="text-soft hover:text-ink t-label font-semibold underline underline-offset-4 h-11">{showMlRisk ? 'Hide' : 'Show'} experimental ML model</button>
+            {showMlRisk && (
+              <div className="drop-in mt-4 rounded-2xl p-4 sm:p-6 border border-dashed border-edge max-w-xl">
+                <p className="text-soft t-label">AI model risk, experimental</p>
+                <p className="t-title text-soft mt-2">{injuryRisk.ml_risk_score}/100</p>
+                <p className="text-soft t-label mt-4">
                   Probability of injury within 7 days, from a machine-learning model trained on
                   workload patterns (ACWR, monotony, load spikes, wellness). Trained on
                   simulated data only, not yet validated on real outcomes. Not a substitute
@@ -277,510 +417,35 @@ function AthleteProfile() {
             )}
           </div>
         )}
-
-        {/* Vitals Cards — only show when vitals data exists */}
-        {insight?.deviations?.hrv && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <StatCard
-              label="Heart Rate"
-              value={insight.deviations.heart_rate ? `${insight.deviations.heart_rate.value}` : '—'}
-              sub={insight.deviations.heart_rate?.status?.toUpperCase()}
-              color="text-rose-400"
-              info="Resting heart rate measured via phone camera PPG. Lower resting HR generally indicates better cardiovascular fitness."
-            />
-            <StatCard
-              label="HRV"
-              value={`${insight.deviations.hrv.value}`}
-              sub={insight.deviations.hrv.status?.toUpperCase()}
-              color="text-indigo-400"
-              info="Heart Rate Variability (RMSSD) — measures beat-to-beat variation. Higher HRV means better recovery."
-            />
-          </div>
-        )}
-
-        {/* Baseline Intelligence Card */}
-        {insight && (
-          <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 mb-8">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <h2 className="text-sm font-black tracking-tight text-white">Baseline Intelligence</h2>
-                {insight.baseline_active ? (
-                  <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
-                    Active
-                  </span>
-                ) : (
-                  <span className="text-xs font-bold text-gray-400 bg-gray-700/50 border border-gray-600 px-2.5 py-1 rounded-lg">
-                    Building
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {!insight.baseline_active ? (
-              /* Baseline still building — show progress bar */
-              <div>
-                <p className="text-gray-400 text-sm mb-3">
-                  Personal baseline requires 14 days of check-in data
-                </p>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 h-2 bg-gray-700 rounded-full overflow-hidden">
-                    <div className="bar-grow h-full bg-indigo-500 rounded-full transition-all duration-700"
-                      style={{ width: `${Math.min(((insight.baseline_days || 0) / 14) * 100, 95)}%` }} />
-                  </div>
-                  <span className="text-gray-400 text-xs font-bold">{insight.baseline_days || 0}/14 days</span>
-                </div>
-                <p className="text-gray-400 text-xs mt-2">
-                  Using generic thresholds until baseline is ready. Scores will become more personalized after {Math.max(0, 14 - (insight.baseline_days || 0))} more days.
-                </p>
-              </div>
-            ) : (
-              /* Baseline active — show deviation bars + confidence */
-              <div>
-                <p className="text-gray-400 text-xs mb-4">
-                  Personal baseline built from {insight.baseline_days} days of data
-                </p>
-
-                {/* Deviation bars */}
-                {insight.deviations && Object.keys(insight.deviations).length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-                    {[
-                      { key: 'energy', label: 'Energy', color: 'blue' },
-                      { key: 'sleep', label: 'Sleep', color: 'indigo' },
-                      { key: 'soreness', label: 'Soreness', color: 'rose' },
-                      { key: 'mood', label: 'Mood', color: 'amber' },
-                    ].map(({ key, label, color }) => {
-                      const dev = insight.deviations[key];
-                      if (!dev) return null;
-                      const statusColor = dev.status === 'below' || dev.status === 'low'
-                        ? 'text-amber-400'
-                        : dev.status === 'above'
-                          ? 'text-blue-400'
-                          : 'text-emerald-400';
-                      const [statusIcon, statusLabel] = comparedToUsual(key, dev.status);
-                      return (
-                        <div key={key} className="bg-gray-900/50 rounded-xl p-3 border border-gray-700/50">
-                          <div className="flex justify-between items-center mb-1.5">
-                            <span className="text-xs text-gray-400 font-bold">{label}</span>
-                            <span className={`text-xs font-black ${statusColor}`}>{dev.value}/10</span>
-                          </div>
-                          <div className="w-full bg-gray-700/50 rounded-full h-1.5 overflow-hidden">
-                            <div className={`bar-grow h-full rounded-full transition-all duration-700 bg-${color}-500`}
-                              style={{ width: `${dev.value * 10}%` }} />
-                          </div>
-                          <div className="flex items-center gap-1 mt-1.5">
-                            <span className={`text-xs font-bold ${statusColor}`}>{statusIcon} {statusLabel}</span>
-                            <span className="text-gray-400 text-xs">(avg {dev.mean})</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Confidence card */}
-                {insight.confidence?.enough_data && (
-                  <div className={`rounded-xl p-4 border ${
-                    insight.confidence.score >= 85
-                      ? 'bg-emerald-500/5 border-emerald-500/20'
-                      : insight.confidence.score >= 70
-                        ? 'bg-blue-500/5 border-blue-500/20'
-                        : 'bg-amber-500/5 border-amber-500/20'
-                  }`}>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-black text-gray-300">Data Trust</span>
-                      <span className={`text-sm font-black ${
-                        insight.confidence.score >= 85 ? 'text-emerald-400'
-                          : insight.confidence.score >= 70 ? 'text-blue-400'
-                            : 'text-amber-400'
-                      }`}>
-                        {insight.confidence.score}% · {insight.confidence.label}
-                      </span>
-                    </div>
-                    {/* Confidence bar */}
-                    <div className="w-full bg-gray-700/50 rounded-full h-1.5 overflow-hidden mb-2">
-                      <div className={`bar-grow h-full rounded-full transition-all duration-700 ${
-                        insight.confidence.score >= 85 ? 'bg-emerald-500'
-                          : insight.confidence.score >= 70 ? 'bg-blue-500'
-                            : 'bg-amber-500'
-                      }`} style={{ width: `${insight.confidence.score}%` }} />
-                    </div>
-                    {/* Check-in consistency */}
-                    <div className="flex items-center justify-between text-xs text-gray-400">
-                      <span>Check-in consistency: {insight.baseline_days}/14 days</span>
-                    </div>
-                    {/* Flags */}
-                    {insight.confidence.flags?.length > 0 && (
-                      <div className="mt-3 space-y-1">
-                        {insight.confidence.flags.map((flag, i) => (
-                          <p key={i} className="text-amber-400/80 text-xs flex items-start gap-1.5">
-                            <span className="shrink-0 mt-0.5">⚠</span>
-                            <span>{flag}</span>
-                          </p>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-
-            {/* Wellness Trends chart */}
-            <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-lg font-black tracking-tight">Wellness Trends</h2>
-                <div className="flex bg-gray-900 rounded-lg p-1">
-                  {['7D', '14D', '30D', 'All'].map(range => (
-                    <button key={range} onClick={() => setTimeRange(range)}
-                      className={`px-3 py-1 rounded text-xs font-black transition ${timeRange === range ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-white'}`}>
-                      {range}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {filteredHistory.length === 0 ? (
-                <div className="h-[300px] flex items-center justify-center">
-                  <p className="text-gray-400 text-sm italic">No wellness data yet for this range.</p>
-                </div>
-              ) : (
-                <WhenSeen height={300}>
-                <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={filteredHistory}>
-                    <defs>
-                      <linearGradient id="colorRead" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: 'rgb(var(--soft))', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[0, 10]} tick={{ fill: 'rgb(var(--soft))', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={{ backgroundColor: 'rgb(var(--paper))', border: '1px solid rgb(var(--edge))', borderRadius: '12px' }} />
-                    <Area type="monotone" dataKey="readiness" stroke="#3b82f6" strokeWidth={3}
-                      fillOpacity={1} fill="url(#colorRead)" name="Wellness" />
-                    <Line type="monotone" dataKey="energy" stroke="#3b82f660" strokeWidth={1} dot={false} />
-                  </AreaChart>
-                </ResponsiveContainer>
-                </WhenSeen>
-              )}
-            </div>
-
-            {/* Recovery Insight + Injury Prediction */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                <p className="text-indigo-400 text-xs font-black mb-3 px-1">🤖 Recovery Insight</p>
-                {insight?.insight || insight?.athlete_message ? (
-                  <p className="text-gray-200 text-sm leading-relaxed italic px-1">
-                    "{insight.insight || insight.athlete_message}"
-                  </p>
-                ) : (
-                  <p className="text-gray-400 text-sm italic">Gathering wellness patterns...</p>
-                )}
-              </div>
-              <div className={`bg-gray-800 rounded-2xl p-6 border ${injuryRisk?.risk_level === 'red' ? 'border-rose-500/30' : 'border-gray-700'}`}>
-                <p className="text-gray-400 text-xs font-black mb-3 px-1">🛡️ Injury Prediction</p>
-                {injuryRisk ? (
-                  <div>
-                    <div className="flex justify-between items-end mb-2">
-                      <p className={`text-2xl font-black ${injuryRisk.risk_level === 'red' ? 'text-rose-400' : injuryRisk.risk_level === 'yellow' ? 'text-amber-400' : 'text-emerald-400'}`}>
-                        {injuryRisk.risk_level?.toUpperCase()}
-                      </p>
-                      <p className="text-gray-400 text-xs font-bold">SCORE: {injuryRisk.injury_risk_score}/100</p>
-                    </div>
-                    <div className="w-full bg-gray-900 rounded-full h-1.5 overflow-hidden">
-                      <div className={`bar-grow h-full transition-all duration-1000 ${injuryRisk.risk_level === 'red' ? 'bg-rose-500' : injuryRisk.risk_level === 'yellow' ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                        style={{ width: `${injuryRisk.injury_risk_score}%` }} />
-                    </div>
-                    {injuryRisk.verdict && <p className="text-gray-400 text-xs mt-4 leading-relaxed">{injuryRisk.verdict}</p>}
-                    {injuryRisk.deception_flag && (
-                      <span className="inline-block mt-3 text-orange-400 font-bold text-xs bg-orange-400/10 px-2 py-0.5 rounded border border-orange-400/20">
-                        ⚠️ Deception Warning
-                      </span>
-                    )}
-                    {injuryRisk.signals?.length > 0 && (
-                      <div className="mt-4 space-y-1.5">
-                        <p className="text-xs font-black text-gray-400">Risk Signals</p>
-                        {injuryRisk.signals.map((sig, i) => (
-                          <div key={i} className={`text-xs px-2.5 py-1.5 rounded-lg border ${
-                            sig.startsWith('Baseline alert')
-                              ? 'text-indigo-300 bg-indigo-500/10 border-indigo-500/20'
-                              : 'text-gray-400 bg-gray-700/50 border-gray-700'
-                          }`}>
-                            {sig}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-gray-400 text-sm italic">Analyzing training load...</p>
-                )}
-              </div>
-            </div>
-
-            {/* Wellness metrics chart */}
-            <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-              <h2 className="text-xs font-black text-gray-400 mb-6">Recent Wellness Metrics</h2>
-              {filteredHistory.length === 0 ? (
-                <div className="h-[240px] flex items-center justify-center">
-                  <p className="text-gray-400 text-sm italic">No data to display.</p>
-                </div>
-              ) : (
-                <WhenSeen height={240}>
-                <ResponsiveContainer width="100%" height={240}>
-                  <LineChart data={filteredHistory}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: 'rgb(var(--soft))', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[0, 10]} tick={{ fill: 'rgb(var(--soft))', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={{ backgroundColor: 'rgb(var(--paper))', border: '1px solid rgb(var(--edge))', borderRadius: '12px' }} />
-                    <Legend wrapperStyle={{ fontSize: '10px', textTransform: '', fontWeight: 900, paddingTop: '10px' }} />
-                    <Line type="monotone" dataKey="energy" stroke="#3b82f6" strokeWidth={2} dot={{ r: 2 }} name="Energy" />
-                    <Line type="monotone" dataKey="sleep" stroke="rgb(var(--accent))" strokeWidth={2} dot={{ r: 2 }} name="Sleep" />
-                    <Line type="monotone" dataKey="soreness" stroke="#f43f5e" strokeWidth={2} dot={{ r: 2 }} name="Soreness" />
-                    <Line type="monotone" dataKey="mood" stroke="#f59e0b" strokeWidth={2} dot={{ r: 2 }} name="Mood" />
-                  </LineChart>
-                </ResponsiveContainer>
-                </WhenSeen>
-              )}
-            </div>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-6">
-            <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-              <h2 className="text-sm font-black tracking-tight mb-6">
-                {isGym ? 'Recent Gym Sessions' : 'Recent Training Sessions'}
-              </h2>
-              {trainingLogs.length === 0 ? (
-                <p className="text-gray-400 text-xs text-center py-10 italic">No logs on record.</p>
-              ) : (
-                <div className="space-y-4">
-                  {trainingLogs.slice(0, 10).map((log, i) => (
-                    <div key={i} className="bg-gray-900/50 rounded-xl p-4 border border-gray-700 hover:border-gray-500 transition">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="text-xs font-black text-blue-400">{log.intensity} Intensity</span>
-                        <span className="text-xs font-bold text-gray-400">{new Date(log.created_at).toLocaleDateString()}</span>
-                      </div>
-                      {isGym ? (
-                        <div>
-                          <p className="text-white font-black text-sm">{log.workout_type || 'Session'}</p>
-                          <p className="text-xs font-bold text-gray-400 mt-1">
-                            {log.session_duration ? `${log.session_duration} mins` : '—'}
-                            {log.progression ? ` · ${log.progression} weight` : ''}
-                          </p>
-                          {log.muscle_groups?.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 mt-2">
-                              {log.muscle_groups.map(mg => (
-                                <span key={mg}
-                                  className="text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded-lg">
-                                  {mg}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                          {log.goal_progress && (
-                            <p className={`text-xs font-black mt-2 ${
-                              log.goal_progress === 'On Track' ? 'text-emerald-400'
-                              : log.goal_progress === 'Progressing' ? 'text-blue-400'
-                              : 'text-amber-400'
-                            }`}>{log.goal_progress}</p>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-between gap-4">
-                          <div>
-                            <p className="text-xs font-bold text-gray-400 mb-1">RPE: {log.rpe}/10</p>
-                            <p className="text-white font-black text-sm">{log.duration} mins</p>
-                          </div>
-                        </div>
-                      )}
-                      {(isGym ? log.notes : log.coach_notes) && (
-                        <p className="text-xs text-gray-400 mt-2 italic leading-relaxed pt-2 border-t border-gray-700">
-                          "{isGym ? log.notes : log.coach_notes}"
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* All Wellness Logs */}
-        <div className="mt-10 bg-gray-800 rounded-2xl p-6 border border-gray-700">
-          <h2 className="text-xs font-black text-gray-400 mb-8">All Wellness Logs</h2>
-          {history.length === 0 ? (
-            <p className="text-gray-400 text-sm italic text-center py-8">No check-ins recorded yet.</p>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {[...history].reverse().map((entry, i) => (
-                <div key={i} className="flex gap-4 items-start">
-                  <div className="text-gray-400 text-xs font-bold w-12 pt-2">{entry.date}</div>
-                  <div className="flex-1 bg-gray-900 border border-gray-700 rounded-xl p-4">
-                    <div className="grid grid-cols-4 gap-4 text-center">
-                      {[
-                        { key: 'energy', color: 'text-blue-400', label: 'Energy' },
-                        { key: 'sleep', color: 'text-indigo-400', label: 'Sleep' },
-                        { key: 'soreness', color: 'text-rose-400', label: 'Soreness' },
-                        { key: 'mood', color: 'text-amber-400', label: 'Mood' },
-                      ].map(m => (
-                        <div key={m.key}>
-                          <p className={`${m.color} font-black`}>{entry[m.key]}</p>
-                          <p className="text-gray-400 text-xs font-bold">{m.label}</p>
-                        </div>
-                      ))}
-                    </div>
-                    {entry.notes && (
-                      <p className="text-gray-400 text-xs mt-3 border-t border-gray-800 pt-2 italic">"{entry.notes}"</p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Attendance */}
-        <div className="mt-10 bg-gray-800 rounded-2xl p-6 border border-gray-700">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xs font-black text-gray-400">📅 Attendance (Last 30 Days)</h2>
-            {attendanceLog.length > 0 && (
-              <span className="text-xs font-black text-emerald-400">
-                {Math.round((attendanceLog.filter(a => a.status === 'present').length / attendanceLog.length) * 100)}% attendance rate
-              </span>
-            )}
-          </div>
-          {attendanceLog.length === 0 ? (
-            <p className="text-gray-400 text-xs text-center py-4">No attendance logged yet.</p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {attendanceLog.map((a, i) => (
-                <div key={i} className={`flex flex-col items-center px-3 py-2 rounded-xl border text-center ${a.status === 'present' ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-rose-500/10 border-rose-500/20'
-                  }`}>
-                  <span className={`text-xs font-black ${a.status === 'present' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {a.status === 'present' ? '✓' : '✗'}
-                  </span>
-                  <span className="text-gray-400 text-xs mt-0.5">
-                    {new Date(a.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Injury History */}
-        <div className="mt-10 bg-gray-800 rounded-2xl p-6 border border-gray-700 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-black text-gray-400">🩹 Injury History</h2>
-            <button onClick={() => setShowInjuryModal(true)}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black px-4 py-2 rounded-xl transition">
-              + Log Injury
-            </button>
-          </div>
-          {injuries.length === 0 ? (
-            <p className="text-gray-400 text-xs text-center py-4">No injuries logged yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {injuries.map(inj => (
-                <div key={inj.id} className="bg-gray-900 border border-gray-700 rounded-xl p-4">
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div>
-                      <p className="text-white font-black text-sm">{inj.body_part} — {inj.injury_type}</p>
-                      <p className="text-gray-400 text-xs mt-0.5">{inj.date_occurred}</p>
-                      {inj.notes && <p className="text-gray-400 text-xs mt-1 italic">"{inj.notes}"</p>}
-                    </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`text-xs font-black px-3 py-1 rounded-full border ${inj.severity === 'severe' ? 'bg-rose-500/10 border-rose-500/30 text-rose-400' :
-                        inj.severity === 'moderate' ? 'bg-amber-500/10 border-amber-500/30 text-amber-400' :
-                          'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                        }`}>{inj.severity.toUpperCase()}</span>
-                      <select value={inj.status}
-                        onChange={e => handleUpdateInjuryStatus(inj.id, e.target.value, inj.notes)}
-                        className="bg-gray-800 border border-gray-700 text-gray-300 text-xs font-bold px-2 py-1 rounded-lg focus:outline-none">
-                        <option value="active">Active</option>
-                        <option value="recovering">Recovering</option>
-                        <option value="cleared">Cleared</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        {record && <ResetPassword academyId={academyId} athlete={record} />}
       </div>
 
-      {/* Log Injury Modal */}
       {showInjuryModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setShowInjuryModal(false)}>
-          <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-6 space-y-4"
-            onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center">
-              <h2 className="text-white font-black text-lg">Log Injury</h2>
-              <button onClick={() => setShowInjuryModal(false)} className="text-gray-400 hover:text-white text-xl">✕</button>
+        <div className="pop" onClick={() => setShowInjuryModal(false)}>
+          <form className="max-w-md p-6 space-y-6" role="dialog" aria-modal="true" aria-label="Log injury" onClick={e => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (savingInjury === 'idle' || savingInjury === 'failed') handleLogInjury(); }}>
+            <div className="flex justify-between items-start"><h2 className="t-sub">Log injury</h2><Close onClick={() => setShowInjuryModal(false)} /></div>
+            <div className="grid grid-cols-2 gap-4">
+              {[['body_part', 'Body part', ['Knee', 'Ankle', 'Shoulder', 'Hamstring', 'Back', 'Groin', 'Wrist', 'Other']], ['injury_type', 'Injury type', ['Sprain', 'Strain', 'Fracture', 'Bruise', 'Overuse', 'Other']]].map(([key, label, options]) => (
+                <label key={key} className="text-soft t-label font-semibold">{label}
+                  <select value={injuryForm[key]} onChange={e => setInjuryForm(f => ({ ...f, [key]: e.target.value }))} className="field mt-2">{options.map(o => <option key={o} value={o}>{o}</option>)}</select>
+                </label>
+              ))}
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <p className="text-gray-400 text-xs font-bold mb-1">Body Part</p>
-                <select value={injuryForm.body_part}
-                  onChange={e => setInjuryForm(f => ({ ...f, body_part: e.target.value }))}
-                  className="w-full bg-gray-800 border border-gray-700 text-white text-sm px-3 py-2.5 rounded-xl focus:outline-none focus:border-rose-500">
-                  {['Knee', 'Ankle', 'Shoulder', 'Hamstring', 'Back', 'Groin', 'Wrist', 'Other'].map(p => (
-                    <option key={p} value={p}>{p}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <p className="text-gray-400 text-xs font-bold mb-1">Injury Type</p>
-                <select value={injuryForm.injury_type}
-                  onChange={e => setInjuryForm(f => ({ ...f, injury_type: e.target.value }))}
-                  className="w-full bg-gray-800 border border-gray-700 text-white text-sm px-3 py-2.5 rounded-xl focus:outline-none focus:border-rose-500">
-                  {['Sprain', 'Strain', 'Fracture', 'Bruise', 'Overuse', 'Other'].map(t => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div>
-              <p className="text-gray-400 text-xs font-bold mb-2">Severity</p>
-              <div className="flex gap-2">
-                {['mild', 'moderate', 'severe'].map(s => (
-                  <button key={s} onClick={() => setInjuryForm(f => ({ ...f, severity: s }))}
-                    className={`flex-1 py-2.5 rounded-xl text-xs font-black transition border ${injuryForm.severity === s
-                      ? s === 'severe' ? 'bg-rose-600 border-rose-500 text-white'
-                        : s === 'moderate' ? 'bg-amber-600 border-amber-500 text-white'
-                          : 'bg-emerald-600 border-emerald-500 text-white'
-                      : 'border-gray-700 text-gray-400 hover:border-gray-500'
-                      }`}>{s}</button>
+            <div role="group" aria-label="Severity">
+              <p className="text-soft t-label font-semibold mb-2">Severity</p>
+              <div className="grid grid-cols-3 gap-2">
+                {[['mild', 'Mild', 'border-go text-go'], ['moderate', 'Moderate', 'border-easy text-easy'], ['severe', 'Severe', 'border-rest text-rest']].map(([key, label, tone]) => (
+                  <button key={key} type="button" aria-pressed={injuryForm.severity === key} onClick={() => setInjuryForm(f => ({ ...f, severity: key }))} className={`h-12 rounded-xl border t-label font-semibold ${injuryForm.severity === key ? tone : 'border-edge text-soft hover:border-soft hover:text-ink'}`}>{label}</button>
                 ))}
               </div>
             </div>
-            <div>
-              <p className="text-gray-400 text-xs font-bold mb-1">Date Occurred</p>
-              <input type="date" value={injuryForm.date_occurred}
-                onChange={e => setInjuryForm(f => ({ ...f, date_occurred: e.target.value }))}
-                className="w-full bg-gray-800 border border-gray-700 text-white text-sm px-3 py-2.5 rounded-xl focus:outline-none focus:border-rose-500" />
-            </div>
-            <div>
-              <p className="text-gray-400 text-xs font-bold mb-1">Notes (optional)</p>
-              <textarea rows={2} value={injuryForm.notes}
-                onChange={e => setInjuryForm(f => ({ ...f, notes: e.target.value }))}
-                placeholder="Happened during sprint drill..."
-                className="w-full bg-gray-800 border border-gray-700 text-white text-sm px-3 py-2.5 rounded-xl focus:outline-none focus:border-rose-500 resize-none placeholder-gray-400" />
-            </div>
-            <button onClick={handleLogInjury} disabled={savingInjury}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-3 rounded-xl text-xs font-black transition">
-              {savingInjury ? 'Saving...' : 'Log Injury →'}
-            </button>
-          </div>
+            <label className="block text-soft t-label font-semibold">Date occurred
+              <input type="date" value={injuryForm.date_occurred} onChange={e => setInjuryForm(f => ({ ...f, date_occurred: e.target.value }))} className="field mt-2" style={{ colorScheme: 'dark' }} />
+            </label>
+            <label className="block text-soft t-label font-semibold">Notes (optional)
+              <textarea rows={2} value={injuryForm.notes} onChange={e => setInjuryForm(f => ({ ...f, notes: e.target.value }))} placeholder="Happened during sprint drill..." className="field mt-2 resize-none" />
+            </label>
+            <Go state={savingInjury} busy="Saving..." done="Logged">Log injury</Go>
+          </form>
         </div>
       )}
 

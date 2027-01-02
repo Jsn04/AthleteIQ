@@ -1,11 +1,6 @@
 /* The public pages: front page and the academy's own door. What they share with
    every other page is in src/look.css. */
 
-/* The six tools on one sheet: each fills its columns, the lines run in the gaps. */
-.sheet > * { --half: calc(var(--gap) / -2); }
-.sheet > *::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--half); width: 1px; background: rgb(var(--line)); }
-.sheet > *::after { content: ''; position: absolute; top: -1px; left: var(--half); right: var(--half); height: 1px; background: rgb(var(--line)); }
-
 /* The first screen holds the headline, one sentence and one button. Nothing else. */
 /* With motion it is followed by one more screen of scrolling, in which the fan
    stays, moves to the middle and the background turns light (leaving.js). */

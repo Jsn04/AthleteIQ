@@ -30,12 +30,12 @@ export const forgetNewAcademyPassword = () => localStorage.removeItem(NEW);
 export function FirstPasswordNotice({ onChange }) {
     const [staff] = words();
     return (
-        <div className="rounded-2xl p-4 mb-6 border bg-amber-500/10 border-amber-500/30 flex items-center justify-between gap-4 flex-wrap">
+        <div className="rounded-2xl p-4 sm:px-6 mb-6 border border-easy flex items-center justify-between gap-4 flex-wrap">
             <div>
-                <p className="text-amber-400 text-sm font-black">Choose your own {staff} password</p>
-                <p className="text-gray-300 text-sm mt-0.5">You're still using the first one, which is the same for every new academy.</p>
+                <p className="text-easy t-body font-semibold">Choose your own {staff} password</p>
+                <p className="text-soft t-label mt-1">You're still using the first one, which is the same for every new academy.</p>
             </div>
-            <button type="button" onClick={onChange} className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-sm font-black transition">Change password</button>
+            <button type="button" onClick={onChange} className="btn-line">Change password</button>
         </div>
     );
 }

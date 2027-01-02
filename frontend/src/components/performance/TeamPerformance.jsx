@@ -2,13 +2,18 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useLive } from '../../data';
 import { norm } from '../squad/squad';
+import { Arrow } from '../../pages/landing/Form';
+import DidntLoad from '../common/DidntLoad';
+import Panel from '../common/Panel';
+import Stats from '../common/Stats';
 
 const GROUPS = [
-    ['slipping', 'Slipping', 'Needs a look', '#fb7185'],
-    ['improving', 'Improving', 'Biggest gains first', '#34d399'],
-    ['steady', 'Steady', 'About the same as before', '#818cf8'],
+    ['slipping', 'Slipping', 'Needs a look', 'rest'],
+    ['improving', 'Improving', 'Biggest gains first', 'go'],
+    ['steady', 'Steady', 'About the same as before', 'soft'],
 ];
-const TONES = { green: '#34d399', yellow: '#fbbf24', red: '#fb7185', unknown: '#9ca3af' };
+const WORDS = { rest: 'text-rest', go: 'text-go', soft: 'text-ink' };
+const TONES = { green: 'text-go', yellow: 'text-easy', red: 'text-rest', unknown: 'text-soft' };
 
 function Line({ points, colour }) {
     if (points.length < 2) return null;
@@ -27,74 +32,51 @@ export default function TeamPerformance({ academyId, sport }) {
     const team = (data?.team || []).filter((t) => !sport || norm(t.sport) === norm(sport));
     const of = (group) => team.filter((t) => t.group === group);
     const none = of('none');
-    const button = (label, onClick, main) => (
-        <button type="button" onClick={onClick} className={`px-5 py-2.5 rounded-xl text-sm font-bold transition shrink-0 ${main ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'border border-gray-600 text-gray-200 hover:border-gray-400'}`}>{label}</button>
-    );
 
     return (
         <div>
-            <div className="flex justify-between items-start gap-4 flex-wrap mb-6">
-                <div>
-                    <p className="text-gray-300">Is the training working? From the notes you write when you log a session, plus results and check-ins.</p>
-                </div>
-            </div>
-            {data === undefined && <p className="text-gray-400 text-sm bg-gray-800 border border-gray-700 rounded-2xl p-8">Reading the team's notes and results.</p>}
-            {data === null && (
-                <div className="bg-gray-800 border border-gray-700 rounded-2xl p-8 text-center">
-                    <p className="text-gray-300 mb-4">Performance didn't load.</p>{button('Try again', load, true)}
-                </div>
-            )}
-            {data && !team.length && <p className="text-gray-400 bg-gray-800 border border-gray-700 rounded-2xl p-8">Add athletes to see how they are doing.</p>}
+            <p className="text-soft t-body max-w-[38rem] mb-6">Is the training working? From the notes you write when you log a session, plus results and check-ins.</p>
+            {data === undefined && <p className="text-soft t-body">Reading the team's notes and results.</p>}
+            {data === null && <DidntLoad what="Performance" onRetry={load} />}
+            {data && !team.length && <p className="text-soft t-body">Add athletes to see how they are doing.</p>}
 
             {team.length > 0 && (
                 <>
-                    <div className="grid grid-cols-3 gap-3 mb-6">
-                        {['improving', 'steady', 'slipping'].map((key) => {
-                            const [, label, , colour] = GROUPS.find(([k]) => k === key);
-                            return (
-                                <div key={key} className="bg-gray-800 border border-gray-700 rounded-2xl px-3 py-5 text-center">
-                                    <p className="text-4xl sm:text-5xl font-black" style={{ color: colour }}>{of(key).length}</p>
-                                    <p className="text-gray-300 text-sm mt-1">{label}</p>
-                                </div>
-                            );
-                        })}
-                    </div>
+                    <Stats three className="mb-6" items={['improving', 'steady', 'slipping'].map((key) => {
+                        const [, label, , colour] = GROUPS.find(([k]) => k === key);
+                        return { label, value: of(key).length, tone: of(key).length ? WORDS[colour] : '' };
+                    })} />
                     {none.length === team.length && (
-                        <p className="text-gray-300 text-sm leading-relaxed bg-indigo-500/10 border border-indigo-500/30 rounded-2xl p-5 mb-6">Write a short note about each athlete when you log a session. After a few sessions this page shows who is improving and who needs help.</p>
+                        <p className="text-soft t-body border border-line rounded-2xl p-4 sm:p-6 mb-6">Write a short note about each athlete when you log a session. After a few sessions this page shows who is improving and who needs help.</p>
                     )}
-                    {GROUPS.filter(([key]) => of(key).length).map(([key, label, note, colour]) => (
-                        <section key={key} className="bg-gray-800 border border-gray-700 rounded-2xl p-5 sm:p-6 mb-5" aria-label={label}>
-                            <div className="flex items-baseline justify-between gap-3 mb-2"><h3 className="text-lg font-black" style={{ color: colour }}>{label}</h3><p className="text-gray-400 text-xs">{note}</p></div>
-                            <ul className="divide-y divide-gray-700/60">
-                                {of(key).map((t) => (
-                                    <li key={t.id}>
-                                        <Link to={`/athlete/${encodeURIComponent(t.name)}`} className="flex items-center gap-4 py-3.5 group">
-                                            <span className="w-11 h-11 rounded-full border-[3px] flex items-center justify-center font-black shrink-0 bg-gray-900" style={{ borderColor: colour }}>{t.name[0]}</span>
-                                            <span className="min-w-0 flex-1">
-                                                <span className="flex items-center gap-2 flex-wrap"><span className="font-black text-white group-hover:text-indigo-300 transition">{t.name}</span>
-                                                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full border" style={{ color: TONES[t.level], borderColor: `${TONES[t.level]}55`, background: `${TONES[t.level]}18` }}>{t.title}</span></span>
-                                                <span className="block text-gray-100 text-sm font-semibold mt-1">{t.headline}</span>
-                                                <span className="block text-gray-400 text-sm mt-0.5 leading-relaxed">{t.text}</span>
-                                            </span>
-                                            <Line points={t.points} colour={colour} />
-                                            <span className="text-gray-400 text-lg" aria-hidden="true">›</span>
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    ))}
-                    {none.length > 0 && (
-                        <section className="bg-gray-800 border border-gray-700 rounded-2xl p-5 sm:p-6" aria-label="Not enough notes yet">
-                            <h3 className="text-lg font-black text-white">Not enough notes yet</h3>
-                            <p className="text-gray-400 text-sm mt-1 mb-4">Write a short note when you log their next few sessions.</p>
-                            <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                                {none.map((t) => (
-                                    <li key={t.id}><Link to={`/athlete/${encodeURIComponent(t.name)}`} className="block bg-gray-900/50 border border-gray-700/60 hover:border-gray-500 rounded-xl px-3.5 py-3 text-white text-sm font-bold truncate transition">{t.name}</Link></li>
-                                ))}
-                            </ul>
-                        </section>
-                    )}
+                    <div className="space-y-6">
+                        {GROUPS.filter(([key]) => of(key).length).map(([key, label, note, colour]) => (
+                            <Panel key={key} title={<span className={WORDS[colour]}>{label}</span>} aside={<p className="text-soft t-label">{note}</p>} aria-label={label}>
+                                <ul className="divide-y divide-line -my-4">
+                                    {of(key).map((t) => (
+                                        <li key={t.id}>
+                                            <Link to={`/athlete/${encodeURIComponent(t.name)}`} className="group flex items-center gap-6 py-4">
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="flex items-baseline gap-4 flex-wrap"><span className="t-body font-semibold group-hover:underline underline-offset-4">{t.name}</span><span className={`t-label font-semibold ${TONES[t.level]}`}>{t.title}</span></span>
+                                                    <span className="block t-body mt-1">{t.headline}</span>
+                                                    <span className="block text-soft t-label mt-1">{t.text}</span>
+                                                </span>
+                                                <Line points={t.points} colour={`rgb(var(--${colour}))`} />
+                                                <Arrow className="text-soft" />
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </Panel>
+                        ))}
+                        {none.length > 0 && (
+                            <Panel title="Not enough notes yet" note="Write a short note when you log their next few sessions.">
+                                <ul className="flex flex-wrap gap-2">
+                                    {none.map((t) => <li key={t.id}><Link to={`/athlete/${encodeURIComponent(t.name)}`} className="btn-line">{t.name}</Link></li>)}
+                                </ul>
+                            </Panel>
+                        )}
+                    </div>
                 </>
             )}
         </div>

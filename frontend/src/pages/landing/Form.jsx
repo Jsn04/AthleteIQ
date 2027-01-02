@@ -24,8 +24,8 @@ export const success = (setGo) => { setGo('done'); return new Promise((r) => set
  * The button that sends a form. `state` is idle, busy, done or failed, and the
  * button itself says which. After a failure it can be pressed again.
  */
-export const Go = ({ state = 'idle', busy, done, children }) => (
-    <button type="submit" data-state={state} aria-disabled={state === 'busy' || state === 'done'} className={`btn-indigo w-full text-ink font-semibold py-4 rounded-xl flex items-center justify-center gap-2 ${state === 'failed' ? 'btn-failed' : ''}`}>
+export const Go = ({ state = 'idle', busy, done, off = false, children }) => (
+    <button type="submit" disabled={off} data-state={state} aria-disabled={state === 'busy' || state === 'done'} className={`btn-indigo w-full text-ink font-semibold py-4 rounded-xl flex items-center justify-center gap-2 ${state === 'failed' ? 'btn-failed' : ''} disabled:opacity-50`}>
         {state === 'busy' && <span className="w-4 h-4 border-2 border-current border-t-transparent opacity-80 rounded-full animate-spin" aria-hidden="true" />}
         {SIGN[state] && <svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={SIGN[state]} /></svg>}
         <span aria-live="polite">{{ idle: children, busy, done, failed: 'Try again' }[state]}</span>
