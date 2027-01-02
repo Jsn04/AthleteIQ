@@ -47,10 +47,10 @@ export default function AcademyLogin() {
             </header>
 
             <main>
-                <section className="max-w-[1360px] mx-auto px-4 sm:px-8 pt-8 sm:pt-12 grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_1fr] gap-x-12 gap-y-7">
+                <section className="max-w-[1360px] mx-auto px-4 sm:px-8 pt-8 sm:pt-12 grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_1fr] gap-x-14 gap-y-8">
                     <div>
-                        <RisingWords className="display hero-title text-gray-100" lines={[['KNOW', 'EVERY', { t: 'ATHLETE.', c: 'shimmer-text' }]]} />
-                        <p className="text-gray-400 text-lg mt-2">See who is ready before training starts.</p>
+                        <RisingWords className="display hero-title text-gray-100" lines={[['KNOW', 'EVERY', { t: 'ATHLETE.', c: 'text-indigo-400' }], ['EVERY', 'SESSION.']]} />
+                        <p className="text-gray-300 text-lg sm:text-xl leading-relaxed mt-4 max-w-[56ch]">Built for coaches who want more than gut feel. Athletes check in for 30 seconds, and you see who is ready to train, who should go easier and who to talk to first.</p>
                     </div>
                     <div id="enter" className="lg:col-start-2 lg:row-start-1 lg:row-span-2"><Reveal index={2} y={20} className="lg:sticky lg:top-24"><SignIn tab={tab} onTab={setTab} /></Reveal></div>
                     <Reveal index={3} y={32} className="min-w-0"><SquadBoard /></Reveal>

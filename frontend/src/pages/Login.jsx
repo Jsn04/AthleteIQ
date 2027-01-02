@@ -6,7 +6,8 @@ import { checkedInToday } from '../components/checkin/metrics';
 import { forgetNewAcademyPassword, newAcademyPassword, noteFirstPassword } from '../components/squad/CoachPassword';
 import RisingWords from '../components/motion/RisingWords';
 import Reveal from '../components/motion/Reveal';
-import LineIcon from './landing/LineIcon';
+import DoorPicture from './landing/DoorPicture';
+import SportIcon, { SPORTS } from './landing/SportIcon';
 import Popup, { Go, Input, Problem } from './landing/Popup';
 import logo from '../assets/athleteiq_logo.svg';
 import './landing/landing.css';
@@ -115,9 +116,12 @@ function Login() {
   };
   const academy = localStorage.getItem('academyName') || 'your academy';
   const roles = [
-    { key: 'coach', icon: isGym ? 'gym' : 'coach', title: isGym ? 'Trainer' : 'Coach', text: isGym ? 'See your members, log their sessions and plan workouts.' : 'See who is ready to train, log sessions and plan the week.' },
-    { key: 'athlete', icon: 'athlete', title: isGym ? 'Member' : 'Athlete', text: isGym ? 'Check in, see your recovery and your training log.' : 'Do your 30-second check-in and see how you are doing.' },
-    ...(isGym ? [] : [{ key: 'parent', icon: 'parents', title: 'Parent', text: 'Follow your child’s training, recovery and weekly report.' }]),
+    { key: 'coach', title: isGym ? 'Trainer' : 'Coach', text: isGym ? 'See your members, log their sessions and plan workouts.' : 'Your squad before every session and match day.',
+      points: isGym ? ['Who has checked in today', 'Log a session for each member', 'Workout plans'] : ['Who is ready, and who should go easier', 'Injury warnings with the reason', 'Session plans and messages'], go: isGym ? 'Sign in as trainer' : 'Sign in as coach' },
+    { key: 'athlete', title: isGym ? 'Member' : 'Athlete', text: isGym ? 'Check in, and see what your trainer logged.' : 'Tell your coach how your body feels today.',
+      points: isGym ? ['Daily recovery check-in', 'Your own ready to train score', 'Every session you have done'] : ['30-second check-in', 'Your own ready to train score', 'How you have felt, day by day'], go: isGym ? 'Sign in as member' : 'Sign in as athlete' },
+    ...(isGym ? [] : [{ key: 'parent', title: 'Parent', text: 'Follow how training is going for your child.',
+      points: ['What their coach told them today', 'The weekly report', 'Things that help at home'], go: 'Find my child' }]),
   ];
   const who = roles.find((r) => r.key === role);
   const first = role === 'coach' && newAcademyPassword();
@@ -131,24 +135,34 @@ function Login() {
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col justify-center max-w-[1360px] w-full mx-auto px-4 sm:px-8 py-10 sm:py-16">
-        <RisingWords className="display door-title text-white" lines={[['WELCOME', 'TO'], academy.toUpperCase().split(/\s+/)]} />
-        <p className="text-gray-300 text-lg sm:text-xl mt-5 mb-8 sm:mb-10">Who is signing in?</p>
-        <div className={`grid gap-4 ${isGym ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
+      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-8 pt-10 sm:pt-14 pb-16">
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_auto] gap-x-16 gap-y-8 items-end">
+          <div>
+            <RisingWords className="display door-title text-gray-100" lines={[['WELCOME', 'TO'], academy.toUpperCase().split(/\s+/)]} />
+            <p className="text-gray-300 text-lg sm:text-xl leading-relaxed mt-4 max-w-[52ch]">{isGym ? 'Trainers and members each have their own side. Choose yours to sign in.' : 'Coaches, athletes and parents each have their own side. Choose yours to sign in.'}</p>
+          </div>
+          {!isGym && <ul className="hidden lg:grid grid-cols-7 gap-x-7 gap-y-6 text-indigo-400/70" aria-hidden="true">
+            {SPORTS.slice(0, 14).map(([s], i) => <li key={s}><Reveal index={i % 7} y={14}><SportIcon sport={s} size={40} /></Reveal></li>)}
+          </ul>}
+        </div>
+
+        <div className={`grid gap-5 mt-10 sm:mt-12 ${isGym ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
           {roles.map((r, i) => (
-            <Reveal key={r.key} index={i + 2}>
-              <button type="button" onClick={() => openRole(r.key)}
-                className="group w-full h-full text-left rounded-2xl border border-white/10 bg-gray-900 hover:border-indigo-400 hover:bg-indigo-500/10 p-5 sm:p-7 flex md:flex-col items-center md:items-start gap-5 md:gap-8 transition">
-                <span className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300 group-hover:bg-indigo-600 group-hover:text-white transition"><LineIcon name={r.icon} size={26} /></span>
-                <span className="flex-1">
-                  <span className="display block text-3xl sm:text-4xl tracking-wide leading-none">{r.title}</span>
-                  <span className="block text-gray-400 mt-2 leading-relaxed">{r.text}</span>
+            <Reveal key={r.key} index={i + 1}>
+              <button type="button" onClick={() => openRole(r.key)} aria-label={`${r.title}. ${r.go}`} className="group w-full h-full flex flex-col text-left rounded-xl border border-white/10 hover:border-indigo-400 bg-[#0d1322] overflow-hidden transition-colors">
+                <span className="block w-full h-40 sm:h-44 px-6 pt-5 sm:pt-6 bg-[#121a2d] border-b border-white/10 overflow-hidden"><DoorPicture role={r.key} /></span>
+                <span className="flex-1 flex flex-col p-6">
+                  <span className="display text-4xl tracking-wide leading-none text-gray-100">{r.title}</span>
+                  <span className="text-gray-300 mt-2 mb-5 sm:mb-0 leading-relaxed">{r.text}</span>
+                  <span className="hidden sm:block mt-5 space-y-2.5">{r.points.map((t) => <span key={t} className="flex gap-3 text-gray-400"><svg viewBox="0 0 20 20" width="19" height="19" className="shrink-0 mt-[3px] text-indigo-400" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>{t}</span>)}</span>
+                  <span className="hidden sm:block h-7" />
+                  <span className="sm:mt-auto rounded-xl bg-indigo-600 group-hover:bg-indigo-500 py-3.5 text-center font-bold text-white transition-colors">{r.go}</span>
                 </span>
               </button>
             </Reveal>
           ))}
         </div>
-        <button type="button" onClick={() => navigate('/academy-profile')} className="self-start mt-8 text-gray-400 hover:text-white text-sm font-semibold underline underline-offset-4 transition">Academy details and plan</button>
+        <button type="button" onClick={() => navigate('/academy-profile')} className="mt-8 text-gray-400 hover:text-white text-sm font-semibold underline underline-offset-4 transition">Academy details and plan</button>
       </main>
 
       {who && (

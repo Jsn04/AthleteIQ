@@ -9,7 +9,7 @@ const SCALE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
  * an answer that is already there gets sent by anyone in a hurry. How it
  * compares with their usual only shows afterwards, so it can't steer them.
  */
-export default function RatingStep({ metric, value, before, onRate, titleRef, children }) {
+export default function RatingStep({ metric, value, before, onRate, titleRef, children, as: Heading = 'h1' }) {
     const rated = value != null;
     const versus = rated ? compare(metric, value, usual(before, metric.key)) : null;
     return (
@@ -19,7 +19,7 @@ export default function RatingStep({ metric, value, before, onRate, titleRef, ch
                     <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
                         fill={metric.line ? 'none' : metric.track} stroke={metric.track}><path d={metric.icon} /></svg>
                 </span>
-                <h1 ref={titleRef} tabIndex={-1} style={{ textWrap: 'balance' }} className="text-2xl sm:text-3xl font-black tracking-tight leading-tight mt-4 outline-none">{metric.ask}</h1>
+                <Heading ref={titleRef} tabIndex={-1} style={{ textWrap: 'balance' }} className="text-2xl sm:text-3xl font-black tracking-tight leading-tight mt-4 outline-none">{metric.ask}</Heading>
             </div>
 
             <div className="h-24 mt-5 flex flex-col items-center justify-center text-center" aria-live="polite">

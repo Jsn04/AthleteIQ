@@ -59,11 +59,13 @@ export default function SignIn({ tab, onTab }) {
     };
 
     return (
-        <section aria-label="Sign in or create your academy" className="rounded-3xl border border-indigo-400/25 bg-gray-900 p-5 sm:p-7 shadow-[0_24px_80px_-32px_rgba(99,102,241,.55)]">
-            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-gray-950 p-1 mb-6">
+        <section aria-label="Sign in or create your academy" className="rounded-xl border border-white/10 bg-[#0d1322] p-5 sm:p-7">
+            <h2 className="display text-4xl tracking-wide text-gray-100 leading-none">{joining ? 'Get started' : 'Sign in'}</h2>
+            <p className="text-gray-400 mt-2 mb-5">{joining ? 'Set up your academy in two minutes. Free for 14 days, then ₹2,500 a month.' : 'Your academy’s email and password open it for coaches, athletes and parents.'}</p>
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-gray-950 p-1 mb-6">
                 {[['signin', 'Sign in'], ['signup', 'Create academy']].map(([key, label]) => (
                     <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setError(''); onTab(key); }}
-                        className={`py-3 rounded-xl text-sm font-bold transition ${tab === key ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'}`}>{label}</button>
+                        className={`py-3 rounded-lg text-sm font-bold transition ${tab === key ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'}`}>{label}</button>
                 ))}
             </div>
             {!joining && known && (
@@ -94,7 +96,6 @@ export default function SignIn({ tab, onTab }) {
                 {done && <p role="status" className="bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-sm rounded-xl px-4 py-3">{done}</p>}
                 <Go busy={busy}>{joining ? (busy ? 'Creating' : 'Create academy') : (busy ? 'Signing in' : 'Sign in')}</Go>
             </form>
-            {joining && <p className="text-center text-gray-400 text-sm mt-4">14 days free, then ₹2,500 a month.</p>}
         </section>
     );
 }
