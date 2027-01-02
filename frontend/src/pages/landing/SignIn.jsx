@@ -4,7 +4,7 @@ import axios from 'axios';
 import API_BASE_URL from '../../config';
 import { academyIn, leave } from '../../passes';
 import LineIcon from './LineIcon';
-import { Go, Input, Problem } from './Form';
+import { Arrow, Go, Input, Problem, success } from './Form';
 
 const TYPES = [
     { value: 'sport', label: 'Sport academy', text: 'Training load and injury risk' },
@@ -17,9 +17,9 @@ export default function SignIn({ tab, onTab }) {
     const [form, setForm] = useState({ name: '', email: '', password: '', again: '', type: 'sport' });
     const [error, setError] = useState('');
     const [done, setDone] = useState('');
-    const [busy, setBusy] = useState(false);
+    const [go, setGo] = useState('idle');
     const joining = tab === 'signup';
-    const put = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setError(''); };
+    const put = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setError(''); setGo('idle'); };
     const known = academyIn() && localStorage.getItem('academyName');
 
     const enter = (data) => {
@@ -38,28 +38,31 @@ export default function SignIn({ tab, onTab }) {
 
     const submit = async (e) => {
         e.preventDefault();
-        if (busy || done) return;
+        if (go === 'busy' || go === 'done') return;
         const email = form.email.trim();
         if (!email || !form.password.trim() || (joining && !form.name.trim())) { setError(joining ? 'Fill in every box.' : 'Enter your email and password.'); return; }
         if (joining && form.password !== form.again) { setError('The two passwords are not the same.'); return; }
         if (joining && form.password.length < 6) { setError('Use at least 6 characters for the password.'); return; }
-        setBusy(true);
+        setGo('busy');
         setError('');
         try {
             if (joining) {
                 const { data } = await axios.post(`${API_BASE_URL}/auth/register-academy`, { name: form.name.trim(), email: email.toLowerCase(), password: form.password, academy_type: form.type }, { timeout: 90000 });
                 setDone(`${form.name.trim()} is ready. Signing you in.`);
+                setGo('done');
                 setTimeout(() => enter(data), 1200);
             } else {
                 const { data } = await axios.post(`${API_BASE_URL}/auth/academy-login`, { email, password: form.password }, { timeout: 90000 });
+                await success(setGo);
                 enter(data);
             }
         } catch (err) {
+            setGo('failed');
             const why = err.response?.data?.detail;
             setError(typeof why === 'string' ? why
                 : !err.response ? 'No answer from the server. Check your connection and try again.'
                     : joining ? 'The academy could not be created. Try again.' : "That didn't work. Check your email and password.");
-        } finally { setBusy(false); }
+        }
     };
 
     return (
@@ -68,13 +71,13 @@ export default function SignIn({ tab, onTab }) {
             <p className="text-soft mt-2 mb-4">{joining ? 'Set up your academy in two minutes. Free for 14 days, then ₹2,500 a month.' : 'For coaches and athletes: your academy’s email and password. Parents use the link from their coach.'}</p>
             <div className="grid grid-cols-2 gap-1 rounded-xl ring-1 ring-inset ring-line p-1 mb-6">
                 {[['signin', 'Sign in'], ['signup', 'Create academy']].map(([key, label]) => (
-                    <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setError(''); onTab(key); }}
+                    <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setError(''); setGo('idle'); onTab(key); }}
                         className={`py-4 rounded-lg t-label font-semibold transition ${tab === key ? 'bg-accent text-ink' : 'text-soft hover:text-ink'}`}>{label}</button>
                 ))}
             </div>
             {!joining && known && (
                 <button type="button" onClick={() => navigate('/login')} className="w-full flex items-center justify-between gap-4 text-left rounded-xl border border-line hover:border-soft px-4 py-4 mb-4 transition">
-                    <span className="text-ink font-semibold truncate">Continue to {known}</span><span className="text-ink" aria-hidden="true">›</span>
+                    <span className="text-ink font-semibold truncate">Continue to {known}</span><Arrow className="text-ink" />
                 </button>
             )}
             <form onSubmit={submit} className="space-y-4" noValidate>
@@ -98,7 +101,7 @@ export default function SignIn({ tab, onTab }) {
                 {joining && <Input id="academy-again" label="Type the password again" type="password" value={form.again} onChange={put('again')} autoComplete="new-password" />}
                 <Problem>{error}</Problem>
                 {done && <p role="status" className="border border-line text-go t-label rounded-xl px-4 py-4">{done}</p>}
-                <Go busy={busy}>{joining ? (busy ? 'Creating' : 'Create academy') : (busy ? 'Signing in' : 'Sign in')}</Go>
+                <Go state={go} busy={joining ? 'Creating' : 'Signing in'} done={joining ? 'Academy created' : 'Signed in'}>{joining ? 'Create academy' : 'Sign in'}</Go>
             </form>
         </section>
     );

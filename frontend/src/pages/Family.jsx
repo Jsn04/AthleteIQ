@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import api from '../api';
 import { forget } from '../data';
 import { enter } from '../passes';
-import { Go, Input, Problem } from './landing/Form';
+import usePress from '../components/motion/usePress';
+import { Go, Input, Problem, success } from './landing/Form';
 import logo from '../assets/athleteiq_logo.svg';
 import './landing/landing.css';
 
@@ -12,30 +13,32 @@ export function FindChild({ academyId, onIn }) {
     const [name, setName] = useState('');
     const [code, setCode] = useState('');
     const [error, setError] = useState('');
-    const [busy, setBusy] = useState(false);
+    const [state, setGo] = useState('idle');
     const go = async (e) => {
         e.preventDefault();
-        if (busy) return;
+        if (state === 'busy' || state === 'done') return;
         if (!name.trim() || !code.trim()) { setError("Enter your child's full name and the code."); return; }
-        setBusy(true);
+        setGo('busy');
         setError('');
         try {
             const { data } = await api.post('/auth/parent-login', { academy_id: academyId, athlete_name: name.trim(), code: code.trim() }, { timeout: 90000 });
+            await success(setGo);
             forget();
             enter('parent', data.pass, { parentChildName: data.athlete_name });
             onIn(data);
         } catch (err) {
+            setGo('failed');
             const status = err?.response?.status;
             setError(status === 401 ? "That name and code don't match. Check the spelling, or ask the coach for the code."
                 : status === 429 ? 'Too many tries. Wait a minute and try again.' : 'Could not open it. Check your connection and try again.');
-        } finally { setBusy(false); }
+        }
     };
     return (
         <form onSubmit={go} className="space-y-4" noValidate>
-            <Input id="login-name" label="Your child's full name" type="text" value={name} autoComplete="off" placeholder="First and last name" onChange={(e) => { setName(e.target.value); setError(''); }} />
-            <Input id="parent-code" label="Parent code" type="text" value={code} autoComplete="off" autoCapitalize="characters" spellCheck="false" maxLength={9} placeholder="6 letters and numbers" onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(''); }} />
+            <Input id="login-name" label="Your child's full name" type="text" value={name} autoComplete="off" placeholder="First and last name" onChange={(e) => { setName(e.target.value); setError(''); setGo('idle'); }} />
+            <Input id="parent-code" label="Parent code" type="text" value={code} autoComplete="off" autoCapitalize="characters" spellCheck="false" maxLength={9} placeholder="6 letters and numbers" onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(''); setGo('idle'); }} />
             <Problem>{error}</Problem>
-            <Go busy={busy}>{busy ? 'Opening' : 'See their progress'}</Go>
+            <Go state={state} busy="Opening" done="Opened">See their progress</Go>
             <p className="text-gray-400 text-sm leading-relaxed">No code? The coach can send it to you. It opens only your child's page.</p>
         </form>
     );
@@ -45,6 +48,7 @@ export function FindChild({ academyId, onIn }) {
 export default function Family() {
     const { academyId } = useParams();
     const navigate = useNavigate();
+    usePress();
     useEffect(() => { forget(); }, []);
     const opened = (data) => {
         // Another academy may have been open on this device before.

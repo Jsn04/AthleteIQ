@@ -23,7 +23,7 @@ function CheckIn() {
         return (
             <div className="h-full flex flex-col justify-between fade-in">
                 <ul className="grid grid-cols-2 gap-x-6 gap-y-4">{METRICS.map((x, i) => <li key={x.key} className={SMALL}><span className="font-semibold text-ink">{x.label} {given[i]}</span><span className="block text-soft">{wordFor(x, given[i])}</span></li>)}</ul>
-                <p className={SMALL}><span className="font-semibold text-ink">Done in {took} {took === 1 ? 'second' : 'seconds'}.</span> <button type="button" onClick={() => setGiven([])} className="text-ink hover:text-ink underline underline-offset-4">Answer again</button></p>
+                <p className={SMALL}><span className="font-semibold text-ink">Done in {took} {took === 1 ? 'second' : 'seconds'}.</span> <button type="button" onClick={() => setGiven([])} className="text-soft hover:text-ink underline underline-offset-4">Answer again</button></p>
             </div>
         );
     }
@@ -104,7 +104,7 @@ function Risk() {
             </div>
             <div className="space-y-1" role="group" aria-label="What happened this week">
                 {SIGNS.map(([t], i) => (
-                    <button key={t} type="button" role="switch" aria-checked={on[i]} onClick={() => setOn(on.map((v, k) => (k === i ? !v : v)))} className="w-full flex items-center justify-between t-label text-ink hover:text-ink py-1">
+                    <button key={t} type="button" role="switch" aria-checked={on[i]} onClick={() => setOn(on.map((v, k) => (k === i ? !v : v)))} className="w-full flex items-center justify-between t-label text-soft hover:text-ink py-1">
                         {t}<span className={`relative h-5 w-9 rounded-full transition-colors ${on[i] ? 'bg-accent' : 'bg-soft/50'}`}><span className="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-on" style={{ transform: on[i] ? 'translateX(16px)' : 'none', transition: `transform .3s ${EASE}` }} /></span>
                     </button>
                 ))}

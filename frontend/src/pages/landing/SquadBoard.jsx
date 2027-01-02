@@ -15,7 +15,7 @@ const REST = 5; // beats to read the finished list
 function Sports({ at, onPick, playing }) {
     return (
         <div className="overflow-x-auto -mx-[var(--side)] px-[var(--side)] md:mx-0 md:px-0 [scrollbar-width:none]">
-            <div className="relative flex w-max" role="group" aria-label="Show it for a sport">
+            <div className="ring-in relative flex w-max" role="group" aria-label="Show it for a sport">
                 <span aria-hidden="true" className="absolute left-0 top-0 h-12 w-12 rounded-lg bg-accent overflow-hidden" style={{ transform: `translateX(${at * 56}px)`, transition: 'transform .5s cubic-bezier(.16,1,.3,1)' }}>
                     {playing && <span key={at} className="scene-time absolute bottom-0 left-0 h-[3px] w-full bg-on origin-left" style={{ animationDuration: `${(SIZE + REST) * BEAT}ms` }} />}
                 </span>
@@ -89,7 +89,7 @@ export default function SquadBoard({ at, onSport, step = null }) {
                         const place = sorted.indexOf(p);
                         const lit = told === p;
                         return (
-                            <li key={p.athlete.id} className="absolute inset-x-0 top-0" style={{ height: ROW, transform: `translateY(${place * ROW}px)`, zIndex: newest === p.athlete.id ? 2 : 1, transition: prefersStill() ? 'none' : 'transform .65s cubic-bezier(.16,1,.3,1)' }}>
+                            <li key={p.athlete.id} className="ring-in absolute inset-x-0 top-0" style={{ height: ROW, transform: `translateY(${place * ROW}px)`, zIndex: newest === p.athlete.id ? 2 : 1, transition: prefersStill() ? 'none' : 'transform .65s cubic-bezier(.16,1,.3,1)' }}>
                                 <button type="button" aria-pressed={lit} disabled={!on} onClick={() => { setTaken(true); setPicked(p.athlete.id); setPlaying(false); setBeat(SIZE); }}
                                     className={`w-full h-full grid grid-cols-[minmax(0,1fr)_34px_80px] sm:grid-cols-[170px_minmax(0,1fr)_34px_88px] items-center gap-x-4 px-4 sm:px-6 text-left border-b border-line transition-colors duration-500 ${lit ? 'bg-[color-mix(in_srgb,rgb(var(--line))_50%,rgb(var(--paper)))]' : 'bg-paper enabled:hover:bg-[color-mix(in_srgb,rgb(var(--line))_30%,rgb(var(--paper)))]'}`}>
                                     <span className={`font-semibold truncate transition-colors duration-500 ${on ? 'text-ink' : 'text-soft'}`}>{p.athlete.name}</span>

@@ -6,6 +6,7 @@ import Reveal from '../../components/motion/Reveal';
 import ScrollGrow from '../../components/motion/ScrollGrow';
 import Answer from './Answer';
 import EverySport from './EverySport';
+import { Arrow } from './Form';
 import Features from './Features';
 import SCENES from './squad';
 
@@ -64,7 +65,7 @@ export default function ProductStory({ at, onSport, onStart }) {
             <section className={WRAP}>
                 <h2 className={H2}>Set up your academy<br />in two minutes.</h2>
                 <p className="text-soft t-body mt-6 md:col-span-8 lg:col-span-5">Add your squad today, and they can check in before the next session.</p>
-                <button type="button" onClick={onStart} className="btn-indigo text-ink font-semibold col-span-4 md:col-span-6 lg:col-span-3 md:col-start-1 lg:col-start-1 py-4 rounded-xl mt-6">Create your academy</button>
+                <button type="button" onClick={onStart} className="btn-indigo text-ink font-semibold col-span-4 md:col-span-6 lg:col-span-3 md:col-start-1 lg:col-start-1 py-4 rounded-xl mt-6 flex items-center justify-center gap-2">Create your academy<Arrow /></button>
             </section>
         </>
     );

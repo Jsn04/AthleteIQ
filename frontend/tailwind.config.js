@@ -2,6 +2,8 @@
 const own = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 
 module.exports = {
+  // A tap leaves no hover colour behind on a touch screen.
+  future: { hoverOnlyWhenSupported: true },
   content: [
     "./src/**/*.{js,jsx,ts,tsx}",
   ],

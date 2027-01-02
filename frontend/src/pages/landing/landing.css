@@ -69,10 +69,31 @@
   --t-label: .875rem;
 }
 @media (min-width: 768px) and (max-width: 1023px) { :root { --t-headline: clamp(4rem, 100cqw / 8.14, 13rem); } } /* two lines */
-/* The button: flat, no glow. */
-.front .btn-indigo { background: rgb(var(--accent)); }
-.front .btn-indigo:hover:not(:disabled) { background: color-mix(in srgb, rgb(var(--accent)) 86%, #000); box-shadow: none; }
-.front :focus-visible { outline-color: rgb(var(--ink)); }
+/* How everything that can be pressed answers, on the front page, the academy's
+   door and the parents' page. One time and one curve. Under the mouse the colour
+   changes and an arrow moves 2 px; pressed, it gives at once and comes back softly. */
+:root { --quick: 150ms; --curve: cubic-bezier(.2,.8,.2,1); }
+.landing :is(a, button, input) { transition: color var(--quick) var(--curve), background-color var(--quick) var(--curve), border-color var(--quick) var(--curve), opacity var(--quick) var(--curve), transform var(--quick) var(--curve); -webkit-tap-highlight-color: transparent; }
+.landing :is(a, button) { touch-action: manipulation; }
+.landing :is(a, button) .transition-colors { transition-duration: var(--quick); transition-timing-function: var(--curve); }
+.landing .arrow { transition: transform var(--quick) var(--curve); }
+.btn-indigo { background-color: rgb(var(--accent)); }
+.landing .btn-indigo[aria-disabled="true"] { cursor: default; }
+.landing .btn-failed { background-color: rgb(190 18 60); }
+@media (hover: hover) {
+  .btn-indigo:not([aria-disabled="true"]):hover { background-color: color-mix(in srgb, rgb(var(--accent)) 82%, #000); }
+  .btn-failed.btn-failed:hover { background-color: color-mix(in srgb, rgb(190 18 60) 82%, #000); }
+}
+.landing .btn-indigo.pressed { background-color: color-mix(in srgb, rgb(var(--accent)) 82%, #000); }
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) { .landing :is(a, button):hover .arrow { transform: translateX(2px); } }
+  /* A finger is told apart in usePress.js, where the browser answers too late. */
+  @media (hover: hover) { .landing :is(a, button):not(:disabled, [aria-disabled="true"], .pressed):active { transform: scale(.97); transition-duration: 0s; } }
+  .landing :is(a, button).pressed:not(:disabled, [aria-disabled="true"]) { transform: scale(.97); transition-duration: 0s; }
+}
+/* For the keyboard: a ring around it, or just inside where the edge is cut off. */
+.landing :is(a, button, input):focus-visible { outline: 2px solid rgb(var(--ink)); outline-offset: 3px; }
+.landing .ring-in button:focus-visible { outline-offset: -3px; }
 .front .bg-accent, .front .btn-indigo { color: rgb(var(--on)); }
 .front { font-family: var(--font); font-size: var(--t-body); line-height: 1.5; }
 /* Stands in for the narrow width until Archivo is here, so lines break the same. */
@@ -112,10 +133,6 @@ html:has(.entry[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) { @keyframes entry-in { from { opacity: 0; transform: translateY(20px) scale(.98); } } .entry[open] { animation: entry-in .35s cubic-bezier(.16,1,.3,1); } }
 .door-title { font-size: clamp(3rem, 5.6vw, 5.2rem); line-height: .94; letter-spacing: .012em; }
 .landing [id] { scroll-margin-top: 104px; }
-.landing :focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
-.btn-indigo { background: #4f46e5; transition: background .2s, transform .2s, box-shadow .2s; }
-.btn-indigo:hover:not(:disabled) { background: #6366f1; transform: translateY(-1px); box-shadow: 0 10px 28px -8px rgba(99,102,241,.6); }
-@media (prefers-reduced-motion: reduce) { .btn-indigo:hover { transform: none !important; } }
 
 /* Motion for the front page. Everything moves once, when it is reached, and
    nothing moves for people whose device asks for less. */
@@ -164,9 +181,8 @@ html:has(.entry[open]) { overflow: hidden; }
 .landing-range:active { cursor: grabbing; }
 .landing-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: rgb(var(--line)); }
 .landing-range::-moz-range-track { height: 4px; border-radius: 4px; background: rgb(var(--line)); }
-.landing-range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: rgb(var(--on)); border: 6px solid var(--tone); transition: border-color .3s, transform .15s; }
+.landing-range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: rgb(var(--on)); border: 6px solid var(--tone); transition: border-color var(--quick) var(--curve); }
 .landing-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: rgb(var(--on)); border: 6px solid var(--tone); }
-.landing-range:active::-webkit-slider-thumb { transform: scale(1.15); }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes draw-line { from { stroke-dashoffset: 1; } }
   @keyframes scene-time { from { transform: scaleX(0); } }

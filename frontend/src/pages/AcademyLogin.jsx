@@ -5,8 +5,10 @@ import { forget } from '../data';
 import CountUp from '../components/motion/CountUp';
 import LetterReveal from '../components/motion/LetterReveal';
 import Pinned from '../components/motion/Pinned';
+import usePress from '../components/motion/usePress';
 import { prefersStill } from '../components/motion/useInView';
 import ScrollProgress from '../components/motion/ScrollProgress';
+import { Arrow } from './landing/Form';
 import HeroFan from './landing/HeroFan';
 import ProductStory from './landing/ProductStory';
 import SignIn from './landing/SignIn';
@@ -28,6 +30,7 @@ export default function AcademyLogin() {
     const [moving] = useState(() => !prefersStill());
     const { state } = useLocation();
 
+    usePress();
     useEffect(() => { forget(); }, []);
     useEffect(() => (moving ? leaving(page.current) : undefined), [moving]);
     const goTo = (id) => (e) => {
@@ -65,7 +68,7 @@ export default function AcademyLogin() {
                     <a href="#how" onClick={goTo('how')} className={`${link} hidden md:block`}>How it works</a>
                     <Link to="/contact" className={`${link} hidden md:block`}>Contact</Link>
                     <button type="button" onClick={() => openForm('signin')} className={`${link} py-4`}>Sign in</button>
-                    {past && <button type="button" onClick={() => openForm('signup')} className="btn-indigo hidden sm:block px-4 py-2 rounded-xl t-label font-semibold text-ink">Start free</button>}
+                    {past && <button type="button" onClick={() => openForm('signup')} className="btn-indigo hidden sm:flex items-center gap-2 px-4 py-2 rounded-xl t-label font-semibold text-ink">Start free<Arrow /></button>}
                 </div></nav>
             </header>
 
@@ -73,7 +76,7 @@ export default function AcademyLogin() {
                 <section className="first-screen cols relative">
                     <div className="hero-fit lg:col-span-7"><LetterReveal className="t-headline text-ink" lines={[['KNOW', 'EVERY', { t: 'ATHLETE.', c: 'pl-[.04em]' }], ['EVERY', 'SESSION.']]} /></div>
                     <p className="text-soft t-body mt-6 md:mt-12 md:col-span-7 lg:col-span-4">See who is ready to train, who should go easier, and who to talk to first.</p>
-                    <button ref={main} type="button" onClick={() => openForm('signup')} className="btn-indigo col-span-2 md:col-span-4 md:col-start-1 lg:col-span-2 lg:col-start-1 py-4 rounded-xl t-body font-semibold text-ink mt-6 md:mt-12">Start free</button>
+                    <button ref={main} type="button" onClick={() => openForm('signup')} className="btn-indigo col-span-2 md:col-span-4 md:col-start-1 lg:col-span-2 lg:col-start-1 py-4 rounded-xl t-body font-semibold text-ink mt-6 md:mt-12 flex items-center justify-center gap-2">Start free<Arrow /></button>
                     <HeroFan className="hero-fan" />
                 </section>
 

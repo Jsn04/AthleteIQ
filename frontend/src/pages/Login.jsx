@@ -9,7 +9,8 @@ import { forgetNewAcademyPassword, newAcademyPassword, noteFirstPassword } from 
 import RisingWords from '../components/motion/RisingWords';
 import DoorPicture from './landing/DoorPicture';
 import SportIcon, { SPORTS } from './landing/SportIcon';
-import { Go, Input, Problem } from './landing/Form';
+import usePress from '../components/motion/usePress';
+import { Go, Input, Problem, success } from './landing/Form';
 import logo from '../assets/athleteiq_logo.svg';
 import './landing/landing.css';
 
@@ -22,10 +23,11 @@ function Login() {
   const [password, setPassword] = useState('');
   const [athleteName, setAthleteName] = useState('');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [go, setGo] = useState('idle');
   const navigate = useNavigate();
   const isGym = (localStorage.getItem('academyType') || 'sport') === 'gym';
 
+  usePress();
   useEffect(() => { forget(); }, []); // nothing of the last person stays
 
   const handleLogin = async (e) => {
@@ -33,36 +35,36 @@ function Login() {
     setError('');
     const gymMode = (localStorage.getItem('academyType') || 'sport') === 'gym';
     if (role === 'coach') {
-      if (busy) return;
+      if (go === 'busy' || go === 'done') return;
       if (!password.trim()) {
         setError('Enter your password.');
         return;
       }
-      setBusy(true);
+      setGo('busy');
       try {
         const academyId = localStorage.getItem('academyId') || '';
         const { data } = await api.post('/auth/coach-login', { academy_id: academyId, password: password.trim() }, { timeout: 90000 });
+        await success(setGo);
         enter('coach', data.pass, { coachId: 'coach_' + (academyId || 'default'), coachSport: data.coach_sport });
         noteFirstPassword(data.first_password);
         forgetNewAcademyPassword();
         navigate(gymMode ? '/gym-dashboard' : '/dashboard');
       } catch (err) {
+        setGo('failed');
         const status = err?.response?.status;
         setError(status === 401
           ? "That password isn't right. Ask whoever runs the academy."
           : status === 429
             ? 'Too many tries. Wait a minute and try again.'
             : 'Could not sign you in. Check your connection and try again.');
-      } finally {
-        setBusy(false);
       }
     } else if (role === 'athlete') {
-      if (busy) return;
+      if (go === 'busy' || go === 'done') return;
       if (!password.trim()) {
         setError('Enter your password.');
         return;
       }
-      setBusy(true);
+      setGo('busy');
       try {
         // Checked on the server, which also knows the passwords athletes
         // chose for themselves.
@@ -72,22 +74,22 @@ function Login() {
           password: password.trim(),
         }, { timeout: 90000 });
         enter('athlete', data.pass, { athleteName: data.athlete_name, athleteSport: data.sport });
-        if (gymMode) { navigate('/gym-member-dashboard'); return; }
+        if (gymMode) { await success(setGo); navigate('/gym-member-dashboard'); return; }
         // The day's first visit starts with the check-in; after that, the
         // dashboard. If we can't tell, the check-in page itself says so.
         const already = await api.get(`/wellness/history/${encodeURIComponent(data.athlete_name)}`, {
           params: { academy_id: localStorage.getItem('academyId') || '' }, timeout: 8000,
         }).then((res) => checkedInToday(res.data?.history)).catch(() => false);
+        await success(setGo);
         navigate(already ? '/athlete-dashboard' : '/checkin');
       } catch (err) {
+        setGo('failed');
         const status = err?.response?.status;
         setError(status === 401
           ? `That name and password don't match. If your ${gymMode ? 'trainer' : 'coach'} added you, ask them for your first password.`
           : status === 429
             ? 'Too many tries. Wait a minute and try again.'
             : 'Could not sign you in. Check your connection and try again.');
-      } finally {
-        setBusy(false);
       }
     } else {
       setError('Wrong password. Try again.');
@@ -97,6 +99,7 @@ function Login() {
   const openRole = (r) => {
     setRole(r);
     setError('');
+    setGo('idle');
     setPassword('');
     setAthleteName('');
     // The cursor goes to the first box as the door opens.
@@ -107,7 +110,7 @@ function Login() {
     }, 80);
   };
 
-  const close = () => { setRole(null); setError(''); setPassword(''); setAthleteName(''); };
+  const close = () => { setRole(null); setError(''); setGo('idle'); setPassword(''); setAthleteName(''); };
   const switchAcademy = () => {
     leave();
     navigate('/', { state: { signIn: true } });
@@ -184,11 +187,11 @@ function Login() {
                       </div>
                       {role === 'parent' ? <FindChild academyId={localStorage.getItem('academyId') || ''} onIn={() => navigate('/parent')} /> : (
                       <form onSubmit={handleLogin} className="space-y-4" noValidate>
-                        {role === 'athlete' && <Input id="login-name" label="Full name" type="text" value={athleteName} autoComplete="name" placeholder="First and last name" onChange={(e) => { setAthleteName(e.target.value); setError(''); }} />}
-                        <Input id="login-password" label="Password" type="password" value={password} autoComplete="current-password" onChange={(e) => { setPassword(e.target.value); setError(''); }} />
+                        {role === 'athlete' && <Input id="login-name" label="Full name" type="text" value={athleteName} autoComplete="name" placeholder="First and last name" onChange={(e) => { setAthleteName(e.target.value); setError(''); setGo('idle'); }} />}
+                        <Input id="login-password" label="Password" type="password" value={password} autoComplete="current-password" onChange={(e) => { setPassword(e.target.value); setError(''); setGo('idle'); }} />
                         {first && <p className="bg-indigo-500/10 border border-indigo-500/30 text-gray-200 text-sm px-4 py-3 rounded-xl leading-relaxed">Your academy's first {isGym ? 'trainer' : 'coach'} password is <strong>{first}</strong>. You can choose your own once you're in.</p>}
                         <Problem>{error}</Problem>
-                        <Go busy={busy}>{busy ? 'Signing in' : 'Sign in'}</Go>
+                        <Go state={go} busy="Signing in" done="Signed in">Sign in</Go>
                       </form>
                       )}
                       {role === 'athlete' && <button type="button" onClick={() => navigate('/join')} className="w-full mt-3 py-3.5 rounded-xl border border-white/15 hover:border-white/40 text-white font-semibold transition-colors">New here? Create your profile</button>}
