@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE_URL from '../../config';
 import LineIcon from './LineIcon';
-import Popup, { Go, Input, Problem } from './Popup';
+import { Go, Input, Problem } from './Popup';
 
 const TYPES = [
     { value: 'sport', label: 'Sport academy', text: 'Training load and injury risk' },
@@ -11,7 +11,7 @@ const TYPES = [
 ];
 
 /** Signing in to an academy, or setting up a new one. `tab` is 'signin' or 'signup'. */
-export default function SignIn({ tab, onTab, onClose }) {
+export default function SignIn({ tab, onTab }) {
     const navigate = useNavigate();
     const [form, setForm] = useState({ name: '', email: '', password: '', again: '', type: 'sport' });
     const [error, setError] = useState('');
@@ -59,8 +59,13 @@ export default function SignIn({ tab, onTab, onClose }) {
     };
 
     return (
-        <Popup title={joining ? 'Create your academy' : 'Sign in'} onClose={onClose}
-            note={joining ? '14 days free. The Coach plan is ₹2,500 a month after that.' : 'Use your academy’s email and password.'}>
+        <section aria-label="Sign in or create your academy" className="rounded-3xl border border-indigo-400/25 bg-gray-900 p-5 sm:p-7 shadow-[0_24px_80px_-32px_rgba(99,102,241,.55)]">
+            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-gray-950 p-1 mb-6">
+                {[['signin', 'Sign in'], ['signup', 'Create academy']].map(([key, label]) => (
+                    <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setError(''); onTab(key); }}
+                        className={`py-3 rounded-xl text-sm font-bold transition ${tab === key ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'}`}>{label}</button>
+                ))}
+            </div>
             {!joining && known && (
                 <button type="button" onClick={() => navigate('/login')} className="w-full flex items-center justify-between gap-3 text-left rounded-xl border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 px-4 py-3.5 mb-5 transition">
                     <span className="text-white font-semibold truncate">Continue to {known}</span><span className="text-indigo-300" aria-hidden="true">›</span>
@@ -89,10 +94,7 @@ export default function SignIn({ tab, onTab, onClose }) {
                 {done && <p role="status" className="bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-sm rounded-xl px-4 py-3">{done}</p>}
                 <Go busy={busy}>{joining ? (busy ? 'Creating' : 'Create academy') : (busy ? 'Signing in' : 'Sign in')}</Go>
             </form>
-            <p className="text-center text-gray-400 text-sm mt-5">
-                {joining ? 'Already registered?' : 'No academy yet?'}{' '}
-                <button type="button" onClick={() => { setError(''); onTab(joining ? 'signin' : 'signup'); }} className="text-indigo-300 hover:text-white font-semibold underline underline-offset-4">{joining ? 'Sign in' : 'Create one'}</button>
-            </p>
-        </Popup>
+            {joining && <p className="text-center text-gray-400 text-sm mt-4">14 days free, then ₹2,500 a month.</p>}
+        </section>
     );
 }

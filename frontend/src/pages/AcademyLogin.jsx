@@ -1,30 +1,33 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import { Link } from 'react-router-dom';
 import logo from '../assets/athleteiq_logo.svg';
-import API_BASE_URL from '../config';
 import { forget } from '../data';
 import RisingWords from '../components/motion/RisingWords';
 import Reveal from '../components/motion/Reveal';
 import ScrollProgress from '../components/motion/ScrollProgress';
-import Preview from './landing/Preview';
 import ProductStory from './landing/ProductStory';
 import SignIn from './landing/SignIn';
+import SquadBoard from './landing/SquadBoard';
 import './landing/landing.css';
 
-/** The front page: what AthleteIQ is, shown with the coach's own dashboard. Signing in is a pop-up. */
+/** The front page: what AthleteIQ is, shown in graphs, with signing in right beside it. */
 export default function AcademyLogin() {
-    const [box, setBox] = useState(null); // 'signin', 'signup' or nothing
-    const [stats, setStats] = useState(null);
+    const [tab, setTab] = useState('signin');
 
     useEffect(() => { forget(); }, []);
-    useEffect(() => {
-        axios.get(`${API_BASE_URL}/auth/founding-status`).then((res) => setStats(res.data)).catch(() => setStats(null));
-    }, []);
-
     const goTo = (id) => (e) => {
         e.preventDefault();
         document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    /** Turns the form to the right side and puts the cursor in it. */
+    const openForm = (which) => {
+        setTab(which);
+        requestAnimationFrame(() => {
+            const first = document.getElementById(which === 'signup' ? 'academy-name' : 'academy-email');
+            const box = document.getElementById('enter').getBoundingClientRect();
+            if (box.top < 72 || box.top > window.innerHeight * 0.5) window.scrollTo({ top: window.scrollY + box.top - 96, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            first?.focus({ preventScroll: true });
+        });
     };
     const link = 'text-gray-300 hover:text-white text-sm font-semibold transition';
 
@@ -37,30 +40,23 @@ export default function AcademyLogin() {
                     <a href="#how" onClick={goTo('how')} className={`${link} hidden md:block`}>How it works</a>
                     <Link to="/contact" className={`${link} hidden md:block`}>Contact</Link>
                     <span className="flex items-center gap-2 sm:gap-3">
-                        <button type="button" onClick={() => setBox('signin')} className="px-4 py-2.5 rounded-xl text-sm font-bold text-white border border-white/15 hover:border-white/40 transition">Sign in</button>
-                        <button type="button" onClick={() => setBox('signup')} className="btn-indigo hidden sm:block px-5 py-2.5 rounded-xl text-sm font-bold text-white">Start free</button>
+                        <button type="button" onClick={() => openForm('signin')} className="px-4 py-2.5 rounded-xl text-sm font-bold text-white border border-white/15 hover:border-white/40 transition">Sign in</button>
+                        <button type="button" onClick={() => openForm('signup')} className="btn-indigo hidden sm:block px-5 py-2.5 rounded-xl text-sm font-bold text-white">Start free</button>
                     </span>
                 </nav>
             </header>
 
             <main>
-                <section className="max-w-[1360px] mx-auto px-4 sm:px-8 pt-10 sm:pt-14">
-                    <RisingWords className="display hero-title text-white" lines={[['KNOW', 'EVERY', { t: 'ATHLETE.', c: 'shimmer-text' }], ['EVERY', 'SESSION.']]} />
-                    <div className="grid lg:grid-cols-[1fr_auto] gap-6 items-end mt-5 mb-10 sm:mb-12">
-                        <Reveal index={4} y={16}>
-                            <p className="text-gray-300 text-lg sm:text-xl leading-relaxed max-w-2xl">
-                                Athletes check in for 30 seconds before training. You see who is ready, who should go easier and who to talk to first.
-                            </p>
-                        </Reveal>
-                        <Reveal index={5} y={16} className="flex flex-wrap gap-3">
-                            <button type="button" onClick={() => setBox('signup')} className="btn-indigo px-7 py-4 rounded-xl font-bold text-white">Create your academy</button>
-                            <a href="#how" onClick={goTo('how')} className="px-7 py-4 rounded-xl font-bold text-white border border-white/15 hover:border-white/40 transition">See how it works</a>
-                        </Reveal>
+                <section className="max-w-[1360px] mx-auto px-4 sm:px-8 pt-8 sm:pt-12 grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_1fr] gap-x-12 gap-y-7">
+                    <div>
+                        <RisingWords className="display hero-title text-gray-100" lines={[['KNOW', 'EVERY', { t: 'ATHLETE.', c: 'shimmer-text' }]]} />
+                        <p className="text-gray-400 text-lg mt-2">See who is ready before training starts.</p>
                     </div>
-                    <Reveal index={6} y={48}><Preview /></Reveal>
+                    <div id="enter" className="lg:col-start-2 lg:row-start-1 lg:row-span-2"><Reveal index={2} y={20} className="lg:sticky lg:top-24"><SignIn tab={tab} onTab={setTab} /></Reveal></div>
+                    <Reveal index={3} y={32} className="min-w-0"><SquadBoard /></Reveal>
                 </section>
 
-                <ProductStory stats={stats} onStart={() => setBox('signup')} />
+                <ProductStory onStart={() => openForm('signup')} />
             </main>
 
             <footer className="border-t border-white/[0.06]">
@@ -71,7 +67,6 @@ export default function AcademyLogin() {
             </footer>
 
             <ScrollProgress />
-            {box && <SignIn tab={box} onTab={setBox} onClose={() => setBox(null)} />}
         </div>
     );
 }
