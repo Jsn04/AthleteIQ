@@ -5,6 +5,7 @@ somebody has decided who it is for.
 """
 import asyncio
 import logging
+import re
 
 from fastapi import HTTPException, Request
 
@@ -116,6 +117,21 @@ RULES = {
 }
 
 
+# Worked out from the address itself and not from what the framework calls it,
+# which has changed between its versions. Plain addresses go before ones with a
+# name in them: /messages/threads is not a thread with somebody called "threads".
+_SHAPES = [
+    (rule.split(" ")[0], re.compile(re.sub(r"\\\{\w+\\\}", "[^/]+", re.escape(rule.split(" ")[1]))), rule)
+    for rule in sorted(RULES, key=lambda r: r.count("{"))
+]
+
+
+def rule_for(method: str, path: str):
+    """The name of the rule an address falls under, or None."""
+    method = "GET" if method == "HEAD" else method
+    return next((name for m, shape, name in _SHAPES if m == method and shape.fullmatch(path)), None)
+
+
 def me(request: Request) -> Who:
     """Whoever is asking. Set by `guard` before any route runs."""
     return request.state.who
@@ -134,14 +150,15 @@ async def _sent(request: Request) -> dict:
 
 async def guard(request: Request):
     """Runs before every route."""
-    route = request.scope.get("route")
-    method = "GET" if request.method == "HEAD" else request.method
-    address = f"{method} {getattr(route, 'path', '') or '/'}"
+    address = rule_for(request.method, request.scope["path"])
     rule = RULES.get(address)
+    # The route about to run must be the one the rule was written for.
+    if address and set(re.findall(r"{(\w+)}", address)) != set(request.path_params):
+        rule = None
     if rule is PUBLIC:
         return
     if rule is None:
-        log.error("no access rule for %s", address)
+        log.error("no access rule for %s %s", request.method, request.scope["path"])
         raise HTTPException(status_code=403, detail=NOT_YOURS)
 
     kind, _, token = request.headers.get("authorization", "").partition(" ")

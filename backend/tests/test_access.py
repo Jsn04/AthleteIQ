@@ -64,7 +64,6 @@ with patch.dict(sys.modules, {"db": fake}):
         raise unittest.SkipTest(f"the whole server needs more than is installed here: {e}")
     LOADED = {m: v for m, v in sys.modules.items() if m.split(".")[0] in OURS}
 
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 NOW = datetime.now(timezone.utc).isoformat()
@@ -72,7 +71,7 @@ ASHA = {"energy": 5, "sleep": 5, "soreness": 5, "mood": 5}
 
 
 def every_route():
-    return [(m, r.path) for r in main.app.routes if isinstance(r, APIRoute) for m in r.methods if m != "HEAD"]
+    return [(m.upper(), path) for path, ways in main.app.openapi()["paths"].items() for m in ways if m != "head"]
 
 
 class AccessTest(unittest.TestCase):
@@ -124,6 +123,15 @@ class AccessTest(unittest.TestCase):
 
     def test_every_address_has_a_rule_and_every_rule_an_address(self):
         self.assertEqual({f"{m} {p}" for m, p in every_route()}, set(access.RULES))
+
+    def test_an_address_falls_under_its_own_rule(self):
+        for method, path in every_route():
+            real = path.replace("{", "").replace("}", "")
+            self.assertEqual(access.rule_for(method, real), f"{method} {path}")
+        self.assertEqual(access.rule_for("GET", "/messages/threads"), "GET /messages/threads")
+        self.assertEqual(access.rule_for("HEAD", "/health"), "GET /health")
+        for path in ("/athletes/", "/athletes/1/photo/x", "/health/x", "/nope", ""):
+            self.assertIsNone(access.rule_for("GET", path), path)
 
     def test_a_stranger_gets_nothing_anywhere(self):
         for method, path in every_route():
