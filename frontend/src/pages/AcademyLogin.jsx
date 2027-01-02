@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import logo from '../assets/athleteiq_logo.svg';
 import { forget } from '../data';
 import CountUp from '../components/motion/CountUp';
@@ -13,26 +13,34 @@ import './landing/landing.css';
 
 const FIGURES = [[30, ' sec', 'for a check-in', 'text-indigo-400'], [15, '', 'sports', 'text-violet-300'], [100, '', 'is fully ready to train', 'text-emerald-400']];
 
-/** The front page: what AthleteIQ is, shown in graphs, with signing in right beside it. */
+/** The front page: one headline and one button first, then AthleteIQ shown in graphs. Signing in opens over it. */
 export default function AcademyLogin() {
     const [tab, setTab] = useState('signin');
     const [sport, setSport] = useState(0);
+    const [past, setPast] = useState(false);
+    const door = useRef(null);
+    const main = useRef(null);
+    const { state } = useLocation();
 
     useEffect(() => { forget(); }, []);
     const goTo = (id) => (e) => {
         e.preventDefault();
         document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     };
-    /** Turns the form to the right side and puts the cursor in it. */
+    /** Opens the form on the right side, with the cursor in it. */
     const openForm = (which) => {
         setTab(which);
-        requestAnimationFrame(() => {
-            const first = document.getElementById(which === 'signup' ? 'academy-name' : 'academy-email');
-            const box = document.getElementById('enter').getBoundingClientRect();
-            if (box.top < 72 || box.top > window.innerHeight * 0.5) window.scrollTo({ top: window.scrollY + box.top - 96, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-            first?.focus({ preventScroll: true });
-        });
+        if (!door.current.open) door.current.showModal();
+        requestAnimationFrame(() => document.getElementById(which === 'signup' ? 'academy-name' : 'academy-email')?.focus());
     };
+    // Somebody sent here from inside the app came to sign in.
+    useEffect(() => { if (state?.signIn) openForm('signin'); }, [state]);
+    // The menu gets its button once the main one has scrolled away.
+    useEffect(() => {
+        const io = new IntersectionObserver(([e]) => setPast(!e.isIntersecting && e.boundingClientRect.top < 72), { rootMargin: '-72px 0px 0px' });
+        io.observe(main.current);
+        return () => io.disconnect();
+    }, []);
     const link = 'text-gray-300 hover:text-white text-sm font-semibold transition';
 
     return (
@@ -44,26 +52,26 @@ export default function AcademyLogin() {
                     <a href="#features" onClick={goTo('features')} className={`${link} hidden md:block`}>Features</a>
                     <a href="#how" onClick={goTo('how')} className={`${link} hidden md:block`}>How it works</a>
                     <Link to="/contact" className={`${link} hidden md:block`}>Contact</Link>
-                    <span className="flex items-center gap-2 sm:gap-3">
-                        <button type="button" onClick={() => openForm('signin')} className="px-4 py-2.5 rounded-xl text-sm font-bold text-white border border-white/15 hover:border-white/40 transition">Sign in</button>
-                        <button type="button" onClick={() => openForm('signup')} className="btn-indigo hidden sm:block px-5 py-2.5 rounded-xl text-sm font-bold text-white">Start free</button>
-                    </span>
+                    <button type="button" onClick={() => openForm('signin')} className={`${link} py-3`}>Sign in</button>
+                    {past && <button type="button" onClick={() => openForm('signup')} className="btn-indigo hidden sm:block px-5 py-2.5 rounded-xl text-sm font-bold text-white">Start free</button>}
                 </nav>
             </header>
 
             <main>
-                <section className="relative max-w-[1280px] mx-auto px-4 sm:px-8 pt-9 sm:pt-14">
-                    <div className="grid lg:grid-cols-[minmax(0,1fr)_440px] lg:grid-rows-[auto_1fr] gap-x-20 gap-y-8">
-                        <div>
-                            <RisingWords className="display hero-title text-white" lines={[['KNOW', 'EVERY'], [{ t: 'ATHLETE.', c: 'shimmer-text' }], ['EVERY', 'SESSION.']]} />
-                            <p className="text-gray-300 text-lg sm:text-xl leading-relaxed mt-5 max-w-[46ch]">Built for coaches who want more than gut feel. See who is ready to train, who should go easier, and who to talk to first.</p>
-                        </div>
-                        <div id="enter" className="lg:col-start-2 lg:row-start-1 lg:row-span-2"><Reveal index={2} y={20}><SignIn tab={tab} onTab={setTab} /></Reveal></div>
+                <section className="first-screen relative max-w-[1280px] mx-auto px-4 sm:px-8 flex flex-col justify-center">
+                    <RisingWords className="display hero-title text-white" lines={[['KNOW', 'EVERY', { t: 'ATHLETE.', c: 'shimmer-text' }], ['EVERY', 'SESSION.']]} />
+                    <p className="text-gray-300 text-lg sm:text-xl leading-relaxed mt-8 sm:mt-10 max-w-[40ch]">See who is ready to train, who should go easier, and who to talk to first.</p>
+                    <button ref={main} type="button" onClick={() => openForm('signup')} className="btn-indigo self-start px-10 py-5 rounded-xl text-lg font-bold text-white mt-8 sm:mt-10">Start free</button>
+                </section>
+
+                <section className="relative max-w-[1280px] mx-auto px-4 sm:px-8">
+                    <div className="flex flex-wrap items-end justify-between gap-x-14 gap-y-8">
+                        <p className="text-gray-300 text-lg sm:text-xl leading-relaxed max-w-[26ch]">Built for coaches who want more than gut feel.</p>
                         <dl className="flex gap-x-8 sm:gap-x-14">
                             {FIGURES.map(([n, unit, t, tone]) => <div key={t} className="flex flex-col-reverse justify-end"><dt className="text-gray-400 text-sm sm:text-base mt-1">{t}</dt><dd className={`display text-5xl sm:text-6xl leading-none ${tone}`}><CountUp value={n} suffix={unit} /></dd></div>)}
                         </dl>
                     </div>
-                    <Reveal index={4} y={48} className="mt-12 sm:mt-14"><SquadBoard at={sport} onSport={setSport} /></Reveal>
+                    <Reveal index={1} y={48} className="mt-12 sm:mt-14"><SquadBoard at={sport} onSport={setSport} /></Reveal>
                 </section>
 
                 <ProductStory at={sport} onSport={setSport} onStart={() => openForm('signup')} />
@@ -75,6 +83,13 @@ export default function AcademyLogin() {
                     {[['Terms', '/terms'], ['Privacy', '/privacy'], ['Refunds', '/refund'], ['Contact', '/contact']].map(([t, to]) => <Link key={to} to={to} className="hover:text-white transition">{t}</Link>)}
                 </div>
             </footer>
+
+            <dialog ref={door} id="enter" aria-label="Sign in or create your academy" className="entry" onMouseDown={(e) => { if (e.target === door.current) door.current.close(); }}>
+                <div className="relative">
+                    <SignIn tab={tab} onTab={setTab} />
+                    <button type="button" aria-label="Close" onClick={() => door.current.close()} className="absolute right-3 top-3 h-11 w-11 flex items-center justify-center rounded-lg text-gray-400 hover:text-white transition"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" /></svg></button>
+                </div>
+            </dialog>
 
             <ScrollProgress />
         </div>

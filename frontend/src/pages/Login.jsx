@@ -110,7 +110,7 @@ function Login() {
   const close = () => { setRole(null); setError(''); setPassword(''); setAthleteName(''); };
   const switchAcademy = () => {
     leave();
-    navigate('/');
+    navigate('/', { state: { signIn: true } });
   };
   useEffect(() => {
     if (!role) return undefined;

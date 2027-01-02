@@ -36,14 +36,14 @@ import Contact from './pages/legal/Contact';
 
 const ProtectedRoute = ({ children, allowedRole }) => {
   const role = localStorage.getItem('role');
-  if (!signedIn()) return <Navigate to={outside()} replace />;
+  if (!signedIn()) return <Navigate to={outside()} replace state={{ signIn: true }} />;
   // Signed in, but this page is for somebody else: their own first page.
   if (allowedRole && role !== allowedRole) return <Navigate to={homeForRole(role)} replace />;
   return children;
 };
 
 /** For anybody inside the academy. `door` is for before they have said who they are. */
-const AcademyRoute = ({ children, door }) => (academyIn() || (!door && signedIn()) ? children : <Navigate to="/" replace />);
+const AcademyRoute = ({ children, door }) => (academyIn() || (!door && signedIn()) ? children : <Navigate to="/" replace state={{ signIn: true }} />);
 
 function Pages() {
   const shown = usePageSwitch();

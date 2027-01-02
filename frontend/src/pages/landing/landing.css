@@ -1,7 +1,14 @@
 /* The public pages: front page and the academy's own door. */
 .landing { font-family: 'DM Sans', sans-serif; }
 .landing .display { font-family: 'Bebas Neue', 'Arial Narrow', sans-serif; font-weight: 400; }
-.hero-title { font-size: clamp(4.1rem, 9.4vw, 8.4rem); line-height: .88; letter-spacing: .015em; }
+/* The first screen holds the headline, one sentence and one button. Nothing else. */
+.first-screen { min-height: min(calc(100svh - 73px), 960px); padding-block: 4rem 6rem; }
+.hero-title { font-size: clamp(4.3rem, 12vw, 10.4rem); line-height: .9; letter-spacing: .012em; }
+/* Signing in, over the page. */
+.entry { width: min(460px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 0; background: none; color: #fff; overflow-y: auto; overscroll-behavior: contain; }
+.entry::backdrop { background: rgba(3,7,18,.8); backdrop-filter: blur(6px); }
+html:has(.entry[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) { @keyframes entry-in { from { opacity: 0; transform: translateY(20px) scale(.98); } } .entry[open] { animation: entry-in .35s cubic-bezier(.16,1,.3,1); } }
 /* The light and the faint grid behind the first screen. */
 .landing-sky { position: absolute; inset: 0 0 auto; height: 1200px; pointer-events: none;
   background: radial-gradient(60% 46% at 62% 0%, rgba(99,102,241,.2), transparent 70%), linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px) 0 0 / 64px 64px, linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px) 0 0 / 64px 64px;
