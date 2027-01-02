@@ -38,8 +38,8 @@ export default function HeroFan({ className = '' }) {
 
     return (
         <div className={className} role="img" aria-label="Five screens of AthleteIQ: the check-in, an athlete's day, the coach's squad, the session planner and the parent view">
-            {flat ? <img src={still} alt="" width="1196" height="1220" decoding="async" className="h-full w-full object-contain mix-blend-lighten" />
-                : <div ref={box} className="hero-canvas h-full w-full" style={{ opacity: ready ? 1 : 0 }} />}
+            <div className="hero-move h-full w-full">{flat ? <img src={still} alt="" width="1196" height="1224" decoding="async" className="h-full w-full object-contain" />
+                : <div ref={box} className="hero-canvas h-full w-full" style={{ opacity: ready ? 1 : 0 }} />}</div>
         </div>
     );
 }

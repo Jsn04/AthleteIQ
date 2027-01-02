@@ -3,7 +3,7 @@ import { METRICS, wordFor } from '../../components/checkin/metrics';
 import { readyLevel } from '../../components/common/risk';
 import { useInView } from '../../components/motion/useInView';
 import useTween from '../../components/motion/useTween';
-import { TONE } from './squad';
+import { FILL, TONE } from './squad';
 
 const EASE = 'cubic-bezier(.16,1,.3,1)';
 const SMALL = 't-label text-soft';
@@ -55,7 +55,7 @@ function Score({ live }) {
             <div className="flex items-end gap-2 h-[120px]" role="group" aria-label="Scores through a week">
                 {WEEK.map(([d, n], i) => (
                     <button key={d} type="button" aria-pressed={day === i} aria-label={`${d}, ${n}`} onClick={() => setDay(i)} onPointerEnter={() => setDay(i)} className="flex-1 h-full flex flex-col justify-end gap-2 t-label">
-                        <span className="w-full rounded-t-[3px] origin-bottom" style={{ height: `${n}%`, background: TONE[readyLevel(n)], opacity: day === i ? 1 : 0.38, transform: `scaleY(${live ? 1 : 0})`, transition: `transform .8s ${EASE} ${i * 70}ms, opacity .2s` }} />
+                        <span className="w-full rounded-t-[3px] origin-bottom" style={{ height: `${n}%`, background: FILL[readyLevel(n)], opacity: day === i ? 1 : 0.38, transform: `scaleY(${live ? 1 : 0})`, transition: `transform .8s ${EASE} ${i * 70}ms, opacity .2s` }} />
                         <span className={day === i ? 'text-ink font-semibold' : 'text-soft'}>{d}</span>
                     </button>
                 ))}
@@ -66,7 +66,7 @@ function Score({ live }) {
 
 const USUAL = 300; // minutes a week
 const PAST = [290, 310, 295, 320, 300, 305, 298];
-const say = (x) => (x > 1.5 ? [TONE.red, 'Far above usual. You get a warning.'] : x > 1.3 ? [TONE.yellow, 'A big jump. Plan a lighter day.'] : x < 0.8 ? [TONE.unknown, 'Lighter than usual.'] : [TONE.green, 'Close to usual.']);
+const say = (x) => (x > 1.5 ? [FILL.red, 'Far above usual. You get a warning.'] : x > 1.3 ? [FILL.yellow, 'A big jump. Plan a lighter day.'] : x < 0.8 ? [FILL.unknown, 'Lighter than usual.'] : [FILL.green, 'Close to usual.']);
 const time = (min) => `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
 /** Move this week's training and see when the page would speak up. */
 function Load() {
@@ -99,13 +99,13 @@ function Risk() {
             <div>
                 <div className="relative pt-4" role="img" aria-label={`Injury risk: ${LANE[level][0]}`}>
                     <span className="absolute top-0 -ml-[7px] border-x-[7px] border-x-transparent border-t-[9px] border-t-ink" style={{ left: `${sum}%`, transition: `left .6s ${EASE}` }} />
-                    <div className="flex gap-1">{LANE.map(([t, w, c], i) => <span key={t} style={{ width: `${w}%` }}><span className="block h-3 rounded-sm transition-opacity duration-300" style={{ background: TONE[c], opacity: level === i ? 1 : 0.28 }} /><span className={`block t-label mt-2 ${level === i ? 'text-ink font-semibold' : 'text-soft'}`}>{t}</span></span>)}</div>
+                    <div className="flex gap-1">{LANE.map(([t, w, c], i) => <span key={t} style={{ width: `${w}%` }}><span className="block h-3 rounded-sm transition-opacity duration-300" style={{ background: FILL[c], opacity: level === i ? 1 : 0.28 }} /><span className={`block t-label mt-2 ${level === i ? 'text-ink font-semibold' : 'text-soft'}`}>{t}</span></span>)}</div>
                 </div>
             </div>
             <div className="space-y-1" role="group" aria-label="What happened this week">
                 {SIGNS.map(([t], i) => (
                     <button key={t} type="button" role="switch" aria-checked={on[i]} onClick={() => setOn(on.map((v, k) => (k === i ? !v : v)))} className="w-full flex items-center justify-between t-label text-ink hover:text-ink py-1">
-                        {t}<span className={`relative h-5 w-9 rounded-full transition-colors ${on[i] ? 'bg-accent' : 'bg-line'}`}><span className="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-ink" style={{ transform: on[i] ? 'translateX(16px)' : 'none', transition: `transform .3s ${EASE}` }} /></span>
+                        {t}<span className={`relative h-5 w-9 rounded-full transition-colors ${on[i] ? 'bg-accent' : 'bg-soft/50'}`}><span className="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-on" style={{ transform: on[i] ? 'translateX(16px)' : 'none', transition: `transform .3s ${EASE}` }} /></span>
                     </button>
                 ))}
             </div>
@@ -139,7 +139,7 @@ function Plan({ drills: [a, b] }) {
             </div>
             <div className="relative grid grid-cols-2 rounded-lg bg-line p-1" role="group" aria-label="How the squad feels">
                 <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md bg-accent" style={{ transform: tired ? 'translateX(100%)' : 'none', transition: `transform .4s ${EASE}` }} />
-                {[['Squad is fresh', false], ['Squad is tired', true]].map(([t, v]) => <button key={t} type="button" aria-pressed={tired === v} onClick={() => setTired(v)} className={`relative py-1 rounded-md t-label font-semibold transition-colors ${tired === v ? 'text-ink' : 'text-soft hover:text-ink'}`}>{t}</button>)}
+                {[['Squad is fresh', false], ['Squad is tired', true]].map(([t, v]) => <button key={t} type="button" aria-pressed={tired === v} onClick={() => setTired(v)} className={`relative py-1 rounded-md t-label font-semibold transition-colors ${tired === v ? 'text-on' : 'text-soft hover:text-ink'}`}>{t}</button>)}
             </div>
         </div>
     );

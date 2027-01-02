@@ -7,7 +7,7 @@ module.exports = {
   ],
   theme: {
     extend: {
-      colors: Object.fromEntries(['paper', 'ink', 'soft', 'line', 'accent', 'go', 'easy', 'rest'].map((n) => [n, own(n)])),
+      colors: Object.fromEntries(['paper', 'ink', 'soft', 'line', 'accent', 'on', 'go', 'easy', 'rest'].map((n) => [n, own(n)])),
     },
   },
   plugins: [],

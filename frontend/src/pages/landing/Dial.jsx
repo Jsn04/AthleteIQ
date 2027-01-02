@@ -1,7 +1,7 @@
 import React from 'react';
 import useTween from '../../components/motion/useTween';
 import { readyLevel } from '../../components/common/risk';
-import { TONE } from './squad';
+import { FILL, TONE } from './squad';
 
 const TICKS = 61;
 const END = [[60, 'green'], [45, 'yellow'], [0, 'red']];
@@ -19,7 +19,7 @@ export default function Dial({ value, live = true }) {
                     const long = i % 6 === 0;
                     const [x1, y1] = at(long ? 112 : 119, 135 + n * 2.7);
                     const [x2, y2] = at(138, 135 + n * 2.7);
-                    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={long ? 4 : 2.6} strokeLinecap="round" stroke={n <= now ? TONE[END.find(([from]) => n >= from)[1]] : 'rgb(var(--line))'} />;
+                    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={long ? 4 : 2.6} strokeLinecap="round" stroke={n <= now ? FILL[END.find(([from]) => n >= from)[1]] : 'rgb(var(--line))'} />;
                 })}
                 {(() => { const [x, y] = at(100, 135 + now * 2.7); return <circle cx={x} cy={y} r="4.5" fill="rgb(var(--ink))" />; })()}
             </svg>

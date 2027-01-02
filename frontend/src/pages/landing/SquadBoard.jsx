@@ -3,7 +3,7 @@ import { METRICS } from '../../components/checkin/metrics';
 import CountUp from '../../components/motion/CountUp';
 import { prefersStill } from '../../components/motion/useInView';
 import SportIcon from './SportIcon';
-import SCENES, { DO, TONE, squadOf, story } from './squad';
+import SCENES, { DO, FILL, TONE, squadOf, story } from './squad';
 
 const ROW = 50;
 const SIZE = 6;
@@ -17,11 +17,11 @@ function Sports({ at, onPick, playing }) {
         <div className="overflow-x-auto -mx-[var(--side)] px-[var(--side)] md:mx-0 md:px-0 [scrollbar-width:none]">
             <div className="relative flex w-max" role="group" aria-label="Show it for a sport">
                 <span aria-hidden="true" className="absolute left-0 top-0 h-12 w-12 rounded-lg bg-accent overflow-hidden" style={{ transform: `translateX(${at * 56}px)`, transition: 'transform .5s cubic-bezier(.16,1,.3,1)' }}>
-                    {playing && <span key={at} className="scene-time absolute bottom-0 left-0 h-[3px] w-full bg-ink origin-left" style={{ animationDuration: `${(SIZE + REST) * BEAT}ms` }} />}
+                    {playing && <span key={at} className="scene-time absolute bottom-0 left-0 h-[3px] w-full bg-on origin-left" style={{ animationDuration: `${(SIZE + REST) * BEAT}ms` }} />}
                 </span>
                 {SCENES.map((s, i) => (
                     <button key={s.sport} type="button" title={s.sport} aria-label={s.sport} aria-pressed={at === i} onClick={() => onPick(i)}
-                        className={`relative h-12 w-12 mr-2 flex items-center justify-center rounded-lg transition-colors ${at === i ? 'text-ink' : 'text-soft hover:text-ink'}`}><SportIcon sport={s.sport} size={26} /></button>
+                        className={`relative h-12 w-12 mr-2 flex items-center justify-center rounded-lg transition-colors ${at === i ? 'text-on' : 'text-soft hover:text-ink'}`}><SportIcon sport={s.sport} size={26} /></button>
                 ))}
             </div>
         </div>
@@ -38,42 +38,47 @@ const Given = ({ row }) => (
 /**
  * The minutes before training, played live: each athlete checks in and moves
  * to their place, the ones to look at first on top. Goes on to the next sport
- * by itself until somebody picks one, picks an athlete, or pauses it.
+ * by itself until somebody picks one, picks an athlete, or pauses it. With
+ * `step`, the scroll decides how many have checked in, until all have or
+ * somebody takes over.
  */
-export default function SquadBoard({ at, onSport }) {
+export default function SquadBoard({ at, onSport, step = null }) {
     const [beat, setBeat] = useState(prefersStill() ? SIZE : 0);
     const [playing, setPlaying] = useState(!prefersStill());
     const [moving, setMoving] = useState(!prefersStill()); // on to the next sport by itself
     const [picked, setPicked] = useState(null);
+    const [taken, setTaken] = useState(false);
+    const byScroll = step != null && step < SIZE && !taken;
     const box = React.useRef(null);
     const people = useMemo(() => squadOf(at, SIZE), [at]);
 
     useEffect(() => { setBeat(prefersStill() ? SIZE : 0); setPicked(null); }, [at]);
+    useEffect(() => { if (step != null && !taken) setBeat(step); }, [step, taken]);
     useEffect(() => {
-        if (!playing) return undefined;
+        if (!playing || byScroll) return undefined;
         const t = setTimeout(() => {
             const r = box.current?.getBoundingClientRect();
             if (document.hidden || !r || r.bottom < 0 || r.top > window.innerHeight) { setBeat((b) => b + 0.0001); return; } // nobody is looking
             if (beat >= SIZE + REST) { if (moving) onSport((at + 1) % SCENES.length); else setPlaying(false); } else setBeat((b) => Math.floor(b) + 1);
         }, beat === 0 ? 900 : BEAT);
         return () => clearTimeout(t);
-    }, [beat, playing, moving, at, onSport]);
+    }, [beat, playing, byScroll, moving, at, onSport]);
 
     const n = Math.min(SIZE, Math.floor(beat));
     const isIn = (p) => ORDER.indexOf(p.athlete.id) < n;
     const sorted = [...people].sort((a, b) => (isIn(b) - isIn(a)) || (isIn(a) ? a.ready - b.ready : ORDER.indexOf(a.athlete.id) - ORDER.indexOf(b.athlete.id)));
     const newest = n > 0 && n < SIZE ? ORDER[n - 1] : null;
     const told = people.find((p) => p.athlete.id === picked) || (newest != null ? people[newest] : n ? sorted[0] : null);
-    const choose = (i) => { setMoving(false); setPlaying(true); onSport(i); if (i === at) { setBeat(0); setPicked(null); } };
+    const choose = (i) => { setTaken(true); setMoving(false); setPlaying(true); onSport(i); if (i === at) { setBeat(0); setPicked(null); } };
 
     return (
         <section ref={box} aria-label="An example squad checking in">
-            <Sports at={at} onPick={choose} playing={playing && moving} />
+            <Sports at={at} onPick={choose} playing={playing && moving && !byScroll} />
             <div className="mt-4 rounded-xl ring-1 ring-line bg-paper overflow-hidden">
                 <header className="flex items-center justify-between gap-4 pl-4 sm:pl-6 pr-4 h-[52px] border-b border-line">
                     <h2 className="font-semibold text-ink truncate">{SCENES[at].sport}, before training</h2>
                     <p className="flex items-center gap-4 t-label text-soft whitespace-nowrap"><span className="tabular-nums"><span className="font-semibold text-ink">{n} of {SIZE}</span> in</span>
-                        <button type="button" onClick={() => { if (playing) { setPlaying(false); setBeat(SIZE); } else { setMoving(true); setPicked(null); if (beat >= SIZE) setBeat(0); setPlaying(true); } }} aria-label={playing ? 'Pause the example' : 'Play the example'} className="h-9 w-9 flex items-center justify-center rounded-lg text-soft hover:text-ink hover:bg-line transition-colors">
+                        <button type="button" onClick={() => { setTaken(true); if (playing) { setPlaying(false); setBeat(SIZE); } else { setMoving(true); setPicked(null); if (beat >= SIZE) setBeat(0); setPlaying(true); } }} aria-label={playing ? 'Pause the example' : 'Play the example'} className="h-9 w-9 flex items-center justify-center rounded-lg text-soft hover:text-ink hover:bg-line transition-colors">
                             <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">{playing ? <path d="M4 2.5h2.8v11H4zM9.2 2.5H12v11H9.2z" /> : <path d="M4 2.2v11.6L13.5 8z" />}</svg>
                         </button></p>
                 </header>
@@ -85,10 +90,10 @@ export default function SquadBoard({ at, onSport }) {
                         const lit = told === p;
                         return (
                             <li key={p.athlete.id} className="absolute inset-x-0 top-0" style={{ height: ROW, transform: `translateY(${place * ROW}px)`, zIndex: newest === p.athlete.id ? 2 : 1, transition: prefersStill() ? 'none' : 'transform .65s cubic-bezier(.16,1,.3,1)' }}>
-                                <button type="button" aria-pressed={lit} disabled={!on} onClick={() => { setPicked(p.athlete.id); setPlaying(false); setBeat(SIZE); }}
+                                <button type="button" aria-pressed={lit} disabled={!on} onClick={() => { setTaken(true); setPicked(p.athlete.id); setPlaying(false); setBeat(SIZE); }}
                                     className={`w-full h-full grid grid-cols-[minmax(0,1fr)_34px_80px] sm:grid-cols-[170px_minmax(0,1fr)_34px_88px] items-center gap-x-4 px-4 sm:px-6 text-left border-b border-line transition-colors duration-500 ${lit ? 'bg-[color-mix(in_srgb,rgb(var(--line))_50%,rgb(var(--paper)))]' : 'bg-paper enabled:hover:bg-[color-mix(in_srgb,rgb(var(--line))_30%,rgb(var(--paper)))]'}`}>
                                     <span className={`font-semibold truncate transition-colors duration-500 ${on ? 'text-ink' : 'text-soft'}`}>{p.athlete.name}</span>
-                                    <span className="hidden sm:block h-2 rounded-sm bg-line overflow-hidden"><span className="block h-full w-full rounded-sm origin-left" style={{ background: TONE[p.plan], transform: `scaleX(${on ? p.ready / 100 : 0})`, transition: 'transform .9s cubic-bezier(.16,1,.3,1) .1s' }} /></span>
+                                    <span className="hidden sm:block h-2 rounded-sm bg-line overflow-hidden"><span className="block h-full w-full rounded-sm origin-left" style={{ background: FILL[p.plan], transform: `scaleX(${on ? p.ready / 100 : 0})`, transition: 'transform .9s cubic-bezier(.16,1,.3,1) .1s' }} /></span>
                                     <span className="text-right font-semibold tabular-nums text-ink">{on && <CountUp value={p.ready} duration={700} />}</span>
                                     <span className={`t-label ${on ? 'font-semibold' : 'text-soft'}`} style={on ? { color: TONE[p.plan] } : undefined}>{on ? DO[p.plan] : 'Not yet'}</span>
                                 </button>

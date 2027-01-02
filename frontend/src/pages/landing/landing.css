@@ -9,7 +9,19 @@
   --soft: 163 165 194; /* #A3A5C2 */
   --line: 42 44 72;    /* #2A2C48 */
   --accent: 79 70 229; /* #4F46E5 */
+  --on: 238 238 250;   /* text on the accent, in both */
   --go: 16 185 129; --easy: 245 158 11; --rest: 244 63 94;
+  --go-fill: 16 185 129; --easy-fill: 245 158 11; --rest-fill: 244 63 94;
+}
+/* The same names by day: everything below the first screen. */
+.day {
+  --paper: 241 241 251; /* #F1F1FB */
+  --ink: 11 12 30;      /* #0B0C1E */
+  --soft: 76 78 116;    /* #4C4E74 */
+  --line: 205 206 228;  /* #CDCEE4 */
+  --go: 4 112 79; --easy: 154 72 4; --rest: 190 18 60; /* words */
+  --go-fill: 5 150 105; --rest-fill: 225 29 72; /* shapes; amber stays */
+  color: rgb(var(--ink)); background: rgb(var(--paper));
 }
 
 /* One grid. Every section of the front page is a .cols, and everything in it
@@ -31,9 +43,17 @@
 .landing { font-family: 'DM Sans', sans-serif; }
 .landing .display { font-family: 'Bebas Neue', 'Arial Narrow', sans-serif; font-weight: 400; }
 /* The first screen holds the headline, one sentence and one button. Nothing else. */
-.first-screen { min-height: min(calc(100svh - 73px), 960px); align-content: center; padding-block: 48px; }
+/* With motion it is followed by one more screen of scrolling, in which the fan
+   stays, moves to the middle and the background turns light (leaving.js). */
+.front { --first: min(100svh - 73px, 960px); --leave: 0px; --fan: clamp(300px, 44svh, 480px); }
+.front.moving { --leave: 100svh; }
+.moving .day { background: none; }
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.sky-beat { position: absolute; left: 0; top: 0; width: 100%; height: 100%; stroke: rgb(var(--line)); stroke-width: 2; }
+.sky-light { position: absolute; inset: 0; background: rgb(241 241 251); opacity: 0; }
+.first-screen { min-height: calc(var(--first) + var(--leave)); align-content: start; padding-block: 48px 0; grid-template-rows: auto auto auto 1fr; }
 @media (min-width: 1024px) { 
-  .first-screen { padding-block: 48px; grid-template-rows: 1fr auto auto auto 1fr; align-content: stretch; }
+  .first-screen { --fan: clamp(440px, 68svh, 640px); grid-template-rows: 1fr auto auto auto 1fr calc(var(--leave) + 48px); align-content: stretch; }
   .first-screen > :nth-child(1) { grid-row: 2; } .first-screen > :nth-child(2) { grid-row: 3; } .first-screen > :nth-child(3) { grid-row: 4; }
 }
 /* One family, in two widths: narrow for large text, normal for reading.
@@ -53,6 +73,7 @@
 .front .btn-indigo { background: rgb(var(--accent)); }
 .front .btn-indigo:hover:not(:disabled) { background: color-mix(in srgb, rgb(var(--accent)) 86%, #000); box-shadow: none; }
 .front :focus-visible { outline-color: rgb(var(--ink)); }
+.front .bg-accent, .front .btn-indigo { color: rgb(var(--on)); }
 .front { font-family: var(--font); font-size: var(--t-body); line-height: 1.5; }
 /* Stands in for the narrow width until Archivo is here, so lines break the same. */
 @font-face { font-family: 'Archivo Stand-in'; src: local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'); font-weight: 800; size-adjust: 69%; }
@@ -77,10 +98,10 @@
   .first-screen:has(.letters) > button { animation: after-in .36s cubic-bezier(.16,1,.3,1) .84s backwards; }
 }
 /* The fan: under the words on a phone, right of them from a laptop up. */
-.hero-fan { height: clamp(300px, 44svh, 480px); margin-top: 24px; margin-inline: calc(var(--side) * -1); }
+.hero-fan { height: var(--fan); margin-top: 24px; margin-inline: calc(var(--side) * -1); position: sticky; top: calc(73px + (var(--first) - var(--fan)) / 2); }
 .hero-canvas { transition: opacity .6s ease-out; }
 .hero-canvas canvas { display: block; width: 100%; height: 100%; }
-@media (min-width: 1024px) { .hero-fan { grid-column: 8 / -1; grid-row: 1 / -1; align-self: center; height: clamp(440px, 68svh, 640px); margin: 0 calc(var(--side) * -1) 0 0; } }
+@media (min-width: 1024px) { .hero-fan { grid-column: 8 / -1; grid-row: 1 / -1; margin: 0 calc(var(--side) * -1) 0 0; } }
 /* Signing in, over the page, on the middle columns. */
 .entry { --over: 4; --full: calc(min(100vw, var(--page)) - 2 * var(--side) + var(--gap)); width: calc(var(--full) * var(--over) / var(--cols) - var(--gap)); max-height: calc(100dvh - 48px); margin: auto; padding: 0; border: 0; background: none; color: #fff; overflow-y: auto; overscroll-behavior: contain; }
 .entry::backdrop { background: rgb(7 8 21 / .8); backdrop-filter: blur(6px); }
@@ -143,8 +164,8 @@ html:has(.entry[open]) { overflow: hidden; }
 .landing-range:active { cursor: grabbing; }
 .landing-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: rgb(var(--line)); }
 .landing-range::-moz-range-track { height: 4px; border-radius: 4px; background: rgb(var(--line)); }
-.landing-range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: rgb(var(--ink)); border: 6px solid var(--tone); transition: border-color .3s, transform .15s; }
-.landing-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: rgb(var(--ink)); border: 6px solid var(--tone); }
+.landing-range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: rgb(var(--on)); border: 6px solid var(--tone); transition: border-color .3s, transform .15s; }
+.landing-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: rgb(var(--on)); border: 6px solid var(--tone); }
 .landing-range:active::-webkit-slider-thumb { transform: scale(1.15); }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes draw-line { from { stroke-dashoffset: 1; } }

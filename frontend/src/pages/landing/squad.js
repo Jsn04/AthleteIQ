@@ -57,3 +57,5 @@ export function story(p) {
 
 /** Train, go easier, rest. The only colours on the front page besides the accent, and only where they mean this. */
 export const TONE = { green: 'rgb(var(--go))', yellow: 'rgb(var(--easy))', red: 'rgb(var(--rest))', unknown: 'rgb(var(--soft))' };
+/** The same three as filled shapes, which can be brighter than words on a light page. */
+export const FILL = { green: 'rgb(var(--go-fill))', yellow: 'rgb(var(--easy-fill))', red: 'rgb(var(--rest-fill))', unknown: 'rgb(var(--soft))' };

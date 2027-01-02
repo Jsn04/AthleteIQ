@@ -4,13 +4,15 @@ import logo from '../assets/athleteiq_logo.svg';
 import { forget } from '../data';
 import CountUp from '../components/motion/CountUp';
 import LetterReveal from '../components/motion/LetterReveal';
-import Reveal from '../components/motion/Reveal';
+import Pinned from '../components/motion/Pinned';
+import { prefersStill } from '../components/motion/useInView';
 import ScrollProgress from '../components/motion/ScrollProgress';
 import HeroFan from './landing/HeroFan';
 import ProductStory from './landing/ProductStory';
 import SignIn from './landing/SignIn';
 import SquadBoard from './landing/SquadBoard';
 import GridOverlay from './landing/GridOverlay';
+import leaving from './landing/leaving';
 import './landing/landing.css';
 
 const FIGURES = [[30, ' sec', 'for a check-in'], [15, '', 'sports'], [100, '', 'is fully ready to train']];
@@ -22,9 +24,12 @@ export default function AcademyLogin() {
     const [past, setPast] = useState(false);
     const door = useRef(null);
     const main = useRef(null);
+    const page = useRef(null);
+    const [moving] = useState(() => !prefersStill());
     const { state } = useLocation();
 
     useEffect(() => { forget(); }, []);
+    useEffect(() => (moving ? leaving(page.current) : undefined), [moving]);
     const goTo = (id) => (e) => {
         e.preventDefault();
         document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -46,8 +51,14 @@ export default function AcademyLogin() {
     const link = 'text-soft hover:text-ink t-label font-semibold transition';
 
     return (
-        <div className="landing front min-h-screen bg-paper text-ink overflow-x-clip relative">
-            <header className="sticky top-0 z-30 bg-paper/85 backdrop-blur-md border-b border-line">
+        <div ref={page} className={`landing front min-h-screen bg-paper text-ink overflow-x-clip relative isolate ${moving ? 'moving' : ''}`}>
+            {moving && (
+                <div className="sky" aria-hidden="true">
+                    <svg className="sky-beat" viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none"><path className="hidden lg:block" d="M0 930H610L668 190L742 985L812 420L850 930H1000" vectorEffect="non-scaling-stroke" /><path className="lg:hidden" d="M0 945H560L650 490L760 985L850 560L900 945H1000" vectorEffect="non-scaling-stroke" /></svg>
+                    <div className="sky-light" />
+                </div>
+            )}
+            <header className="sticky top-0 z-30 bg-paper border-b border-line">
                 <nav aria-label="Main" className="cols h-[72px]"><div className="flex items-center gap-6">
                     <img src={logo} alt="AthleteIQ" className="front-logo h-14 w-auto mr-auto" />
                     <a href="#features" onClick={goTo('features')} className={`${link} hidden md:block`}>Features</a>
@@ -66,18 +77,20 @@ export default function AcademyLogin() {
                     <HeroFan className="hero-fan" />
                 </section>
 
-                <section className="cols relative pb-12 md:pb-24">
+                <div className="day">
+                <section className="cols relative pt-12 md:pt-24 pb-12 md:pb-24">
                         <p className="text-soft t-body lg:col-span-4 lg:self-end">Built for coaches who want more than gut feel.</p>
                         <dl className="grid grid-cols-2 md:grid-cols-3 gap-6 mt-6 lg:mt-0 lg:col-start-7 lg:col-span-6">
                             {FIGURES.map(([n, unit, t]) => <div key={t} className="flex flex-col-reverse justify-end"><dt className="text-soft t-label mt-1">{t}</dt><dd className="t-title"><CountUp value={n} suffix={unit} /></dd></div>)}
                         </dl>
-                    <Reveal index={1} y={48} className="mt-12"><SquadBoard at={sport} onSport={setSport} /></Reveal>
+                    <Pinned steps={6} className="mt-12">{(step) => <SquadBoard at={sport} onSport={setSport} step={step} />}</Pinned>
                 </section>
 
                 <ProductStory at={sport} onSport={setSport} onStart={() => openForm('signup')} />
+                </div>
             </main>
 
-            <footer className="border-t border-line">
+            <footer className="day border-t border-line">
                 <div className="cols py-12 t-label text-soft"><div className="flex flex-wrap items-center gap-x-6 gap-y-4">
                     <span className="w-full sm:w-auto mr-auto">© {new Date().getFullYear()} AthleteIQ, India</span>
                     {[['Terms', '/terms'], ['Privacy', '/privacy'], ['Refunds', '/refund'], ['Contact', '/contact']].map(([t, to]) => <Link key={to} to={to} className="hover:text-ink transition">{t}</Link>)}

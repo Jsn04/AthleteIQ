@@ -1,20 +1,17 @@
-import React from 'react';
-import { useScrollProgress } from './useInView';
+import React, { useEffect, useRef } from 'react';
+import { clamp, onScroll } from './frame';
+import { prefersStill } from './useInView';
 
-/**
- * A wide band that grows to its full width as it is scrolled up: it starts
- * a little narrower, with rounder corners, and settles flat to the edges.
- */
+/** A wide band that grows to its full width as it is scrolled up. */
 export default function ScrollGrow({ children, className = '', from = 0.92 }) {
-    const [ref, p] = useScrollProgress({ until: 0.45 });
-    const s = from + (1 - from) * p;
-    return (
-        <div
-            ref={ref}
-            className={className}
-            style={{ transform: `scale(${s.toFixed(4)})`, borderRadius: `${(36 - 20 * p).toFixed(1)}px` }}
-        >
-            {children}
-        </div>
-    );
+    const box = useRef(null);
+    useEffect(() => {
+        if (prefersStill()) return undefined;
+        const el = box.current;
+        return onScroll((y, vh) => {
+            const p = clamp((vh - el.parentElement.getBoundingClientRect().top) / (vh * 0.55));
+            return () => { el.style.transform = `scale(${(from + (1 - from) * p).toFixed(4)})`; };
+        });
+    }, [from]);
+    return <div ref={box} className={className}>{children}</div>;
 }

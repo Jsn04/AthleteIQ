@@ -54,7 +54,7 @@ export default function ProductStory({ at, onSport, onStart }) {
             </section>
 
             <section className={WRAP}>
-                <ScrollGrow className="relative overflow-hidden bg-ink py-12">
+                <ScrollGrow className="relative overflow-hidden rounded-2xl bg-ink py-12">
                     <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12 text-center">
                         {FACTS.map(([n, unit, t]) => <div key={t} className="flex flex-col-reverse"><dt className="text-paper font-semibold mt-1">{t}</dt><dd className="t-title text-paper"><CountUp value={n} suffix={unit} /></dd></div>)}
                     </dl>

@@ -1,27 +1,21 @@
-import React from 'react';
-import { useScrollProgress } from './useInView';
+import React, { useEffect, useRef } from 'react';
+import { clamp, onScroll } from './frame';
+import { prefersStill } from './useInView';
+
+const DIM = 0.66; // still easy to read
 
 /** A sentence whose words light up one by one as it is scrolled up. */
 export default function LitWords({ text, className = '', until = 0.3 }) {
-    const [ref, p] = useScrollProgress({ until });
+    const box = useRef(null);
     const words = text.split(' ');
-    const lit = p * words.length * 1.15;
-    return (
-        <p ref={ref} className={className}>
-            {words.map((w, i) => {
-                const k = Math.min(1, Math.max(0, lit - i));
-                return (
-                    <span
-                        key={i}
-                        style={{
-                            color: `rgb(var(--ink) / ${0.5 + 0.5 * k})`,
-                            transition: 'color .25s linear',
-                        }}
-                    >
-                        {w}{i < words.length - 1 ? ' ' : ''}
-                    </span>
-                );
-            })}
-        </p>
-    );
+    useEffect(() => {
+        if (prefersStill()) return undefined;
+        const spans = [...box.current.children];
+        return onScroll((y, vh) => {
+            const { top } = box.current.getBoundingClientRect();
+            const lit = clamp((vh - top) / (vh * (1 - until))) * spans.length * 1.15;
+            return () => spans.forEach((s, i) => { s.style.opacity = DIM + (1 - DIM) * clamp(lit - i); });
+        });
+    }, [text, until]);
+    return <p ref={box} className={className}>{words.map((w, i) => <span key={i}>{w}{i < words.length - 1 ? ' ' : ''}</span>)}</p>;
 }
