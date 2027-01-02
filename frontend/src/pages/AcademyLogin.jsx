@@ -6,6 +6,7 @@ import CountUp from '../components/motion/CountUp';
 import RisingWords from '../components/motion/RisingWords';
 import Reveal from '../components/motion/Reveal';
 import ScrollProgress from '../components/motion/ScrollProgress';
+import HeroFan from './landing/HeroFan';
 import ProductStory from './landing/ProductStory';
 import SignIn from './landing/SignIn';
 import SquadBoard from './landing/SquadBoard';
@@ -59,9 +60,10 @@ export default function AcademyLogin() {
 
             <main>
                 <section className="first-screen cols relative">
-                    <div className="hero-fit"><RisingWords className="t-headline text-ink" lines={[['KNOW', 'EVERY', 'ATHLETE.'], ['EVERY', 'SESSION.']]} /></div>
+                    <div className="hero-fit lg:col-span-7"><RisingWords className="t-headline text-ink" lines={[['KNOW', 'EVERY', { t: 'ATHLETE.', c: 'pl-[.04em]' }], ['EVERY', 'SESSION.']]} /></div>
                     <p className="text-soft t-body mt-6 md:mt-12 md:col-span-7 lg:col-span-4">See who is ready to train, who should go easier, and who to talk to first.</p>
                     <button ref={main} type="button" onClick={() => openForm('signup')} className="btn-indigo col-span-2 md:col-span-4 md:col-start-1 lg:col-span-2 lg:col-start-1 py-4 rounded-xl t-body font-semibold text-ink mt-6 md:mt-12">Start free</button>
+                    <HeroFan className="hero-fan" />
                 </section>
 
                 <section className="cols relative pb-12 md:pb-24">
