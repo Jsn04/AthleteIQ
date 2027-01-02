@@ -8,7 +8,7 @@ import { COLOURS, RATING, from, headline, shown } from './results';
 const day = (iso, more) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...more });
 
 const TONES = { green: '#34d399', yellow: '#fbbf24', red: '#fb7185', unknown: '#818cf8' };
-const ARROWS = { better: '↗', worse: '↘', same: '→' };
+const TURN = { better: -45, worse: 45, same: 0 };
 const WAYS = { better: 'going up', worse: 'going down', same: 'steady' };
 
 /** A tiny line. Up is always better. */
@@ -23,14 +23,16 @@ function Spark({ points, colour }) {
 /** What results, the coach's notes and the check-ins say together. */
 function Picture({ level, title, text, parts }) {
     return (
-        <div className="rounded-2xl p-5 mb-6 border bg-gray-900/40" style={{ borderColor: `${TONES[level]}55` }}>
-            <p className="text-xl font-black tracking-tight" style={{ color: TONES[level] }}>{title}</p>
-            <p className="text-gray-200 text-sm mt-1.5 leading-relaxed max-w-2xl">{text}</p>
-            <div className="grid sm:grid-cols-3 gap-3 mt-4">
+        <div className="mb-9">
+            <p className="text-2xl font-bold tracking-tight" style={{ color: TONES[level] }}>{title}</p>
+            <p className="text-gray-100 mt-1.5 leading-relaxed max-w-[62ch]">{text}</p>
+            <div className="grid sm:grid-cols-3 gap-x-10 gap-y-7 mt-7">
                 {parts.map((p) => (
-                    <div key={p.key} className="bg-gray-800 rounded-xl p-4 border border-gray-700/70 flex flex-col">
-                        <p className="flex justify-between text-xs font-bold text-gray-400"><span>{p.label}</span><span className="text-base leading-none" style={{ color: TONES[p.level] }} aria-label={WAYS[p.direction]}>{ARROWS[p.direction]}</span></p>
-                        <p className="text-gray-100 text-sm mt-1.5 leading-snug flex-1">{p.text}</p>
+                    <div key={p.key}>
+                        <p className="flex items-center justify-between font-semibold text-gray-100">{p.label}
+                            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke={TONES[p.level]} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={WAYS[p.direction]} style={{ transform: `rotate(${TURN[p.direction] ?? 0}deg)` }}><path d="M3 10h14M11.5 4.5 17 10l-5.5 5.5" /></svg>
+                        </p>
+                        <p className="text-gray-400 text-sm mt-1 leading-snug">{p.text}</p>
                         <Spark points={p.points} colour={TONES[p.level]} />
                     </div>
                 ))}
@@ -40,7 +42,7 @@ function Picture({ level, title, text, parts }) {
 }
 
 /** Whether an athlete is getting better, from what the coach has logged. */
-export default function Performance({ academyId, name, coach = false, className = '' }) {
+export default function Performance({ academyId, name, coach = false, plain = false, className = '' }) {
     const [picked, setPicked] = useState('');
 
     const live = useLive(name && `/performance/${encodeURIComponent(name)}`, { academy_id: academyId, view: coach ? 'coach' : 'athlete' }, { timeout: 30000 });
@@ -58,18 +60,14 @@ export default function Performance({ academyId, name, coach = false, className 
     const colour = r && COLOURS[r.direction];
     const most = Math.max(1, ...weeks.map((w) => w.sessions));
     return (
-        <section className={`bg-gray-800 rounded-2xl p-5 sm:p-6 border border-gray-700 ${className}`} aria-label="Performance">
-            <div className="flex justify-between items-start gap-4 flex-wrap mb-5">
-                <div>
-                    <h2 className="text-lg font-black text-white tracking-tight">Performance management</h2>
-                    <p className="text-gray-400 text-xs mt-0.5">{coach ? 'From your session notes, results and their check-ins' : 'Your results and check-ins together'}</p>
-                </div>
-            </div>
+        <section className={`${plain ? '' : 'bg-gray-800 rounded-2xl p-5 sm:p-6 border border-gray-700'} ${className}`} aria-label="Performance">
+            <h2 className="text-xl font-bold tracking-tight text-white mb-5">{coach ? 'Is the training working?' : 'Are you getting better?'}</h2>
 
             {!data && (
                 <p className="text-gray-400 text-sm">Performance didn't load. <button type="button" onClick={load} className="text-indigo-400 hover:text-indigo-300 font-bold">Try again</button></p>
             )}
-            {data?.picture && <Picture {...data.picture} />}
+            {/* The results have their own graph below. */}
+            {data?.picture && <Picture {...data.picture} parts={data.picture.parts.filter((p) => p.key !== 'timing' || !r)} />}
 
             {data && !r && !data.picture && (
                 <p className="text-gray-400 text-sm leading-relaxed">Write a short note when you log a session. After a few, this shows whether they are improving.</p>

@@ -8,7 +8,7 @@ import { EXERCISES, MOMENTS, lengthOf, secondsOf, stepName, suggest } from '../c
 import { createAmbientAudio, speakPhase } from '../components/mind/sound';
 import MindVisual from '../components/mind/visuals';
 import { useLive } from '../data';
-import { homeForRole, isGymAcademy } from '../homeRoutes';
+import { homeForRole } from '../homeRoutes';
 import { requireTrial } from '../utils/trialUtils';
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -55,7 +55,7 @@ export default function MeditationPage() {
     const role = localStorage.getItem('role');
     const mine = role === 'athlete' ? localStorage.getItem('athleteName') : role === 'parent' ? localStorage.getItem('parentChildName') : '';
     const past = useLive(mine && `/wellness/history/${encodeURIComponent(mine)}`,
-        { academy_id: localStorage.getItem('academyId') || '', ...(isGymAcademy() && { days: 30 }) }, { fresh: 60000 });
+        { academy_id: localStorage.getItem('academyId') || '', days: 30 }, { fresh: 60000 });
     const latest = (past.data?.history || []).find((c) => !c.logged_by);
     const [first, second] = suggest(latest);
 

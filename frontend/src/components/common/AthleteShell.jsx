@@ -19,7 +19,7 @@ export default function AthleteShell({ current, children, wait, problem, bare })
     const name = localStorage.getItem('athleteName') || '';
     const academyId = localStorage.getItem('academyId') || '';
     const gym = isGymAcademy();
-    const past = useLive(name && `/wellness/history/${encodeURIComponent(name)}`, { academy_id: academyId, ...(gym && { days: 30 }) }, { fresh: 20000 });
+    const past = useLive(name && `/wellness/history/${encodeURIComponent(name)}`, { academy_id: academyId, days: 30 }, { fresh: 20000 });
     const done = checkedInToday(past.data?.history);
 
     const leave = () => {
