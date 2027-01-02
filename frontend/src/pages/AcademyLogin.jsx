@@ -42,10 +42,10 @@ export default function AcademyLogin() {
         io.observe(main.current);
         return () => io.disconnect();
     }, []);
-    const link = 'text-gray-300 hover:text-white text-sm font-semibold transition';
+    const link = 'text-gray-300 hover:text-white t-label font-semibold transition';
 
     return (
-        <div className="landing min-h-screen bg-gray-950 text-white overflow-x-clip relative">
+        <div className="landing front min-h-screen bg-gray-950 text-white overflow-x-clip relative">
             <div className="landing-sky" aria-hidden="true" />
             <header className="sticky top-0 z-30 bg-gray-950/85 backdrop-blur-md border-b border-white/[0.06]">
                 <nav aria-label="Main" className="cols h-[72px]"><div className="flex items-center gap-6">
@@ -54,21 +54,21 @@ export default function AcademyLogin() {
                     <a href="#how" onClick={goTo('how')} className={`${link} hidden md:block`}>How it works</a>
                     <Link to="/contact" className={`${link} hidden md:block`}>Contact</Link>
                     <button type="button" onClick={() => openForm('signin')} className={`${link} py-4`}>Sign in</button>
-                    {past && <button type="button" onClick={() => openForm('signup')} className="btn-indigo hidden sm:block px-4 py-2 rounded-xl text-sm font-bold text-white">Start free</button>}
+                    {past && <button type="button" onClick={() => openForm('signup')} className="btn-indigo hidden sm:block px-4 py-2 rounded-xl t-label font-semibold text-white">Start free</button>}
                 </div></nav>
             </header>
 
             <main>
                 <section className="first-screen cols relative">
-                    <div className="hero-fit"><RisingWords className="display hero-title text-white" lines={[['KNOW', 'EVERY', { t: 'ATHLETE.', c: 'shimmer-text' }], ['EVERY', 'SESSION.']]} /></div>
-                    <p className="text-gray-300 text-lg sm:text-xl leading-relaxed mt-6 md:mt-12 md:col-span-8 lg:col-span-5">See who is ready to train, who should go easier, and who to talk to first.</p>
-                    <button ref={main} type="button" onClick={() => openForm('signup')} className="btn-indigo col-span-2 md:col-span-4 md:col-start-1 lg:col-span-2 lg:col-start-1 py-4 rounded-xl text-lg font-bold text-white mt-6 md:mt-12">Start free</button>
+                    <div className="hero-fit"><RisingWords className="t-headline text-white" lines={[['KNOW', 'EVERY', { t: 'ATHLETE.', c: 'shimmer-text' }], ['EVERY', 'SESSION.']]} /></div>
+                    <p className="text-gray-300 t-body mt-6 md:mt-12 md:col-span-7 lg:col-span-4">See who is ready to train, who should go easier, and who to talk to first.</p>
+                    <button ref={main} type="button" onClick={() => openForm('signup')} className="btn-indigo col-span-2 md:col-span-4 md:col-start-1 lg:col-span-2 lg:col-start-1 py-4 rounded-xl t-body font-semibold text-white mt-6 md:mt-12">Start free</button>
                 </section>
 
                 <section className="cols relative pb-12 md:pb-24">
-                        <p className="text-gray-300 text-lg sm:text-xl leading-relaxed lg:col-span-4 lg:self-end">Built for coaches who want more than gut feel.</p>
+                        <p className="text-gray-300 t-body lg:col-span-4 lg:self-end">Built for coaches who want more than gut feel.</p>
                         <dl className="grid grid-cols-2 md:grid-cols-3 gap-6 mt-6 lg:mt-0 lg:col-start-7 lg:col-span-6">
-                            {FIGURES.map(([n, unit, t, tone]) => <div key={t} className="flex flex-col-reverse justify-end"><dt className="text-gray-400 text-sm sm:text-base mt-1">{t}</dt><dd className={`display text-5xl sm:text-6xl leading-none ${tone}`}><CountUp value={n} suffix={unit} /></dd></div>)}
+                            {FIGURES.map(([n, unit, t, tone]) => <div key={t} className="flex flex-col-reverse justify-end"><dt className="text-gray-400 t-label mt-1">{t}</dt><dd className={`t-title ${tone}`}><CountUp value={n} suffix={unit} /></dd></div>)}
                         </dl>
                     <Reveal index={1} y={48} className="mt-12"><SquadBoard at={sport} onSport={setSport} /></Reveal>
                 </section>
@@ -77,7 +77,7 @@ export default function AcademyLogin() {
             </main>
 
             <footer className="border-t border-white/[0.06]">
-                <div className="cols py-12 text-sm text-gray-400"><div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                <div className="cols py-12 t-label text-gray-400"><div className="flex flex-wrap items-center gap-x-6 gap-y-4">
                     <span className="w-full sm:w-auto mr-auto">© {new Date().getFullYear()} AthleteIQ, India</span>
                     {[['Terms', '/terms'], ['Privacy', '/privacy'], ['Refunds', '/refund'], ['Contact', '/contact']].map(([t, to]) => <Link key={to} to={to} className="hover:text-white transition">{t}</Link>)}
                 </div></div>

@@ -20,10 +20,29 @@
 .landing .display { font-family: 'Bebas Neue', 'Arial Narrow', sans-serif; font-weight: 400; }
 /* The first screen holds the headline, one sentence and one button. Nothing else. */
 .first-screen { min-height: min(calc(100svh - 73px), 960px); align-content: center; padding-block: 48px 96px; }
-/* The headline fills its columns: three lines on a phone, two from there on. */
+/* One family, in two widths: narrow for large text, normal for reading.
+   Six sizes, and nothing else. The first screen uses only three of them:
+   headline, body and label. */
+:root {
+  --font: 'Archivo', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif;
+  --t-headline: clamp(3rem, 100cqw / 5.7, 13rem); /* fills its columns: three lines on a phone */
+  --t-figure: clamp(7rem, 6.4rem + 2.6vw, 8.75rem);
+  --t-title: clamp(2.75rem, 2.1rem + 2.7vw, 4.5rem);
+  --t-sub: 1.75rem;
+  --t-body: clamp(1rem, .93rem + .28vw, 1.125rem);
+  --t-label: .875rem;
+}
+@media (min-width: 768px) { :root { --t-headline: clamp(4rem, 100cqw / 8.1, 13rem); } } /* two lines */
+.front { font-family: var(--font); font-size: var(--t-body); line-height: 1.5; }
+.t-headline, .t-figure, .t-title, .t-sub { font-stretch: 62%; font-weight: 800; letter-spacing: -.01em; word-spacing: .08em; text-transform: uppercase; }
+.t-headline { font-size: var(--t-headline); line-height: .9; margin-left: -.043em; }
+.t-figure { font-size: var(--t-figure); line-height: .9; }
+.t-title { font-size: var(--t-title); line-height: .95; }
+.t-sub { font-size: var(--t-sub); line-height: 1.05; letter-spacing: 0; }
+.t-body { font-size: var(--t-body); line-height: 1.5; }
+.t-label { font-size: var(--t-label); line-height: 1.5; }
 .hero-fit { container-type: inline-size; }
-.hero-title { font-size: calc(100cqw / 4.88); margin-left: -.04em; line-height: .9; letter-spacing: .012em; }
-@media (min-width: 768px) { .hero-title { font-size: calc(100cqw / 6.93); white-space: nowrap; } }
+@media (min-width: 768px) { .hero-fit .t-headline { white-space: nowrap; } }
 /* Signing in, over the page, on the middle columns. */
 .entry { --over: 4; --full: calc(min(100vw, var(--page)) - 2 * var(--side) + var(--gap)); width: calc(var(--full) * var(--over) / var(--cols) - var(--gap)); max-height: calc(100dvh - 48px); margin: auto; padding: 0; border: 0; background: none; color: #fff; overflow-y: auto; overscroll-behavior: contain; }
 .entry::backdrop { background: rgba(3,7,18,.8); backdrop-filter: blur(6px); }
