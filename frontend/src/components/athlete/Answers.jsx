@@ -9,7 +9,7 @@ const isToday = (iso) => new Date(iso).toDateString() === new Date().toDateStrin
  * The last check-ins, one column each, with the four answers on top of one
  * another. Touch a column to read that day. `history` is newest first.
  */
-export default function Answers({ history }) {
+export default function Answers({ history, child = '' }) {
     const [hover, setHover] = useState(null);
     const [kept, setKept] = useState(null);
     const shown = history.slice(0, DAYS).reverse();
@@ -22,12 +22,12 @@ export default function Answers({ history }) {
     return (
         <section aria-labelledby="felt">
             <div className="flex items-baseline justify-between gap-4 mb-5">
-                <h2 id="felt" className="text-xl font-bold tracking-tight text-white">How you've felt</h2>
+                <h2 id="felt" className="text-xl font-bold tracking-tight text-white">{child ? `How ${child} has felt` : "How you've felt"}</h2>
                 <p className="text-gray-300 font-semibold" aria-live="polite">{isToday(day.created_at) ? 'Today' : dayOf(day.created_at)}</p>
             </div>
             <div className="grid grid-cols-[72px_minmax(0,1fr)_52px] sm:grid-cols-[120px_minmax(0,1fr)_190px] gap-x-3 sm:gap-x-6">
                 <div>{METRICS.map((m) => <div key={m.key} className="h-[68px] flex flex-col justify-end pb-1 border-b border-gray-700/70"><span className="text-sm sm:text-base font-semibold text-gray-100 leading-tight">{m.label}</span>{m.highIsBad && <span className="text-xs text-gray-400">low is good</span>}</div>)}</div>
-                <div className="flex" role="group" aria-label="Your check-ins" onPointerLeave={() => setHover(null)}>
+                <div className="flex" role="group" aria-label={child ? 'Check-ins' : 'Your check-ins'} onPointerLeave={() => setHover(null)}>
                     {shown.map((h, i) => (
                         <button key={h.id || h.created_at} type="button" aria-pressed={at === i} onClick={() => setKept(i)} onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(i)}
                             aria-label={`${dayOf(h.created_at)}: ${METRICS.map((m) => `${m.label} ${h[m.key]}`).join(', ')}`}
@@ -47,7 +47,7 @@ export default function Answers({ history }) {
                     </div>
                 ))}</div>
             </div>
-            {day.notes && <p className="text-gray-300 mt-4">You wrote: “{day.notes}”</p>}
+            {day.notes && <p className="text-gray-300 mt-4">{child || 'You'} wrote: “{day.notes}”</p>}
         </section>
     );
 }
