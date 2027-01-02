@@ -1,4 +1,6 @@
-fastapi
+# The access rules (access.py) were tested with exactly these two.
+fastapi==0.136.3
+starlette==1.2.1
 uvicorn
 supabase
 anthropic
