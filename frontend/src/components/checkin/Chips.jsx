@@ -8,9 +8,9 @@ export default function Chips({ options, picked, onToggle, label }) {
                 const on = picked.includes(o);
                 return (
                     <button key={o} type="button" aria-pressed={on} onClick={() => onToggle(o)}
-                        className={`px-3 py-2 rounded-full text-xs font-bold border transition ${on
-                            ? 'bg-indigo-600 border-indigo-500 text-white'
-                            : 'bg-gray-900/60 border-gray-700 text-gray-300 hover:border-gray-500'}`}>
+                        className={`px-4 py-2 rounded-full t-label font-semibold border transition-colors ${on
+                            ? 'bg-accent border-accent text-on'
+                            : 'border-soft/40 text-soft hover:border-soft hover:text-ink'}`}>
                         {o}
                     </button>
                 );

@@ -137,7 +137,6 @@
 @media (min-width: 1360px) { .entry { --over: 4; } }
 html:has(.entry[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) { @keyframes entry-in { from { opacity: 0; transform: translateY(20px) scale(.98); } } .entry[open] { animation: entry-in .35s cubic-bezier(.16,1,.3,1); } }
-.door-title { font-size: clamp(3rem, 5.6vw, 5.2rem); line-height: .94; letter-spacing: .012em; }
 .landing [id] { scroll-margin-top: 104px; }
 
 /* Motion for the front page. Everything moves once, when it is reached, and
@@ -197,11 +196,15 @@ html:has(.entry[open]) { overflow: hidden; }
   .scene-time { animation: scene-time linear backwards; }
 }
 
-/* A door on the welcome page: it opens into its form. */
+/* A door on the welcome page: it opens into its form. Its words fill with the
+   accent when it is pointed at, so only one button is ever the main one. */
+.door-go { transition: background-color var(--quick) var(--curve), border-color var(--quick) var(--curve), color var(--quick) var(--curve); }
+@media (hover: hover) { .door:hover .door-go { background-color: rgb(var(--accent)); border-color: rgb(var(--accent)); color: rgb(var(--on)); } }
+.door button:focus-visible { outline-offset: -4px; }
 @media (min-width: 768px) { .door { flex-basis: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes door-in { from { opacity: 0; transform: translateY(28px); } }
   @keyframes door-form { from { opacity: 0; transform: translateX(18px); } }
-  .door { transition: flex-grow .65s cubic-bezier(.16,1,.3,1), border-color .25s; animation: door-in .7s cubic-bezier(.16,1,.3,1) backwards; }
+  .door { transition: flex-grow .65s cubic-bezier(.16,1,.3,1), border-color var(--quick) var(--curve); animation: door-in .7s cubic-bezier(.16,1,.3,1) backwards; }
   .door-form { animation: door-form .45s cubic-bezier(.16,1,.3,1) .12s backwards; }
 }

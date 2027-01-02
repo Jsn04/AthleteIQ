@@ -20,15 +20,15 @@ export default function PhotoCircle({ name, photo, onPick, busy = false }) {
         <div className="text-center">
             <button type="button" onClick={() => input.current.click()} disabled={busy}
                 aria-label={src ? 'Change photo' : 'Add a photo'}
-                className="group relative w-28 h-28 rounded-full bg-indigo-500/20 border border-indigo-500/30 hover:border-indigo-400 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300">
+                className="group relative w-28 h-28 rounded-full bg-line border border-line hover:border-soft transition-colors text-ink">
                 {src
                     ? <img src={src} alt="" className={`w-full h-full rounded-full object-cover ${busy ? 'opacity-50' : ''}`} />
-                    : <span className="text-indigo-400 font-black text-3xl">{initials || '👤'}</span>}
-                <span className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-indigo-600 group-hover:bg-indigo-500 border-4 border-gray-800 flex items-center justify-center text-sm transition" aria-hidden="true">📷</span>
+                    : initials ? <span className="t-sub">{initials}</span> : <svg viewBox="0 0 24 24" width="40" height="40" className="mx-auto text-soft" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4" /><path d="M4.5 20.5c.8-4 3.8-6 7.500-6s6.700 2 7.500 6" /></svg>}
+                <span className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-accent text-on flex items-center justify-center" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 8h4l1.700-2.500h6.600L17 8h4v11H3z" /><circle cx="12" cy="13" r="3.400" /></svg></span>
             </button>
             <input ref={input} type="file" accept="image/*" onChange={choose} className="hidden" tabIndex={-1} aria-hidden="true" />
-            <p className="text-gray-400 text-xs mt-2">{busy ? 'Saving your photo...' : src ? 'Change photo' : 'Add a photo'}</p>
-            {error && <p className="text-rose-400 text-xs font-bold mt-1" role="alert">{error}</p>}
+            <p className="text-soft t-label mt-2">{busy ? 'Saving your photo...' : src ? 'Change photo' : 'Add a photo'}</p>
+            {error && <p className="text-rest t-label font-semibold mt-1" role="alert">{error}</p>}
         </div>
     );
 }

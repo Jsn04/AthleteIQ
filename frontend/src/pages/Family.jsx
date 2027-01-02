@@ -39,7 +39,7 @@ export function FindChild({ academyId, onIn }) {
             <Input id="parent-code" label="Parent code" type="text" value={code} autoComplete="off" autoCapitalize="characters" spellCheck="false" maxLength={9} placeholder="6 letters and numbers" onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(''); setGo('idle'); }} />
             <Problem>{error}</Problem>
             <Go state={state} busy="Opening" done="Opened">See their progress</Go>
-            <p className="text-gray-400 text-sm leading-relaxed">No code? The coach can send it to you. It opens only your child's page.</p>
+            <p className="text-soft t-label">No code? The coach can send it to you. It opens only your child's page.</p>
         </form>
     );
 }
@@ -60,12 +60,12 @@ export default function Family() {
         navigate('/parent', { replace: true });
     };
     return (
-        <div className="landing min-h-screen bg-gray-950 text-white flex flex-col">
-            <header className="border-b border-white/[0.06]"><div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-[72px] flex items-center"><img src={logo} alt="AthleteIQ" className="h-14 w-auto" /></div></header>
-            <main className="flex-1 w-full max-w-md mx-auto px-4 py-12 sm:py-20">
-                <h1 className="display door-title text-gray-100">Find your child</h1>
-                <p className="text-gray-300 text-lg leading-relaxed mt-4 mb-8">See how training is going, how they feel, and the weekly report.</p>
-                <FindChild academyId={academyId} onIn={opened} />
+        <div className="landing front min-h-screen bg-paper text-ink flex flex-col">
+            <header className="border-b border-line"><div className="cols h-[72px] items-center"><img src={logo} alt="AthleteIQ" className="h-12 sm:h-14 w-auto" /></div></header>
+            <main className="cols w-full content-start flex-1 py-12 md:py-24 gap-y-12">
+                <div className="lg:col-span-6"><h1 className="t-title">Find your child</h1>
+                <p className="text-soft t-body mt-6 max-w-[32rem]">See how training is going, how they feel, and the weekly report.</p></div>
+                <div className="md:col-span-8 lg:col-start-8 lg:col-span-5"><FindChild academyId={academyId} onIn={opened} /></div>
             </main>
         </div>
     );
