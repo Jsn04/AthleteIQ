@@ -1,30 +1,12 @@
 import React from 'react';
 
-const Skeleton = ({ className }) => (
-  <div
-    className={`rounded-xl ${className}`}
-    style={{
-      background: 'linear-gradient(90deg, #1f2937 25%, #374151 50%, #1f2937 75%)',
-      backgroundSize: '200% 100%',
-      animation: 'shimmer 1.5s infinite',
-    }}
-  />
-);
-
-export const SkeletonStyle = () => (
-  <style>{`
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-  `}</style>
-);
+/** A place where something is coming. All of them breathe together. */
+const Skeleton = ({ className }) => <div className={`waiting rounded-xl bg-line ${className}`} />;
 
 const LoadingSkeleton = ({ type }) => {
   if (type === 'dashboard') {
     return (
       <div className="space-y-6 w-full">
-        <SkeletonStyle />
         {/* stat cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-24" />)}
@@ -32,7 +14,7 @@ const LoadingSkeleton = ({ type }) => {
         {/* athlete cards */}
         <div className="space-y-4">
           {[1, 2, 3].map(i => (
-            <div key={i} className="bg-gray-800 rounded-2xl p-5 border border-gray-700 space-y-4">
+            <div key={i} className="rounded-2xl p-5 border border-line space-y-4">
               <div className="flex items-center gap-3">
                 <Skeleton className="w-12 h-12 rounded-xl flex-shrink-0" />
                 <div className="flex-1 space-y-2">
@@ -55,9 +37,8 @@ const LoadingSkeleton = ({ type }) => {
   if (type === 'profile') {
     return (
       <div className="space-y-5 w-full">
-        <SkeletonStyle />
         {/* header */}
-        <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
+        <div className="rounded-2xl p-5 border border-line">
           <div className="flex items-center gap-4 mb-5">
             <Skeleton className="w-16 h-16 rounded-2xl flex-shrink-0" />
             <div className="flex-1 space-y-2">
@@ -82,10 +63,9 @@ const LoadingSkeleton = ({ type }) => {
   if (type === 'athlete-list') {
     return (
       <div className="space-y-4 w-full">
-        <SkeletonStyle />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1, 2, 3, 4, 5, 6].map(i => (
-            <div key={i} className="bg-gray-800 rounded-2xl p-4 border border-gray-700 space-y-3">
+            <div key={i} className="rounded-2xl p-4 border border-line space-y-3">
               <div className="flex items-center gap-3">
                 <Skeleton className="w-10 h-10 rounded-xl flex-shrink-0" />
                 <div className="flex-1 space-y-2">
@@ -104,13 +84,12 @@ const LoadingSkeleton = ({ type }) => {
   if (type === 'sport-dashboard') {
     return (
       <div className="space-y-6 w-full">
-        <SkeletonStyle />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-24" />)}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1, 2, 3, 4, 5, 6].map(i => (
-            <div key={i} className="bg-gray-800 rounded-2xl p-5 border border-gray-700 space-y-4">
+            <div key={i} className="rounded-2xl p-5 border border-line space-y-4">
               <div className="flex items-center justify-between">
                 <div className="space-y-2 flex-1">
                   <Skeleton className="h-5 w-1/2" />
@@ -129,7 +108,6 @@ const LoadingSkeleton = ({ type }) => {
   if (type === 'session-planner') {
     return (
       <div className="space-y-5 w-full">
-        <SkeletonStyle />
         <Skeleton className="h-32" />
         <div className="space-y-3">
           {[1, 2, 3].map(i => <Skeleton key={i} className="h-24" />)}
@@ -140,7 +118,6 @@ const LoadingSkeleton = ({ type }) => {
 
   return (
     <>
-      <SkeletonStyle />
       <Skeleton className="h-20 w-full" />
     </>
   );

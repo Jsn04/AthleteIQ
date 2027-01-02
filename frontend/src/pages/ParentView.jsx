@@ -113,14 +113,14 @@ export default function ParentView() {
       </header>
 
       {!latest ? (
-        <section className="rounded-2xl bg-[#141c2b] border border-gray-700/70 p-7 sm:p-10">
+        <section className="rounded-2xl bg-paper border border-gray-700/70 p-7 sm:p-10">
           <Lane parts={READY} value={null} big label="Ready to train" />
           <p className="text-lg text-gray-100 mt-8 max-w-prose">This page fills in after {child}'s first check-in. It takes 30 seconds, before training.</p>
           <button type="button" onClick={() => { leave(); navigate(outside()); }} className="mt-6 rounded-xl border border-gray-600 hover:border-gray-300 px-6 py-3 font-bold text-white transition-colors">Open another child</button>
         </section>
       ) : (
         <div className="space-y-12">
-          <section aria-label="Today" className="rounded-2xl bg-[#141c2b] border border-gray-700/70 p-5 sm:p-8">
+          <section aria-label="Today" className="rounded-2xl bg-paper border border-gray-700/70 p-5 sm:p-8">
             <Lane parts={READY} value={me.ready} part={me.plan} big tag={me.ready != null && `${child} ${me.ready}`} label="Ready to train" />
             <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-x-14 gap-y-9 mt-7">
               <div>

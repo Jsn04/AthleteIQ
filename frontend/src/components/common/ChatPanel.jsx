@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import api from '../../api';
+import Close from './Close';
 
 const POLL_MS = 4000;
 
@@ -46,31 +47,31 @@ export default function ChatPanel({ academyId, athleteName, sender, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+    <div className="pop"
       onClick={onClose}>
-      <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg h-[600px] flex flex-col"
+      <div className="max-w-lg h-[min(600px,calc(100dvh-32px))] flex flex-col" role="dialog" aria-modal="true" aria-label="Messages"
         onClick={e => e.stopPropagation()}>
 
-        <div className="flex justify-between items-center p-4 border-b border-gray-700 shrink-0">
+        <div className="flex justify-between items-center pl-6 pr-4 py-4 border-b border-line shrink-0">
           <div>
-            <p className="text-white font-black text-sm">
+            <p className="t-sub">
               {sender === 'coach' ? athleteName : 'Coach'}
             </p>
-            <p className="text-gray-400 text-xs font-bold">Messages</p>
+            <p className="text-soft t-label">Messages</p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-white text-xl leading-none">✕</button>
+          <Close onClick={onClose} />
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+        <div className="flex-1 overflow-y-auto p-6 space-y-2">
           {messages.length === 0 ? (
-            <p className="text-gray-400 text-xs text-center mt-8">No messages yet. Say hello.</p>
+            <p className="text-soft t-body">No messages yet. Say hello.</p>
           ) : (
             messages.map(m => {
               const mine = m.sender === sender;
               return (
                 <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[75%] px-3.5 py-2 rounded-2xl text-sm ${
-                    mine ? 'bg-indigo-600 text-white rounded-br-sm' : 'bg-gray-800 text-gray-200 rounded-bl-sm'
+                  <div className={`max-w-[75%] px-4 py-2 rounded-2xl t-body ${
+                    mine ? 'bg-accent text-on rounded-br-sm' : 'bg-line text-ink rounded-bl-sm'
                   }`}>
                     {m.text}
                   </div>
@@ -82,19 +83,19 @@ export default function ChatPanel({ academyId, athleteName, sender, onClose }) {
         </div>
 
         {sendError && (
-          <p className="text-rose-400 text-xs px-4 pb-1 shrink-0">{sendError}</p>
+          <p className="text-rest t-label px-6 pb-2 shrink-0" role="alert">{sendError}</p>
         )}
-        <div className="p-3 border-t border-gray-700 shrink-0 flex gap-2">
+        <div className="p-4 border-t border-line shrink-0 flex gap-2">
           <input
             value={text}
             onChange={e => setText(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleSend()}
-            placeholder="Type a message..."
-            className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-400 text-sm focus:outline-none focus:border-indigo-500/50"
+            placeholder="Type a message..." aria-label="Message"
+            className="flex-1 min-w-0 bg-transparent border border-soft/60 hover:border-soft focus:border-ink rounded-xl px-4 h-12 placeholder-soft t-body"
           />
-          <button onClick={handleSend} disabled={!text.trim() || sending}
-            className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white px-4 rounded-xl text-sm font-bold transition">
-            Send
+          <button type="button" onClick={handleSend} disabled={!text.trim() || sending}
+            className="btn px-6 rounded-xl t-body font-semibold">
+            {sending ? 'Sending' : 'Send'}
           </button>
         </div>
       </div>

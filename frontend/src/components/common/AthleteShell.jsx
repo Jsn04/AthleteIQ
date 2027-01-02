@@ -4,6 +4,7 @@ import { useLive } from '../../data';
 import { athleteHome, isGymAcademy } from '../../homeRoutes';
 import { leave, outside } from '../../passes';
 import { checkedInToday } from '../checkin/metrics';
+import usePress from '../motion/usePress';
 import AthleteSidebar from './AthleteSidebar';
 import ChatPanel from './ChatPanel';
 import DidntLoad from './DidntLoad';
@@ -16,6 +17,7 @@ import LoadingSkeleton from './LoadingSkeleton';
  */
 export default function AthleteShell({ current, children, wait, problem, bare }) {
     const navigate = useNavigate();
+    usePress();
     const [chat, setChat] = useState(false);
     const name = localStorage.getItem('athleteName') || '';
     const academyId = localStorage.getItem('academyId') || '';
@@ -39,9 +41,9 @@ export default function AthleteShell({ current, children, wait, problem, bare })
     else if (!bare) page = <div className="page-enter max-w-[1480px] mx-auto">{children}</div>;
 
     return (
-        <div className="min-h-screen bg-gray-900 text-white lg:flex">
+        <div className="front app min-h-screen bg-paper text-ink lg:flex">
             <AthleteSidebar onLogout={signOut} items={items} />
-            <div className={`flex-1 min-w-0 ${bare && !wait && !problem ? '' : 'p-4 md:p-8'}`}>{page}</div>
+            <div className={`flex-1 min-w-0 ${bare && !wait && !problem ? '' : 'px-5 py-6 md:px-12'}`}>{page}</div>
             {chat && <ChatPanel academyId={academyId} athleteName={name} sender="athlete" onClose={() => setChat(false)} />}
         </div>
     );

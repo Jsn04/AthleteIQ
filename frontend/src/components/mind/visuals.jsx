@@ -16,7 +16,7 @@ function BoxBreathingVisual({ phaseIndex, secondsLeft, currentPhase, totalPhaseD
     else if (o < SIZE * 3) { dx = SIZE - (o - SIZE * 2); dy = SIZE; }
     else { dx = 0; dy = SIZE - (o - SIZE * 3); }
 
-    const color = currentPhase?.color || '#6366f1';
+    const color = currentPhase?.color || 'rgb(var(--accent))';
     const labels = ['breathe in', 'hold', 'breathe out', 'hold'];
     const active = phaseIndex % 4;
 
@@ -30,7 +30,7 @@ function BoxBreathingVisual({ phaseIndex, secondsLeft, currentPhase, totalPhaseD
                     </filter>
                 </defs>
                 <rect x={0} y={0} width={SIZE} height={SIZE} rx={R}
-                    fill="none" stroke="#1e293b" strokeWidth="2" />
+                    fill="none" stroke="rgb(var(--line))" strokeWidth="2" />
                 {[
                     [[0, 0], [SIZE, 0]],
                     [[SIZE, 0], [SIZE, SIZE]],
@@ -56,7 +56,7 @@ function BoxBreathingVisual({ phaseIndex, secondsLeft, currentPhase, totalPhaseD
                 ].map((l, i) => (
                     <text key={i} x={l.x} y={l.y} textAnchor={l.anchor}
                         fontSize="10" fontWeight={active === i ? '800' : '500'}
-                        fill={active === i ? '#e0e7ff' : '#94a3b8'}
+                        fill={active === i ? '#e0e7ff' : 'rgb(var(--soft))'}
                         letterSpacing="0.08em"
                         style={{ transition: 'fill 0.4s' }}>
                         {l.text}
@@ -77,7 +77,7 @@ function BoxBreathingVisual({ phaseIndex, secondsLeft, currentPhase, totalPhaseD
 function CircleBreathingVisual({ secondsLeft, currentPhase, totalPhaseDuration, running }) {
     // Where this part ends up; the transition takes the whole part to get there.
     const scale = running && !currentPhase?.label?.toLowerCase().includes('exhale') ? 1 : 0.5;
-    const color = currentPhase?.color || '#6366f1';
+    const color = currentPhase?.color || 'rgb(var(--accent))';
 
     return (
         <div className="flex items-center justify-center" style={{ height: '280px' }}>
@@ -112,7 +112,7 @@ function CircleBreathingVisual({ secondsLeft, currentPhase, totalPhaseDuration, 
 function SighVisual({ phaseIndex, secondsLeft, currentPhase, totalPhaseDuration, running }) {
     const isExhale = currentPhase?.label?.toLowerCase().includes('exhale');
     const isSniff = phaseIndex === 1;
-    const color = currentPhase?.color || '#6366f1';
+    const color = currentPhase?.color || 'rgb(var(--accent))';
     const leftFill = !running || isExhale ? 4 : isSniff ? 100 : 80;
     const rightFill = leftFill;
 
@@ -126,9 +126,9 @@ function SighVisual({ phaseIndex, secondsLeft, currentPhase, totalPhaseDuration,
                 {[leftFill, rightFill].map((fill, i) => (
                     <div key={i}>
                         <p className="text-[9px] text-center mb-2 font-bold uppercase tracking-widest"
-                            style={{ color: '#94a3b8' }}>{i === 0 ? 'L' : 'R'}</p>
+                            style={{ color: 'rgb(var(--soft))' }}>{i === 0 ? 'L' : 'R'}</p>
                         <div className="relative rounded-2xl overflow-hidden"
-                            style={{ width: '40px', height: '110px', background: '#0f172a', border: `1px solid ${color}25` }}>
+                            style={{ width: '40px', height: '110px', background: 'rgb(var(--paper))', border: `1px solid ${color}25` }}>
                             <div className="absolute bottom-0 w-full rounded-2xl"
                                 style={{
                                     height: `${fill}%`,
@@ -140,7 +140,7 @@ function SighVisual({ phaseIndex, secondsLeft, currentPhase, totalPhaseDuration,
                     </div>
                 ))}
             </div>
-            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: '#94a3b8' }}>
+            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'rgb(var(--soft))' }}>
                 {isExhale ? 'releasing air' : isSniff ? 'topping up' : 'filling lungs'}
             </p>
         </div>
@@ -168,18 +168,18 @@ function BodyScanVisual({ phaseIndex, secondsLeft, currentPhase }) {
                     </radialGradient>
                 </defs>
                 {/* Base body */}
-                <circle cx="45" cy="15" r="13" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <rect x="39" y="27" width="12" height="10" rx="4" fill="#1e293b" stroke="#334155" strokeWidth="1" />
-                <rect x="25" y="36" width="40" height="48" rx="10" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <rect x="8" y="38" width="15" height="48" rx="7" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <rect x="67" y="38" width="15" height="48" rx="7" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <rect x="23" y="82" width="44" height="18" rx="8" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <rect x="24" y="97" width="18" height="34" rx="7" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <rect x="48" y="97" width="18" height="34" rx="7" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <rect x="24" y="129" width="18" height="38" rx="7" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <rect x="48" y="129" width="18" height="38" rx="7" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <ellipse cx="33" cy="171" rx="13" ry="7" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
-                <ellipse cx="57" cy="171" rx="13" ry="7" fill="#1e293b" stroke="#334155" strokeWidth="1.5" />
+                <circle cx="45" cy="15" r="13" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1.5" />
+                <rect x="39" y="27" width="12" height="10" rx="4" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1" />
+                <rect x="25" y="36" width="40" height="48" rx="10" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1.5" />
+                <rect x="8" y="38" width="15" height="48" rx="7" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1.5" />
+                <rect x="67" y="38" width="15" height="48" rx="7" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1.5" />
+                <rect x="23" y="82" width="44" height="18" rx="8" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1.5" />
+                <rect x="24" y="97" width="18" height="34" rx="7" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1.5" />
+                <rect x="48" y="97" width="18" height="34" rx="7" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1.5" />
+                <rect x="24" y="129" width="18" height="38" rx="7" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1.5" />
+                <rect x="48" y="129" width="18" height="38" rx="7" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1.5" />
+                <ellipse cx="33" cy="171" rx="13" ry="7" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1.5" />
+                <ellipse cx="57" cy="171" rx="13" ry="7" fill="rgb(var(--line))" stroke="rgb(var(--edge))" strokeWidth="1.5" />
                 {/* Highlights */}
                 {active === 0 && <>
                     <ellipse cx="33" cy="171" rx="13" ry="7" fill="url(#scanGrad)" stroke={color} strokeWidth="2" filter="url(#scanGlow)" />
@@ -241,7 +241,7 @@ function VisualiseVisual({ phaseIndex, secondsLeft, currentPhase, totalPhaseDura
     return (
         <div className="relative flex items-center justify-center" style={{ height: '280px', width: '100%' }}>
             <svg className="absolute" width="220" height="220" viewBox="0 0 220 220">
-                <circle cx="110" cy="110" r="90" fill="none" stroke="#1e293b" strokeWidth="1.5" />
+                <circle cx="110" cy="110" r="90" fill="none" stroke="rgb(var(--line))" strokeWidth="1.5" />
                 <circle cx="110" cy="110" r="90" fill="none"
                     stroke={color} strokeWidth="2" opacity="0.6"
                     strokeLinecap="round"
@@ -256,7 +256,7 @@ function VisualiseVisual({ phaseIndex, secondsLeft, currentPhase, totalPhaseDura
                     const my = 110 + 90 * Math.sin(angle);
                     return (
                         <circle key={i} cx={mx} cy={my} r="4"
-                            fill={i <= phaseIndex ? color : '#1e293b'}
+                            fill={i <= phaseIndex ? color : 'rgb(var(--line))'}
                             stroke={color} strokeWidth="1"
                             opacity={i <= phaseIndex ? 1 : 0.3}
                         />
@@ -266,7 +266,7 @@ function VisualiseVisual({ phaseIndex, secondsLeft, currentPhase, totalPhaseDura
             <div className="relative text-center z-10">
                 <p className="text-5xl font-black text-white leading-none">{secondsLeft}</p>
                 <p className="text-[10px] uppercase tracking-widest mt-1 font-bold" style={{ color }}>sec</p>
-                <p className="text-[10px] uppercase tracking-widest mt-3 font-bold text-gray-600">
+                <p className="text-[10px] uppercase tracking-widest mt-3 font-bold text-gray-400">
                     step {phaseIndex + 1} of {total}
                 </p>
             </div>

@@ -1,39 +1,13 @@
 import React from 'react';
 
-const RiskBadge = ({ risk, checkedIn = true }) => {
-  if (!checkedIn) return (
-    <span className="px-3 py-1 rounded-full text-xs font-bold bg-gray-800 text-gray-400 border border-gray-700">
-      No Check-in
-    </span>
-  );
+const SAYS = { green: ['Low risk', 'text-go'], yellow: ['Caution', 'text-easy'], red: ['High risk', 'text-rest'] };
 
-  const config = {
-    green: {
-      style: 'bg-green-500/10 text-green-400 border-green-500/20',
-      label: '✅ Low Risk',
-    },
-    yellow: {
-      style: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
-      label: '⚠️ Caution',
-    },
-    red: {
-      style: 'bg-red-500/10 text-red-400 border-red-500/20',
-      label: '🚨 High Risk',
-    },
-    unknown: {
-      style: 'bg-gray-800 text-gray-400 border-gray-700',
-      label: '—',
-    },
-  };
-
-  const key = (risk || 'unknown').toLowerCase();
-  const { style, label } = config[key] || config.unknown;
-
+/** An athlete's injury risk in two words, with a dot in the same colour. */
+export default function RiskBadge({ risk, checkedIn = true }) {
+  const [label, tone] = (checkedIn && SAYS[(risk || '').toLowerCase()]) || [checkedIn ? '—' : 'No check-in', 'text-soft'];
   return (
-    <span className={`px-3 py-1 rounded-full text-xs font-bold border ${style}`}>
-      {label}
+    <span className={`inline-flex items-center gap-2 px-4 py-1 rounded-full border border-line t-label font-semibold whitespace-nowrap ${tone}`}>
+      {tone !== 'text-soft' && <i className="w-2 h-2 rounded-full bg-current" aria-hidden="true" />}{label}
     </span>
   );
-};
-
-export default RiskBadge;
+}

@@ -8,42 +8,42 @@ export default function CheckinSignals({ analysis }) {
 
   const pills = [];
   if (analysis.injury_flag) {
-    pills.push({ key: 'injury', text: `🚩 ${analysis.injury_detail}`,
-      cls: 'text-rose-400 bg-rose-500/10 border-rose-500/20' });
+    pills.push({ key: 'injury', text: `${analysis.injury_detail}`,
+      cls: 'text-rest' });
   }
   if (analysis.mental_load_flag) {
-    pills.push({ key: 'mental', text: `😟 ${analysis.mental_load_detail}`,
-      cls: 'text-amber-400 bg-amber-500/10 border-amber-500/20' });
+    pills.push({ key: 'mental', text: `${analysis.mental_load_detail}`,
+      cls: 'text-easy' });
   }
   if (analysis.mismatch) {
-    pills.push({ key: 'mismatch', text: `⚠️ ${analysis.mismatch_detail}`,
-      cls: 'text-orange-400 bg-orange-500/10 border-orange-500/20' });
+    pills.push({ key: 'mismatch', text: `${analysis.mismatch_detail}`,
+      cls: 'text-easy' });
   }
   if (analysis.sentiment === 'negative' && !analysis.injury_flag && !analysis.mental_load_flag) {
     pills.push({ key: 'sentiment', text: 'Negative tone',
-      cls: 'text-rose-400 bg-rose-500/10 border-rose-500/20' });
+      cls: 'text-rest' });
   }
   if (analysis.motivation === 'low') {
     pills.push({ key: 'motivation', text: 'Low motivation',
-      cls: 'text-gray-400 bg-gray-900 border-gray-700' });
+      cls: 'text-soft' });
   }
 
   if (pills.length === 0) return null;
 
   return (
-    <div className="bg-gray-900/60 rounded-xl px-4 py-3 mb-4 border border-gray-700/50">
-      <p className="text-xs text-gray-400 font-black mb-2">
+    <div className="rounded-xl p-4 mb-4 border border-line">
+      <p className="t-label text-soft mb-2">
         From their note
       </p>
       <div className="flex flex-wrap gap-2">
         {pills.map(p => (
-          <span key={p.key} className={`text-xs font-bold px-2 py-0.5 rounded-lg border ${p.cls}`}>
+          <span key={p.key} className={`t-label font-semibold px-2 py-1 rounded-lg border border-line ${p.cls}`}>
             {p.text}
           </span>
         ))}
       </div>
       {analysis.summary && (
-        <p className="text-gray-400 text-xs mt-2 leading-relaxed">{analysis.summary}</p>
+        <p className="text-soft t-label mt-2">{analysis.summary}</p>
       )}
     </div>
   );

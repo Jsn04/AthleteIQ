@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import api, { warmup } from '../../api';
+import Close from '../common/Close';
+import usePress from '../motion/usePress';
 import PixelSkater from './PixelSkater';
 
 const SUPPORT = 'support@athleteiq.in';
@@ -44,7 +46,7 @@ const SORRY = {
 };
 
 const Avatar = ({ size = 28 }) => (
-    <span className="shrink-0 rounded-full bg-[#0b1020] border-2 border-indigo-500 flex items-center justify-center" style={{ width: size, height: size }}>
+    <span className="shrink-0 rounded-full bg-paper border-2 border-accent flex items-center justify-center" style={{ width: size, height: size }}>
         <PixelSkater head block={size / 19} />
     </span>
 );
@@ -65,6 +67,7 @@ const Spoken = ({ text }) => {
 };
 
 export default function PacerChat({ me, about, open, onClose }) {
+    usePress();
     const [lines, setLines] = useState([]);
     const [text, setText] = useState('');
     const [thinking, setThinking] = useState(false);
@@ -128,13 +131,13 @@ export default function PacerChat({ me, about, open, onClose }) {
         }
     };
 
-    const small = 'text-indigo-300 hover:text-indigo-200 text-xs font-bold transition';
+    const small = 'text-soft hover:text-ink underline underline-offset-4 t-label font-semibold';
     const person = (line, i) => {
         if (line.failed && !line.offer) {
             return <button type="button" onClick={() => ask(line.question)} disabled={thinking} className={`${small} mt-2 block`}>Try again</button>;
         }
         if (me.role === 'athlete') {
-            if (line.sent) return <p className="text-emerald-400 text-xs font-bold mt-2">✓ Sent to your {coach}. The reply comes in Messages.</p>;
+            if (line.sent) return <p className="text-go t-label font-semibold mt-2">✓ Sent to your {coach}. The reply comes in Messages.</p>;
             return (
                 <button type="button" onClick={() => sendToCoach(i)} disabled={line.sending} className={`${small} mt-2 block`}>
                     {line.sending ? 'Sending...' : line.sendFailed ? "That didn't send. Try again" : `Send this question to my ${coach} →`}
@@ -142,34 +145,34 @@ export default function PacerChat({ me, about, open, onClose }) {
             );
         }
         if (!line.offer) return null;
-        if (me.role === 'parent') return <p className="text-gray-400 text-xs mt-2">Your child's coach is the best person to ask.</p>;
+        if (me.role === 'parent') return <p className="text-soft t-label mt-2">Your child's coach is the best person to ask.</p>;
         return <a href={`mailto:${SUPPORT}?subject=${encodeURIComponent('A question about AthleteIQ')}&body=${encodeURIComponent(line.question)}`} className={`${small} mt-2 inline-block`}>Email AthleteIQ support →</a>;
     };
 
     return (
-        <section className="pacer-window" hidden={!open} role="dialog" aria-label="Pacer, the AthleteIQ assistant">
-            <header className="flex items-center gap-3 px-4 py-3 bg-[#0b1020] border-b border-gray-700 shrink-0">
+        <section className="front app pacer-window" hidden={!open} role="dialog" aria-label="Pacer, the AthleteIQ assistant">
+            <header className="flex items-center gap-4 p-4 border-b border-line shrink-0">
                 <Avatar size={40} />
                 <div className="flex-1 min-w-0">
-                    <p className="font-black text-white leading-tight">Pacer</p>
-                    <p className="text-gray-400 text-xs truncate">{talk.sub}</p>
+                    <p className="t-sub">Pacer</p>
+                    <p className="text-soft t-label truncate">{talk.sub}</p>
                 </div>
-                <button type="button" onClick={onClose} aria-label="Close" className="text-gray-400 hover:text-white text-lg w-9 h-9 rounded-xl hover:bg-white/5 transition">✕</button>
+                <Close onClick={onClose} className="!m-0" />
             </header>
 
-            <div ref={end} className="flex-1 overflow-y-auto px-4 py-4 space-y-3" aria-live="polite">
+            <div ref={end} className="flex-1 overflow-y-auto p-4 space-y-4" aria-live="polite">
                 {[{ text: talk.hello, hello: true }, ...lines].map((line, n) => {
                     const i = n - 1;
                     return line.mine ? (
                         <div key={n} className="pacer-said flex justify-end" style={{ '--side': '26px' }}>
-                            <p className="max-w-[82%] bg-indigo-600 text-white text-sm leading-relaxed px-3.5 py-2.5 rounded-2xl rounded-br-md break-words">{line.text}</p>
+                            <p className="max-w-[82%] bg-accent text-on t-body px-4 py-2 rounded-2xl rounded-br-md break-words">{line.text}</p>
                         </div>
                     ) : (
                         <div key={n} className="pacer-said flex items-end gap-2" style={{ '--side': '-26px' }}>
                             <Avatar />
-                            <div className="max-w-[82%] bg-gray-800 border border-gray-700 px-3.5 py-2.5 rounded-2xl rounded-bl-md">
-                                <p className="text-gray-100 text-sm leading-relaxed break-words"><Spoken text={line.text} /></p>
-                                {line.note && <p className="text-gray-400 text-xs leading-snug mt-1.5">{line.note}</p>}
+                            <div className="max-w-[82%] border border-line px-4 py-2 rounded-2xl rounded-bl-md">
+                                <p className="t-body break-words"><Spoken text={line.text} /></p>
+                                {line.note && <p className="text-soft t-label mt-2">{line.note}</p>}
                                 {!line.hello && person(line, i)}
                             </div>
                         </div>
@@ -178,19 +181,19 @@ export default function PacerChat({ me, about, open, onClose }) {
                 {thinking && (
                     <div className="pacer-said flex items-end gap-2" style={{ '--side': '-26px' }}>
                         <Avatar />
-                        <div className="bg-gray-800 border border-gray-700 px-4 py-3.5 rounded-2xl rounded-bl-md flex gap-1.5" role="status" aria-label="Pacer is finding the answer">
-                            {[0, 1, 2].map((d) => <span key={d} className="pacer-dot w-1.5 h-1.5 rounded-full bg-indigo-300" style={{ animationDelay: `${d * 140}ms` }} />)}
+                        <div className="border border-line p-4 rounded-2xl rounded-bl-md flex gap-1" role="status" aria-label="Pacer is finding the answer">
+                            {[0, 1, 2].map((d) => <span key={d} className="pacer-dot w-2 h-2 rounded-full bg-soft" style={{ animationDelay: `${d * 140}ms` }} />)}
                         </div>
                     </div>
                 )}
             </div>
 
-            <div className="border-t border-gray-700 p-3 shrink-0 bg-gray-900">
+            <div className="border-t border-line p-4 shrink-0">
                 {lines.length === 0 && (
-                    <div className="flex flex-wrap gap-2 mb-3">
+                    <div className="flex flex-wrap gap-2 mb-4">
                         {talk.chips.map((c) => (
                             <button key={c} type="button" onClick={() => ask(c)} disabled={thinking}
-                                className="bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-200 text-xs font-bold px-3 py-2 rounded-full transition text-left">
+                                className="border border-soft/40 hover:border-soft text-soft hover:text-ink t-label font-semibold px-4 py-2 rounded-full text-left">
                                 {c}
                             </button>
                         ))}
@@ -199,9 +202,9 @@ export default function PacerChat({ me, about, open, onClose }) {
                 <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
                     <input ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={500}
                         placeholder="Ask Pacer..." aria-label="Your question"
-                        className="flex-1 min-w-0 bg-gray-800 border border-gray-700 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-400 text-base sm:text-sm focus:outline-none focus:border-indigo-500" />
+                        className="flex-1 min-w-0 bg-transparent border border-soft/60 hover:border-soft focus:border-ink rounded-xl px-4 h-12 placeholder-soft t-body" />
                     <button type="submit" disabled={!text.trim() || thinking}
-                        className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white px-4 rounded-xl text-sm font-bold transition">Ask</button>
+                        className="btn px-6 rounded-xl t-body font-semibold">Ask</button>
                 </form>
             </div>
         </section>

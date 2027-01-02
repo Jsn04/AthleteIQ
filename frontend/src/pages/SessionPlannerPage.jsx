@@ -103,7 +103,7 @@ function Tile({ label, say, show, colour, active, fixed, onClick }) {
       <span className="block w-full p-4">
         <span className="flex justify-between items-center gap-2">
           <span className="font-black text-white">{label}</span>
-          <span aria-hidden="true" className="w-5 h-5 rounded-full border-2 grid place-items-center text-xs leading-none text-gray-950 font-black" style={{ borderColor: active ? colour : '#4b5563', background: active ? colour : 'transparent' }}>{active ? '✓' : ''}</span>
+          <span aria-hidden="true" className="w-5 h-5 rounded-full border-2 grid place-items-center text-xs leading-none text-gray-950 font-black" style={{ borderColor: active ? colour : 'rgb(var(--edge))', background: active ? colour : 'transparent' }}>{active ? '✓' : ''}</span>
         </span>
         <span className="block text-gray-400 text-sm mt-1 leading-snug">{say}</span>
       </span>

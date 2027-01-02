@@ -23,19 +23,20 @@ export default function UpgradeGate() {
 
   return (
     <div
-      className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      className="front app pop"
       onClick={() => setMessage(null)}
     >
       <div
-        className="bg-gray-800 border border-gray-700 rounded-2xl p-6 w-full max-w-sm text-center"
+        className="max-w-md p-6"
+        role="dialog" aria-modal="true" aria-label="Access paused"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="text-3xl mb-3">🔒</p>
-        <h3 className="text-white font-black text-lg mb-2">Access paused</h3>
-        <p className="text-gray-400 text-sm mb-5">{message} Ask your coach to renew the academy's plan.</p>
+        <h3 className="t-sub">Access paused</h3>
+        <p className="text-soft t-body mt-4 mb-6">{message} Ask your coach to renew the academy's plan.</p>
         <button
+          type="button"
           onClick={() => setMessage(null)}
-          className="w-full bg-gray-700 hover:bg-gray-600 text-white py-2.5 rounded-xl text-sm font-bold transition"
+          className="btn w-full py-4 rounded-xl t-body font-semibold"
         >
           Got it
         </button>

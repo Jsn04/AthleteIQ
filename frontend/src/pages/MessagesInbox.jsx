@@ -73,7 +73,7 @@ export default function MessagesInbox() {
           <div className="stagger grid md:grid-cols-2 gap-3">
             {threads.map(t => (
               <button key={t.athlete_name} onClick={() => setOpenAthlete(t.athlete_name)}
-                className="w-full text-left bg-gray-800 hover:bg-gray-800/70 border border-gray-700 hover:border-gray-600 rounded-2xl p-4 flex items-center justify-between gap-3 transition">
+                className="w-full text-left bg-gray-800 hover:bg-line/50 border border-gray-700 hover:border-gray-600 rounded-2xl p-4 flex items-center justify-between gap-3 transition">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="text-white font-black text-sm truncate">{t.athlete_name}</p>

@@ -156,7 +156,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
         margin: [10, 10, 10, 10],
         filename,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#111827' },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#070815' },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       };
 
@@ -287,7 +287,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
           {/* progress ring */}
           <div className="relative w-20 h-20 mx-auto">
             <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
-              <circle cx="40" cy="40" r="34" fill="none" stroke="#1f2937" strokeWidth="6" />
+              <circle cx="40" cy="40" r="34" fill="none" stroke="#2a2c48" strokeWidth="6" />
               <circle cx="40" cy="40" r="34" fill="none" stroke="#4f46e5" strokeWidth="6"
                 strokeLinecap="round"
                 strokeDasharray={`${2 * Math.PI * 34}`}
@@ -389,7 +389,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
 
       {/* report content — this div gets converted to PDF */}
       <div ref={reportRef} className="max-w-2xl mx-auto p-4 md:p-6 space-y-4 pb-16"
-        style={{ backgroundColor: '#111827', minHeight: '100vh' }}>
+        style={{ backgroundColor: '#070815', minHeight: '100vh' }}>
 
         {/* header */}
         <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700 flex items-center justify-between flex-wrap gap-3">
@@ -466,13 +466,13 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
             <>
               <ResponsiveContainer width="100%" height={140}>
                 <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
-                  <XAxis dataKey="day" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false}
+                  <CartesianGrid strokeDasharray="3 3" stroke="#2a2c48" vertical={false} />
+                  <XAxis dataKey="day" tick={{ fill: '#a3a5c2', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis domain={[0, 100]} tick={{ fill: '#a3a5c2', fontSize: 12 }} axisLine={false} tickLine={false}
                     tickFormatter={v => v === 0 ? 'Low' : v === 50 ? 'Mid' : v === 100 ? 'High' : ''}
                     ticks={[0, 50, 100]} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '10px', fontSize: 12 }}
+                    contentStyle={{ backgroundColor: '#2a2c48', border: '1px solid #2a2c48', borderRadius: '10px', fontSize: 12 }}
                     formatter={v => [`${v}/100`, 'Energy']} />
                   <Line type="monotone" dataKey="score" stroke="#3b82f6" strokeWidth={2.5}
                     dot={({ cx, cy, payload }) => (

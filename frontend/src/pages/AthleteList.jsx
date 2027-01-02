@@ -345,7 +345,7 @@ function AthleteList() {
                       <button
                         onClick={e => { e.stopPropagation(); setConfirmDelete({ id: athlete.id, name: athlete.name }); }}
                         disabled={deletingId === athlete.id} aria-label={`Remove ${athlete.name}`}
-                        className="text-gray-400 hover:text-red-400 disabled:text-gray-600 text-xs font-bold border border-gray-600 hover:border-red-500/50 px-3 py-1.5 rounded-lg transition">
+                        className="text-gray-400 hover:text-red-400 disabled:text-gray-500 text-xs font-bold border border-gray-600 hover:border-red-500/50 px-3 py-1.5 rounded-lg transition">
                         {deletingId === athlete.id ? 'Removing' : 'Remove'}
                       </button>
                     </div>

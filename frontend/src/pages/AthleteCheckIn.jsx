@@ -127,7 +127,7 @@ function AthleteCheckIn() {
             {[...METRICS, null].map((m, i) => (
               <span key={m?.key || 'note'} className="h-1.5 flex-1 rounded-full bg-gray-700 overflow-hidden">
                 <span className="block h-full rounded-full transition-transform duration-500 ease-out origin-left"
-                  style={{ background: m?.track || '#6366f1', transform: `scaleX(${i <= at ? 1 : 0})` }} />
+                  style={{ background: m?.track || 'rgb(var(--accent))', transform: `scaleX(${i <= at ? 1 : 0})` }} />
               </span>
             ))}
           </div>

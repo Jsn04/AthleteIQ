@@ -95,14 +95,14 @@ export default function Performance({ academyId, name, coach = false, plain = fa
                                                     <stop offset="95%" stopColor={colour} stopOpacity={0} />
                                                 </linearGradient>
                                             </defs>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
-                                            <XAxis dataKey="date" tickFormatter={(d) => day(d)} tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={28} />
+                                            <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
+                                            <XAxis dataKey="date" tickFormatter={(d) => day(d)} tick={{ fill: 'rgb(var(--soft))', fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={28} />
                                             {/* Up is always better, so a time counts down. */}
                                             <YAxis reversed={r.lower_is_better} domain={r.unit === '/5' ? [1, 5] : [(low) => Math.floor(low - Math.abs(low) * 0.02), (high) => Math.ceil(high + Math.abs(high) * 0.02)]}
                                                 ticks={r.unit === '/5' ? [1, 2, 3, 4, 5] : undefined} tickFormatter={(v) => (r.unit === 'sec' ? shown(v, 'sec').replace(' sec', '') : Number(v.toFixed(1)))}
-                                                tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} width={44} />
+                                                tick={{ fill: 'rgb(var(--soft))', fontSize: 12 }} axisLine={false} tickLine={false} width={44} />
                                             <Tooltip labelFormatter={(d) => day(d, { weekday: 'short' })} formatter={(v) => [shown(v, r.unit), r.metric]}
-                                                contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '12px' }} />
+                                                contentStyle={{ backgroundColor: 'rgb(var(--paper))', border: '1px solid rgb(var(--edge))', borderRadius: '12px' }} />
                                             <Area type="monotone" dataKey="value" baseValue={r.lower_is_better ? 'dataMax' : 'dataMin'} stroke={colour} strokeWidth={3} fill="url(#perf)" dot={r.points.length <= 16 ? { r: 3, fill: colour, strokeWidth: 0 } : false} />
                                         </AreaChart>
                                     </ResponsiveContainer>

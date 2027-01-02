@@ -5,6 +5,7 @@ import { isGymAcademy } from '../../homeRoutes';
 import { leave, outside } from '../../passes';
 import CoachPassword from '../squad/CoachPassword';
 import { norm } from '../squad/squad';
+import usePress from '../motion/usePress';
 import AthleteSidebar from './AthleteSidebar';
 
 // The dashboard works out how many need a look. The other pages show what it last said.
@@ -16,6 +17,7 @@ let lastLook = { academy: '', count: 0 };
  */
 export default function CoachShell({ current, attention, onPassword, children }) {
     const navigate = useNavigate();
+    usePress();
     const [password, setPassword] = useState(false);
     const academyId = localStorage.getItem('academyId') || '';
     const coachSport = localStorage.getItem('coachSport') || '';
@@ -44,10 +46,10 @@ export default function CoachShell({ current, attention, onPassword, children })
     ]).map((i) => ({ ...i, current: i.key === current }));
 
     return (
-        <div className="min-h-screen bg-gray-900 text-white lg:flex">
+        <div className="front app min-h-screen bg-paper text-ink lg:flex">
             <AthleteSidebar label={gym ? 'Trainer pages' : 'Coach pages'} items={items} under={localStorage.getItem('academyName') || 'Academy'}
                 onLogout={() => { leave(); navigate(outside()); }} />
-            <div className="flex-1 min-w-0 p-4 md:p-8">{children}</div>
+            <div className="flex-1 min-w-0 px-5 py-6 md:px-12">{children}</div>
             {password && (
                 <CoachPassword academyId={academyId} onClose={() => setPassword(false)}
                     sports={gym ? [] : [...new Set(people.map((a) => (a.sport || '').trim()).filter(Boolean))].sort()} />

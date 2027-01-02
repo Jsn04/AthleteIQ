@@ -5,15 +5,16 @@ const StatCard = ({ label, value, color, sub, icon, subtitle, info }) => {
   const [showInfo, setShowInfo] = useState(false);
 
   return (
-    <div className="glow bg-gray-800 rounded-2xl p-5 border border-gray-700 hover:border-indigo-500/40 transition-all relative">
+    <div className="rounded-2xl p-6 border border-line relative">
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center gap-1.5">
-            <p className="text-gray-400 text-xs font-black">{label}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-soft t-label">{label}</p>
             {info && (
               <button
+                type="button" aria-label={`About ${label}`} aria-expanded={showInfo}
                 onClick={() => setShowInfo(!showInfo)}
-                className="w-4 h-4 rounded-full bg-gray-700 hover:bg-gray-600 text-gray-400 hover:text-white text-xs font-bold flex items-center justify-center transition-all"
+                className="w-6 h-6 rounded-full border border-line hover:border-soft text-soft hover:text-ink t-label flex items-center justify-center"
               >
                 i
               </button>
@@ -21,13 +22,13 @@ const StatCard = ({ label, value, color, sub, icon, subtitle, info }) => {
           </div>
           {icon && <span className="text-lg opacity-40">{icon}</span>}
         </div>
-        <p className={`text-4xl font-black ${color}`}><Figure value={value} /></p>
-        {sub && <p className="text-gray-400 text-xs font-bold mt-1">{sub}</p>}
-        {subtitle && <p className={`${color} text-xs font-bold mt-1 italic`}>{subtitle}</p>}
+        <p className={`t-title ${color}`}><Figure value={value} /></p>
+        {sub && <p className="text-soft t-label mt-1">{sub}</p>}
+        {subtitle && <p className={`${color} t-label mt-1`}>{subtitle}</p>}
       </div>
       {showInfo && (
-        <div className="drop-in absolute top-full left-0 right-0 mt-2 z-20 bg-gray-900 border border-gray-600 rounded-xl p-3 shadow-xl">
-          <p className="text-gray-300 text-xs leading-relaxed">{info}</p>
+        <div className="drop-in absolute top-full left-0 right-0 mt-2 z-20 bg-paper border border-soft rounded-xl p-4">
+          <p className="text-soft t-label">{info}</p>
         </div>
       )}
     </div>

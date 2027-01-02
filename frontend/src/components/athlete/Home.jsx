@@ -84,14 +84,14 @@ export default function Home({ gym = false }) {
             </header>
 
             {starting ? (
-                <section className="rounded-2xl bg-[#141c2b] border border-gray-700/70 p-7 sm:p-10">
+                <section className="rounded-2xl bg-paper border border-gray-700/70 p-7 sm:p-10">
                     <Lane parts={READY} value={null} big label="Ready to train" />
                     <p className="text-lg text-gray-100 mt-8 max-w-prose">Your first check-in puts you on the track. It takes 30 seconds, and your {coach} sees it before training.</p>
                     <Link to="/checkin" className="inline-block mt-6 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-7 py-3.5 font-bold text-white transition-colors">Check in</Link>
                 </section>
             ) : (
                 <div className="space-y-12">
-                    <section aria-label="Today" className="rounded-2xl bg-[#141c2b] border border-gray-700/70 p-5 sm:p-8">
+                    <section aria-label="Today" className="rounded-2xl bg-paper border border-gray-700/70 p-5 sm:p-8">
                         <Lane parts={READY} value={me.ready} part={me.plan} big tag={me.ready != null && `You ${me.ready}`} label="Ready to train" />
                         <p className="text-lg leading-relaxed text-gray-100 mt-6 max-w-[62ch]">
                             {score.loading ? 'Working out your score.' : words || (me.ready != null ? 'Your score comes from your answers and your recent training.' : 'No score yet. It comes with your next check-in.')}

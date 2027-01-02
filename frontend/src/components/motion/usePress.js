@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 /**
  * Lets buttons and links give under a finger the moment it lands. Browsers show
  * their own pressed state only after the finger lifts. A mouse or a keyboard
- * needs none of this. The look is in landing.css.
+ * needs none of this. The look is in look.css.
  */
 export default function usePress() {
     useEffect(() => {
@@ -12,7 +12,7 @@ export default function usePress() {
         const down = (e) => {
             release();
             if (e.pointerType === 'mouse') return;
-            held = e.target.closest?.('.landing :is(a, button)') || null;
+            held = e.target.closest?.('.front :is(a, button)') || null;
             held?.classList.add('pressed');
         };
         // A finger that starts to scroll cancels the press by itself.

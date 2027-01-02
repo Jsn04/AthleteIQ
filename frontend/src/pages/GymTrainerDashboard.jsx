@@ -435,7 +435,7 @@ export default function GymTrainerDashboard() {
                       ✓ Present
                     </button>
                     <button onClick={() => markAttendance(member, 'absent')} disabled={marking}
-                      className={`text-xs font-black px-3 py-1 rounded-lg border transition ${attStatus === 'absent' ? 'bg-rose-500/20 border-rose-500/40 text-rose-400' : 'border-gray-700 text-gray-400 hover:border-rose-500/40 hover:text-rose-400'}`}>
+                      className={`text-xs font-black px-3 py-1 rounded-lg border transition ${attStatus === 'absent' ? 'bg-rose-500/10 border-rose-500/40 text-rose-400' : 'border-gray-700 text-gray-400 hover:border-rose-500/40 hover:text-rose-400'}`}>
                       ✗ Absent
                     </button>
                     {attStatus && (

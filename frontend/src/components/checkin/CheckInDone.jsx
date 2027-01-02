@@ -29,7 +29,7 @@ export default function CheckInDone({ name, form, last, insight, tip, coach, onH
                 <div className="bg-gray-800 rounded-2xl border border-gray-700 p-5 mb-4 flex items-center gap-5" aria-live="polite">
                     <div className="relative w-20 h-20 shrink-0">
                         <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90" aria-hidden="true">
-                            <circle cx="40" cy="40" r="34" fill="none" stroke="#374151" strokeWidth="6" />
+                            <circle cx="40" cy="40" r="34" fill="none" stroke="rgb(var(--line))" strokeWidth="6" />
                             {score != null && <circle className="ring-draw" cx="40" cy="40" r="34" fill="none" stroke={readyFill(score)} strokeWidth="6"
                                 strokeLinecap="round" strokeDasharray={ROUND} strokeDashoffset={ROUND * (1 - score / 100)} />}
                         </svg>

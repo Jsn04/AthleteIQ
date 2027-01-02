@@ -456,10 +456,10 @@ function AthleteProfile() {
                         <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[0, 10]} tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '12px' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
+                    <XAxis dataKey="date" tick={{ fill: 'rgb(var(--soft))', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[0, 10]} tick={{ fill: 'rgb(var(--soft))', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ backgroundColor: 'rgb(var(--paper))', border: '1px solid rgb(var(--edge))', borderRadius: '12px' }} />
                     <Area type="monotone" dataKey="readiness" stroke="#3b82f6" strokeWidth={3}
                       fillOpacity={1} fill="url(#colorRead)" name="Wellness" />
                     <Line type="monotone" dataKey="energy" stroke="#3b82f660" strokeWidth={1} dot={false} />
@@ -533,13 +533,13 @@ function AthleteProfile() {
                 <WhenSeen height={240}>
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={filteredHistory}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[0, 10]} tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '12px' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--line))" vertical={false} />
+                    <XAxis dataKey="date" tick={{ fill: 'rgb(var(--soft))', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[0, 10]} tick={{ fill: 'rgb(var(--soft))', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ backgroundColor: 'rgb(var(--paper))', border: '1px solid rgb(var(--edge))', borderRadius: '12px' }} />
                     <Legend wrapperStyle={{ fontSize: '10px', textTransform: '', fontWeight: 900, paddingTop: '10px' }} />
                     <Line type="monotone" dataKey="energy" stroke="#3b82f6" strokeWidth={2} dot={{ r: 2 }} name="Energy" />
-                    <Line type="monotone" dataKey="sleep" stroke="#6366f1" strokeWidth={2} dot={{ r: 2 }} name="Sleep" />
+                    <Line type="monotone" dataKey="sleep" stroke="rgb(var(--accent))" strokeWidth={2} dot={{ r: 2 }} name="Sleep" />
                     <Line type="monotone" dataKey="soreness" stroke="#f43f5e" strokeWidth={2} dot={{ r: 2 }} name="Soreness" />
                     <Line type="monotone" dataKey="mood" stroke="#f59e0b" strokeWidth={2} dot={{ r: 2 }} name="Mood" />
                   </LineChart>

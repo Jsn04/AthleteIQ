@@ -16,7 +16,7 @@ function Scale({ m, value }) {
         <div>
             <p className="flex items-baseline justify-between gap-3 text-sm"><span className="text-gray-400">{m.label}</span><span className="text-gray-100 font-semibold">{wordFor(m, value)}</span></p>
             <div className="flex gap-1 mt-2" role="img" aria-label={`${m.label} ${value} out of 10`}>
-                {Array.from({ length: 10 }, (_, i) => <span key={i} className="h-2.5 flex-1 rounded-sm" style={{ background: i < value ? m.track : '#1f2937' }} />)}
+                {Array.from({ length: 10 }, (_, i) => <span key={i} className="h-2.5 flex-1 rounded-sm" style={{ background: i < value ? m.track : 'rgb(var(--paper))' }} />)}
             </div>
         </div>
     );
@@ -57,7 +57,7 @@ function Spread({ m, rows }) {
             <p className="flex items-baseline justify-between gap-3"><span className="font-bold text-gray-100">{m.label}</span><span className="text-sm text-gray-400">{wordFor(m, Math.max(1, Math.round(mean)))} <span className="text-gray-100 font-semibold tabular-nums ml-1">{mean.toFixed(1)}</span></span></p>
             <div className="flex items-end gap-1 h-20 mt-4" role="img" aria-label={`${m.label}: ${count.map((c, i) => (c ? `${c} gave ${i + 1}` : '')).filter(Boolean).join(', ')}`}>
                 {count.map((c, i) => (
-                    <span key={i} title={`${c} gave ${i + 1}`} className="bar-rise flex-1 rounded-t-sm" style={{ height: c ? `${Math.max(12, (c / most) * 100)}%` : 3, background: c ? m.track : '#374151', animationDelay: `${i * 35}ms` }} />
+                    <span key={i} title={`${c} gave ${i + 1}`} className="bar-rise flex-1 rounded-t-sm" style={{ height: c ? `${Math.max(12, (c / most) * 100)}%` : 3, background: c ? m.track : 'rgb(var(--line))', animationDelay: `${i * 35}ms` }} />
                 ))}
             </div>
             <p className="flex justify-between border-t border-gray-700 pt-2 text-xs text-gray-400"><span>{m.low}</span><span>{m.high}</span></p>
@@ -95,7 +95,7 @@ export default function Overview({ athletes, checkins, insights, risks, attendan
 
     return (
         <div className="space-y-12">
-            <section aria-label="Today's squad" className="rounded-2xl bg-[#141c2b] border border-gray-700/70 p-4 sm:p-6">
+            <section aria-label="Today's squad" className="rounded-2xl bg-paper border border-gray-700/70 p-4 sm:p-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 mb-4">
                     <h2 className="text-xl font-bold tracking-tight text-white"><span className="tabular-nums">{here.length} of {people.length}</span> checked in</h2>
                     <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-gray-400">
@@ -166,7 +166,7 @@ export default function Overview({ athletes, checkins, insights, risks, attendan
                         </thead>
                         <tbody>
                             {rows.map((p) => (
-                                <tr key={p.athlete.id} className="relative border-b border-gray-800 hover:bg-gray-800/60 transition-colors">
+                                <tr key={p.athlete.id} className="relative border-b border-gray-800 hover:bg-line/50 transition-colors">
                                     <td className="py-3.5 pr-4 font-semibold text-gray-100"><Link to={pageOf(p.athlete)} className="after:absolute after:inset-0">{p.athlete.name}</Link><span className={`block md:hidden text-sm font-normal ${p.row ? 'text-emerald-400' : 'text-gray-400'}`}>{p.row ? 'Checked in' : 'Not yet'}</span></td>
                                     <td className={`py-3.5 pr-4 text-sm hidden md:table-cell ${p.row ? 'text-emerald-400' : 'text-gray-400'}`}>{p.row ? 'Checked in' : 'Not yet'}</td>
                                     <td className="py-3.5 pr-4">

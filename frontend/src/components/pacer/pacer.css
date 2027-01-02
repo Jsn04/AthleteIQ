@@ -1,32 +1,32 @@
 /* Pacer, the assistant in the corner. */
 .pacer-button {
   position: fixed; right: 20px; bottom: 20px; z-index: 40; width: 60px; height: 60px; border-radius: 9999px;
-  display: flex; align-items: center; justify-content: center; background: #0b1020; border: 2.5px solid #6366f1;
-  box-shadow: 0 10px 28px -6px rgba(0,0,0,.6), 0 0 0 0 rgba(99,102,241,.45);
-  transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s;
+  display: flex; align-items: center; justify-content: center; background: rgb(var(--paper)); border: 2px solid rgb(var(--accent));
+  transition: transform var(--quick) var(--curve), border-color var(--quick) var(--curve);
   view-transition-name: pacer;
 }
-.pacer-button:focus-visible { outline: 2px solid #c7d2fe; outline-offset: 3px; }
+.pacer-button:active { transform: scale(.97); transition-duration: 0s; }
+.pacer-button:focus-visible { outline: 2px solid rgb(var(--ink)); outline-offset: 3px; }
 .pacer-bubble {
-  position: absolute; top: -5px; right: -5px; width: 22px; height: 22px; border-radius: 9999px; background: #fff;
-  border: 2px solid #6366f1; display: flex; align-items: center; justify-content: center; gap: 2px;
+  position: absolute; top: -5px; right: -5px; width: 22px; height: 22px; border-radius: 9999px; background: rgb(var(--on));
+  border: 2px solid rgb(var(--accent)); display: flex; align-items: center; justify-content: center; gap: 2px;
 }
-.pacer-bubble i { width: 3px; height: 3px; border-radius: 9999px; background: #312e81; }
+.pacer-bubble i { width: 3px; height: 3px; border-radius: 9999px; background: rgb(var(--paper)); }
 .pacer-hint {
   position: absolute; right: 72px; top: 50%; transform: translateY(-50%); white-space: nowrap; pointer-events: none; opacity: 0;
-  background: #0b1020; color: #e0e7ff; border: 1px solid rgba(99,102,241,.4); border-radius: 10px; padding: 6px 10px;
-  font-size: 12px; font-weight: 700; transition: opacity .2s;
+  background: rgb(var(--paper)); color: rgb(var(--ink)); border: 1px solid rgb(var(--soft)); border-radius: 8px; padding: 4px 8px;
+  font-size: var(--t-label); font-weight: 600; transition: opacity var(--quick) var(--curve);
 }
 @media (hover: hover) {
-  .pacer-button:hover { transform: translateY(-3px); box-shadow: 0 16px 34px -8px rgba(99,102,241,.7); }
+  .pacer-button:hover { border-color: rgb(var(--ink)); }
   .pacer-button:hover .pacer-hint { opacity: 1; }
 }
 .pacer-button[aria-expanded="true"] .pacer-hint { display: none; }
 
 .pacer-window {
   position: fixed; right: 20px; bottom: 92px; z-index: 41; width: 400px; height: min(600px, calc(100vh - 112px));
-  display: flex; flex-direction: column; overflow: hidden; background: #111827; color: #fff;
-  border: 1px solid #374151; border-radius: 20px; box-shadow: 0 24px 60px -12px rgba(0,0,0,.75); transform-origin: 100% 100%;
+  display: flex; flex-direction: column; overflow: hidden; background: rgb(var(--paper)); color: rgb(var(--ink));
+  border: 1px solid rgb(var(--edge)); border-radius: 16px; transform-origin: 100% 100%;
   view-transition-name: pacer-window;
 }
 .pacer-window[hidden] { display: none; }

@@ -8,7 +8,7 @@ const INK = { red: 'text-rose-300', yellow: 'text-amber-300', green: 'text-emera
 
 export const Alert = ({ level, className = '' }) => (
     <svg viewBox="0 0 16 16" width="15" height="15" className={`shrink-0 ${className}`} aria-hidden="true">
-        <path d="M8 1.6 15 14H1z" fill={LEVEL_FILL[level]} /><path d="M8 6v3.6M8 11.6v.2" stroke="#111827" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M8 1.6 15 14H1z" fill={LEVEL_FILL[level]} /><path d="M8 6v3.6M8 11.6v.2" stroke="rgb(var(--paper))" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
 );
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import logo from '../../assets/athleteiq_logo.svg';
+import logo from '../../assets/athleteiq_logo_short.svg';
 
 const ICONS = {
     home: 'M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z',
@@ -34,15 +34,15 @@ export default function AthleteSidebar({ items, onLogout, label = 'Athlete pages
         if (on) bar.current.scrollLeft = on.offsetLeft - bar.current.offsetLeft - 16;
     }, []);
     const row = ({ key, label, to, onClick, current, main, badge, alert }) => {
-        const look = `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold whitespace-nowrap shrink-0 lg:w-full text-left transition ${current
-            ? 'bg-indigo-600 text-white'
-            : main ? 'border border-indigo-500/60 bg-indigo-500/15 hover:bg-indigo-500/25 text-white'
-                : key === 'logout' ? 'text-gray-400 hover:text-rose-400 hover:bg-gray-800' : 'text-gray-300 hover:text-white hover:bg-gray-800'}`;
+        const look = `flex items-center gap-4 px-4 h-12 rounded-xl t-label font-semibold whitespace-nowrap shrink-0 lg:w-full text-left ${current
+            ? 'bg-accent text-on'
+            : main ? 'border border-accent hover:bg-line/50 text-ink'
+                : key === 'logout' ? 'text-soft hover:text-rest' : 'text-soft hover:text-ink hover:bg-line/50'}`;
         const inside = (
             <>
                 <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true"><path d={ICONS[key]} /></svg>
                 {label}
-                {!!badge && <span className={`lg:ml-auto text-xs font-black px-2 py-0.5 rounded-full ${current ? 'bg-white/20 text-white' : alert ? 'bg-amber-500/15 text-amber-300' : 'bg-gray-700 text-gray-200'}`}>{badge}</span>}
+                {!!badge && <span className={`lg:ml-auto t-label px-2 rounded-full ${current ? 'bg-deep text-on' : alert ? 'bg-easy/15 text-easy' : 'bg-line text-ink'}`}>{badge}</span>}
             </>
         );
         return to
@@ -50,10 +50,10 @@ export default function AthleteSidebar({ items, onLogout, label = 'Athlete pages
             : <button key={key} type="button" onClick={onClick} className={look}>{inside}</button>;
     };
     return (
-        <aside className="lg:w-64 lg:shrink-0 lg:h-screen lg:sticky lg:top-0 lg:border-r lg:border-gray-800 px-4 pt-3 lg:p-5 lg:flex lg:flex-col lg:overflow-y-auto">
-            <img src={logo} alt="AthleteIQ" className={`h-16 w-auto ${under ? '' : 'lg:mb-5'}`} />
-            {under && <p className="hidden lg:block text-gray-400 text-sm font-bold px-2 mt-1 mb-5 truncate">{under}</p>}
-            <nav ref={bar} aria-label={label} className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible lg:flex-1 pb-2 lg:pb-0">
+        <aside className="lg:w-64 lg:shrink-0 lg:h-screen lg:sticky lg:top-0 lg:border-r lg:border-line px-5 pt-4 lg:p-6 lg:flex lg:flex-col lg:overflow-y-auto">
+            <img src={logo} alt="AthleteIQ" className={`h-12 w-auto max-w-none lg:self-start ${under ? '' : 'lg:mb-6'}`} />
+            {under && <p className="hidden lg:block text-soft t-label mt-4 mb-6 truncate">{under}</p>}
+            <nav ref={bar} aria-label={label} className="flex lg:flex-col ring-in gap-1 overflow-x-auto lg:overflow-visible lg:flex-1 mt-4 lg:mt-0 pb-2 lg:pb-0">
                 {items.map(row)}
                 <span className="hidden lg:block flex-1" />
                 {row({ key: 'logout', label: 'Logout', onClick: onLogout })}

@@ -1,45 +1,11 @@
-/* The public pages: front page and the academy's own door. */
+/* The public pages: front page and the academy's own door. What they share with
+   every other page is in src/look.css. */
 
-/* One accent, four neutrals that lean towards it, and three colours that only
-   ever mean train, go easier, rest. The accent is for the main button, for what
-   is switched on, and for one small thing on a screen. Never for text. */
-:root {
-  --paper: 7 8 21;     /* #070815 */
-  --ink: 238 238 250;  /* #EEEEFA */
-  --soft: 163 165 194; /* #A3A5C2 */
-  --line: 42 44 72;    /* #2A2C48 */
-  --accent: 79 70 229; /* #4F46E5 */
-  --on: 238 238 250;   /* text on the accent, in both */
-  --go: 16 185 129; --easy: 245 158 11; --rest: 244 63 94;
-  --go-fill: 16 185 129; --easy-fill: 245 158 11; --rest-fill: 244 63 94;
-}
-/* The same names by day: everything below the first screen. */
-.day {
-  --paper: 241 241 251; /* #F1F1FB */
-  --ink: 11 12 30;      /* #0B0C1E */
-  --soft: 76 78 116;    /* #4C4E74 */
-  --line: 205 206 228;  /* #CDCEE4 */
-  --go: 4 112 79; --easy: 154 72 4; --rest: 190 18 60; /* words */
-  --go-fill: 5 150 105; --rest-fill: 225 29 72; /* shapes; amber stays */
-  color: rgb(var(--ink)); background: rgb(var(--paper));
-}
-
-/* One grid. Every section of the front page is a .cols, and everything in it
-   starts and ends on a column line. Press G in development to see it.
-   Gaps come from one scale: 4, 8, 16, 24, 48, 96 (Tailwind 1, 2, 4, 6, 12, 24). */
-:root { --cols: 4; --gap: 24px; --side: 20px; --page: 1440px; }
-@media (min-width: 768px) { :root { --cols: 12; --side: 48px; } }
-@media (min-width: 1024px) { :root { --side: 72px; } }
-.cols, .cols-in { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gap); }
-.cols { max-width: var(--page); margin-inline: auto; padding-inline: var(--side); }
-:where(.cols, .cols-in) > * { grid-column: 1 / -1; }
 /* The six tools on one sheet: each fills its columns, the lines run in the gaps. */
 .sheet > * { --half: calc(var(--gap) / -2); }
 .sheet > *::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--half); width: 1px; background: rgb(var(--line)); }
 .sheet > *::after { content: ''; position: absolute; top: -1px; left: var(--half); right: var(--half); height: 1px; background: rgb(var(--line)); }
 
-.landing { font-family: 'DM Sans', sans-serif; }
-.landing .display { font-family: 'Bebas Neue', 'Arial Narrow', sans-serif; font-weight: 400; }
 /* The first screen holds the headline, one sentence and one button. Nothing else. */
 /* With motion it is followed by one more screen of scrolling, in which the fan
    stays, moves to the middle and the background turns light (leaving.js). */
@@ -54,55 +20,6 @@
   .first-screen { --fan: clamp(440px, 68svh, 640px); grid-template-rows: 1fr auto auto auto 1fr calc(var(--leave) + 48px); align-content: stretch; }
   .first-screen > :nth-child(1) { grid-row: 2; } .first-screen > :nth-child(2) { grid-row: 3; } .first-screen > :nth-child(3) { grid-row: 4; }
 }
-/* One family, in two widths: narrow for large text, normal for reading.
-   Six sizes, and nothing else. The first screen uses only three of them:
-   headline, body and label. */
-:root {
-  --font: 'Archivo', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif;
-  --t-headline: clamp(3rem, 100cqw / 5.72, 13rem); /* fills its columns: three lines on a phone */
-  --t-figure: clamp(7rem, 6.4rem + 2.6vw, 8.75rem);
-  --t-title: clamp(2.75rem, 2.1rem + 2.7vw, 4.5rem);
-  --t-sub: 1.75rem;
-  --t-body: clamp(1rem, .93rem + .28vw, 1.125rem);
-  --t-label: .875rem;
-}
-@media (min-width: 768px) and (max-width: 1023px) { :root { --t-headline: clamp(4rem, 100cqw / 8.14, 13rem); } } /* two lines */
-/* How everything that can be pressed answers, on the front page, the academy's
-   door and the parents' page. One time and one curve. Under the mouse the colour
-   changes and an arrow moves 2 px; pressed, it gives at once and comes back softly. */
-:root { --quick: 150ms; --curve: cubic-bezier(.2,.8,.2,1); }
-.landing :is(a, button, input) { transition: color var(--quick) var(--curve), background-color var(--quick) var(--curve), border-color var(--quick) var(--curve), opacity var(--quick) var(--curve), transform var(--quick) var(--curve); -webkit-tap-highlight-color: transparent; }
-.landing :is(a, button) { touch-action: manipulation; }
-.landing :is(a, button) .transition-colors { transition-duration: var(--quick); transition-timing-function: var(--curve); }
-.landing .arrow { transition: transform var(--quick) var(--curve); }
-.btn-indigo { background-color: rgb(var(--accent)); }
-.landing .btn-indigo[aria-disabled="true"] { cursor: default; }
-.landing .btn-failed { background-color: rgb(190 18 60); }
-@media (hover: hover) {
-  .btn-indigo:not([aria-disabled="true"]):hover { background-color: color-mix(in srgb, rgb(var(--accent)) 82%, #000); }
-  .btn-failed.btn-failed:hover { background-color: color-mix(in srgb, rgb(190 18 60) 82%, #000); }
-}
-.landing .btn-indigo.pressed { background-color: color-mix(in srgb, rgb(var(--accent)) 82%, #000); }
-@media (prefers-reduced-motion: no-preference) {
-  @media (hover: hover) { .landing :is(a, button):hover .arrow { transform: translateX(2px); } }
-  /* A finger is told apart in usePress.js, where the browser answers too late. */
-  @media (hover: hover) { .landing :is(a, button):not(:disabled, [aria-disabled="true"], .pressed):active { transform: scale(.97); transition-duration: 0s; } }
-  .landing :is(a, button).pressed:not(:disabled, [aria-disabled="true"]) { transform: scale(.97); transition-duration: 0s; }
-}
-/* For the keyboard: a ring around it, or just inside where the edge is cut off. */
-.landing :is(a, button, input):focus-visible { outline: 2px solid rgb(var(--ink)); outline-offset: 3px; }
-.landing .ring-in button:focus-visible { outline-offset: -3px; }
-.front .bg-accent, .front .btn-indigo { color: rgb(var(--on)); }
-.front { font-family: var(--font); font-size: var(--t-body); line-height: 1.5; }
-/* Stands in for the narrow width until Archivo is here, so lines break the same. */
-@font-face { font-family: 'Archivo Stand-in'; src: local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'); font-weight: 800; size-adjust: 69%; }
-.t-headline, .t-figure, .t-title, .t-sub { font-family: 'Archivo', 'Archivo Stand-in', sans-serif; font-stretch: 62%; font-weight: 800; letter-spacing: -.01em; word-spacing: .08em; text-transform: uppercase; }
-.t-headline { font-size: var(--t-headline); line-height: .9; margin-left: -.043em; }
-.t-figure { font-size: var(--t-figure); line-height: .9; }
-.t-title { font-size: var(--t-title); line-height: .95; }
-.t-sub { font-size: var(--t-sub); line-height: 1.05; letter-spacing: 0; }
-.t-body { font-size: var(--t-body); line-height: 1.5; }
-.t-label { font-size: var(--t-label); line-height: 1.5; }
 .hero-fit { container-type: inline-size; }
 @media (min-width: 768px) and (max-width: 1023px) { .hero-fit .t-headline { white-space: nowrap; } }
 /* The page opens: the letters, then the sentence, then the button, all in place
@@ -142,19 +59,6 @@ html:has(.entry[open]) { overflow: hidden; }
 /* Motion for the front page. Everything moves once, when it is reached, and
    nothing moves for people whose device asks for less. */
 
-/* A card that lifts under the mouse, with a light that follows the pointer. */
-.hl { position: relative; overflow: hidden; transition: transform .45s cubic-bezier(.2,.8,.2,1), border-color .3s, box-shadow .45s; }
-.hl::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s;
-  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(99,102,241,.18), transparent 70%);
-}
-@media (hover: hover) {
-  .hl:hover { transform: translateY(-4px); border-color: rgba(99,102,241,.35) !important; box-shadow: 0 18px 40px -18px rgba(99,102,241,.45); }
-  .hl:hover::before { opacity: 1; }
-}
-
-.tilt { transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .3s; transform-style: preserve-3d; will-change: transform; }
-
 /* The pixel athlete along the bottom edge: light by night, dark by day. */
 .is-day .runner-path { --ink: 11 12 30; --line: 205 206 228; }
 .runner { will-change: transform; transition: transform .12s linear; }
@@ -167,20 +71,7 @@ html:has(.entry[open]) { overflow: hidden; }
 @keyframes stepA { 0% { transform: translateX(-1px); } 100% { transform: translateX(1px); } }
 @keyframes stepB { 0% { transform: translateX(1px); } 100% { transform: translateX(-1px); } }
 
-/* Feature icon: pops in with a slight turn after its card appears. */
-.pop { opacity: 0; transform: scale(.4) rotate(-14deg); }
-.pop.in { opacity: 1; transform: none; transition: opacity .4s ease .25s, transform .6s cubic-bezier(.3,1.5,.5,1) .25s; }
-
-/* The orbit behind the readiness card. */
-@keyframes orbit { to { transform: rotate(360deg); } }
-.orbit { animation: orbit 38s linear infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  .hl, .tilt, .runner { transition: none; }
-  .hl:hover, .tilt { transform: none !important; }
-  .orbit { animation: none; }
-  .pop { opacity: 1; transform: none; }
-}
+@media (prefers-reduced-motion: reduce) { .runner { transition: none; } }
 
 /* An icon draws itself; the time a sport stays on. */
 .landing-range { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; cursor: grab; touch-action: pan-y; }
