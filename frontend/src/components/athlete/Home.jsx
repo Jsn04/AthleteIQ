@@ -3,29 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import { aiPath, useLive } from '../../data';
 import { readHistory } from '../checkin/metrics';
 import AthleteShell from '../common/AthleteShell';
-import { LEVEL_FILL } from '../common/risk';
 import Title from '../motion/Title';
 import Performance from '../performance/Performance';
 import { norm, today } from '../squad/squad';
-import { ZONES } from '../squad/standing';
 import Answers from './Answers';
+import Injuries from './Injuries';
 import Lane from './Lane';
+import { INJURY, LOAD, READY } from './lanes';
 
-const READY = ZONES.map((z) => ({ ...z, color: LEVEL_FILL[z.key] }));
-// The same steps as backend/alert_thresholds.py.
-const INJURY = [
-    { key: 'green', label: 'Low', from: 0, to: 40, share: 0.4, color: LEVEL_FILL.green },
-    { key: 'yellow', label: 'Careful', from: 40, to: 70, share: 0.3, color: LEVEL_FILL.yellow },
-    { key: 'red', label: 'High', from: 70, to: 100, share: 0.3, color: LEVEL_FILL.red },
-];
-const LOAD = [
-    { key: 'less', label: 'Less', from: 0, to: 0.8, share: 0.3, color: LEVEL_FILL.yellow },
-    { key: 'usual', label: 'Your usual', from: 0.8, to: 1.3, share: 0.36, color: LEVEL_FILL.green },
-    { key: 'more', label: 'More', from: 1.3, to: 1.5, share: 0.17, color: LEVEL_FILL.yellow },
-    { key: 'far', label: 'High', from: 1.5, to: 2.2, share: 0.17, color: LEVEL_FILL.red },
-];
 const SAYS = { green: 'train as planned', yellow: 'go easier today', red: 'rest today' };
-const STATUS = { active: ['Active', 'text-rose-300'], recovering: ['Recovering', 'text-amber-300'] };
 const dayOf = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const real = (text) => (text && !['No data yet', 'Insight temporarily unavailable'].includes(text) ? text : '');
 const H2 = 'text-xl font-bold tracking-tight text-white';
@@ -79,7 +65,7 @@ export default function Home({ gym = false }) {
     const risk = danger.data || null;
     const me = today({ name }, todays ? [{ ...todays, athlete_name: name }] : [], insight, risk);
     const profile = (squad.data || []).find((a) => norm(a.name) === norm(name));
-    const injuries = (hurt.data || []).slice().sort((a, b) => (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1));
+    const injuries = hurt.data || [];
     const first = name.split(' ')[0];
     const held = me.ready != null && READY.find((z) => z.key === me.plan)?.to <= me.ready;
     const words = [real(insight?.athlete_message) || real(insight?.insight), real(insight?.athlete_advice)].filter(Boolean).join(' ');
@@ -144,24 +130,7 @@ export default function Home({ gym = false }) {
 
                     {logs.length > 0 && gym && <Sessions logs={logs} />}
 
-                    {injuries.length > 0 && (
-                        <section>
-                            <h2 className={`${H2} mb-3`}>{injuries.length === 1 ? 'Injury' : 'Injuries'}</h2>
-                            <ul>
-                                {injuries.map((i) => {
-                                    const [label, tone] = STATUS[i.status] || ['Healed', 'text-emerald-300'];
-                                    return (
-                                        <li key={i.id} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 py-4 border-b border-gray-700/70">
-                                            <span className="font-semibold text-gray-100">{i.body_part}{i.injury_type && `, ${i.injury_type.toLowerCase()}`}</span>
-                                            <span className={`font-semibold ${tone}`}>{label}</span>
-                                            <span className="text-gray-400">Since {dayOf(i.date_occurred)}{i.severity && `, ${i.severity}`}</span>
-                                            {i.notes && <span className="text-gray-300 sm:ml-auto">{i.notes}</span>}
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </section>
-                    )}
+                    <Injuries list={injuries} />
                 </div>
             )}
         </AthleteShell>
