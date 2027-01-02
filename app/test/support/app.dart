@@ -46,6 +46,8 @@ Map<String, Object> signedIn(String role, {bool gym = false}) => {
   'coach_name': 'Jinesh',
   'session_time': '17:00-19:00',
   'asked_coach_name': true,
+  'academy_pass': 'gate',
+  if (role != 'none') 'pass': 'mine',
   if (role != 'coach' && role != 'none') 'athlete_name': 'Bilal Khan',
   if (role != 'coach' && role != 'none') 'sport': 'Skating',
 };

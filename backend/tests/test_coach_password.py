@@ -8,12 +8,13 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import bcrypt
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 fake_db = types.ModuleType("db")
 fake_db.safe_query = None
 with patch.dict(sys.modules, {"db": fake_db}):
+    from tests.signed_in import as_who, plain
     sys.modules.pop("routes.auth", None)
     from routes import auth
     sys.modules.pop("routes.auth", None)
@@ -61,7 +62,7 @@ class CoachPasswordTest(unittest.TestCase):
             change = patch.object(target, name, value)
             change.start()
             self.addCleanup(change.stop)
-        app = FastAPI()
+        app = FastAPI(dependencies=[Depends(as_who())])
         app.state.limiter = auth.limiter
         app.include_router(auth.router, prefix="/auth")
         self.client = TestClient(app)
@@ -74,16 +75,16 @@ class CoachPasswordTest(unittest.TestCase):
 
     def test_the_first_password_works_until_it_is_changed(self):
         for academy in ("a1", "a2"):
-            self.assertEqual(self.login(" Admin123 ", academy).json(), {"coach_sport": "", "first_password": True})
+            self.assertEqual(plain(self.login(" Admin123 ", academy)), {"coach_sport": "", "first_password": True})
         self.assertEqual(self.change("admin123", "edges-and-crossovers").status_code, 200)
-        self.assertEqual(self.login("edges-and-crossovers").json(), {"coach_sport": "", "first_password": False})
+        self.assertEqual(plain(self.login("edges-and-crossovers")), {"coach_sport": "", "first_password": False})
         self.assertEqual(self.login("admin123").status_code, 401)
         # Another academy is not affected.
         self.assertEqual(self.login("admin123", "a2").status_code, 200)
         self.assertEqual(self.login("edges-and-crossovers", "a2").status_code, 401)
 
     def test_a_coach_of_one_sport_is_named_as_the_academy_spells_it(self):
-        self.assertEqual(self.login("skatingcoach123").json(), {"coach_sport": "Skating", "first_password": True})
+        self.assertEqual(plain(self.login("skatingcoach123")), {"coach_sport": "Skating", "first_password": True})
         self.assertEqual(self.login("Table Tennis coach123").json()["coach_sport"], "Table Tennis")
         self.assertEqual(self.login("cricketcoach123").json()["coach_sport"], "Cricket")
 
@@ -92,7 +93,7 @@ class CoachPasswordTest(unittest.TestCase):
         self.assertEqual(self.login("skatingcoach123").status_code, 401)
         # The head coach gives that coach one of their own.
         self.assertEqual(self.change("edges-and-crossovers", "blue-cones-88", "Skating").status_code, 200)
-        self.assertEqual(self.login("blue-cones-88").json(), {"coach_sport": "Skating", "first_password": False})
+        self.assertEqual(plain(self.login("blue-cones-88")), {"coach_sport": "Skating", "first_password": False})
         # Who can then change it, but not the head coach's or another sport's.
         self.assertEqual(self.change("blue-cones-88", "red-cones-99", "Skating").status_code, 200)
         self.assertEqual(self.change("red-cones-99", "mine-now-77").status_code, 403)
@@ -121,7 +122,7 @@ class CoachPasswordTest(unittest.TestCase):
 
     def test_only_a_hash_is_kept_and_nothing_is_sent_back(self):
         r = self.change("admin123", "edges-and-crossovers")
-        self.assertEqual(r.json(), {"status": "changed"})
+        self.assertEqual(plain(r), {"status": "changed"})
         kept = ACADEMIES[0]["coach_passwords"]
         self.assertEqual(list(kept), ["head"])
         self.assertTrue(kept["head"].startswith("$2"))

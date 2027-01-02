@@ -70,10 +70,16 @@ class ProfileRepository {
     return text.isEmpty ? null : base64Decode(text);
   }
 
-  Future<void> savePhoto(String academyId, Object id, Uint8List jpeg) =>
-      _api.post(
-        '/athletes/$id/photo',
-        {'image': base64Encode(jpeg)},
-        query: {'academy_id': academyId},
-      );
+  /// [pass] is for somebody who has only just joined and is not in yet.
+  Future<void> savePhoto(
+    String academyId,
+    Object id,
+    Uint8List jpeg, {
+    String? pass,
+  }) => _api.post(
+    '/athletes/$id/photo',
+    {'image': base64Encode(jpeg)},
+    query: {'academy_id': academyId},
+    pass: pass,
+  );
 }

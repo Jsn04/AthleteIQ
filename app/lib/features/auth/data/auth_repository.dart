@@ -38,7 +38,7 @@ class AuthRepository {
   }
 
   /// Which coach a password belongs to: a sport, or blank for all of them.
-  Future<({String sport, bool first})> coachLogin(
+  Future<({String sport, bool first, String pass})> coachLogin(
     String academyId,
     String password,
   ) async {
@@ -49,6 +49,7 @@ class AuthRepository {
     return (
       sport: (body['coach_sport'] ?? '').toString(),
       first: body['first_password'] == true,
+      pass: (body['pass'] ?? '').toString(),
     );
   }
 
@@ -68,7 +69,7 @@ class AuthRepository {
   /// Signing in as one athlete of an academy already on the phone. The
   /// roster never leaves the server: the backend matches the name and the
   /// password. A server from before [name] ignores it.
-  Future<({String name, String sport})> athleteLogin({
+  Future<({String name, String sport, String pass})> athleteLogin({
     required String password,
     String? name,
     String? academyId,
@@ -83,7 +84,31 @@ class AuthRepository {
     return (
       name: (body['athlete_name'] ?? body['name'] ?? '').toString(),
       sport: (body['sport'] ?? '').toString(),
+      pass: (body['pass'] ?? '').toString(),
     );
+  }
+
+  /// A parent opening one child's page with the code the coach gave them.
+  Future<({String name, String pass})> parentLogin(
+    String academyId,
+    String childsName,
+    String code,
+  ) async {
+    final body = await _api.post('/auth/parent-login', {
+      'academy_id': academyId,
+      'athlete_name': childsName.trim(),
+      'code': code.trim(),
+    }) as Map;
+    return (
+      name: (body['athlete_name'] ?? '').toString(),
+      pass: (body['pass'] ?? '').toString(),
+    );
+  }
+
+  /// The code for one athlete's parents. Only a coach is given it.
+  Future<String> parentCode(Object athleteId) async {
+    final body = await _api.get('/auth/parent-code/$athleteId') as Map;
+    return (body['code'] ?? '').toString();
   }
 
   Session _fromLogin(Map<String, dynamic> body) => Session(
@@ -95,6 +120,7 @@ class AuthRepository {
     // Was `?.toString()`, which printed the map verbatim into settings.
     sessionTime: TrainingWindow.parse(body['session_time'])?.stored,
     coachName: (body['coach_name'] ?? '').toString(),
+    academyPass: (body['pass'] ?? '').toString(),
   );
 
   /// Real academy and athlete counts for the sign-in screen, the same

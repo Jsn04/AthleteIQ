@@ -1,5 +1,6 @@
 import axios from 'axios';
 import API_BASE_URL from './config';
+import { listen } from './passes';
 
 /**
  * Centralized axios instance with timeout and auto-retry.
@@ -9,6 +10,10 @@ const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000, // 15s — fail fast instead of hanging forever
 });
+
+// Every request says who is asking.
+listen(api, API_BASE_URL);
+listen(axios, API_BASE_URL);
 
 // Retry once on network errors or 502/503 (Render cold start)
 api.interceptors.response.use(

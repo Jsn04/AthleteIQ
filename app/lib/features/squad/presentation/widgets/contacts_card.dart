@@ -6,6 +6,8 @@ import '../../../../core/ui/form.dart';
 import '../../../../core/ui/kit.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/utils/json.dart';
+import '../../../../core/utils/whatsapp.dart';
+import '../../../auth/application/auth_providers.dart';
 import '../../../profile/data/athlete_profile.dart';
 
 /// What the athlete wants their coach to know, where it can't be missed.
@@ -142,5 +144,57 @@ class ContactsCard extends StatelessWidget {
     if (!ok && context.mounted) {
       await say(context, "The dialler didn't open. The number is $phone.");
     }
+  }
+}
+
+/// The code that opens one athlete's page for their parents, ready to send.
+final parentCodeProvider = FutureProvider.autoDispose.family<String, Object>(
+  (ref, id) => ref.watch(authRepositoryProvider).parentCode(id),
+);
+
+class ParentCodeCard extends ConsumerWidget {
+  const ParentCodeCard(this.record, {super.key});
+
+  final Json record;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = record['id'] as Object?;
+    if (id == null) return const SizedBox.shrink();
+    final name = '${record['name'] ?? ''}', first = Fmt.firstName(name);
+    final code = ref.watch(parentCodeProvider(id));
+    final academy = ref.watch(sessionProvider.select((s) => s?.academyId));
+    final nice = switch (code.value) {
+      final c? when c.length == 6 => '${c.substring(0, 3)} ${c.substring(3)}',
+      _ => '',
+    };
+    return Group(
+      title: 'Parent code',
+      children: [
+        RowTile(
+          nice.isNotEmpty
+              ? nice
+              : code.isLoading
+              ? 'Loading'
+              : "The code didn't load",
+          value: "Opens only $first's page. Give it to their parents.",
+          trailing: Text(
+            nice.isEmpty ? 'Try again' : 'Send',
+            style: tx(14, Tw.indigo400, weight: semibold),
+          ),
+          onTap: nice.isEmpty
+              ? () => ref.invalidate(parentCodeProvider(id))
+              : () => openWhatsApp(
+                  "Hello! You can follow $first's training, how they feel and "
+                  'the weekly report here:\n'
+                  'https://athleteiqhq.com/family/$academy\n\n'
+                  "Type $first's full name ($name) and this code: $nice\n\n"
+                  "The code opens only $first's page, so please keep it to "
+                  'yourself.',
+                  phone: record['parent_phone'],
+                ),
+        ),
+      ],
+    );
   }
 }

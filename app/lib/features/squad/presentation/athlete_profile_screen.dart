@@ -513,6 +513,11 @@ class _AthleteProfileScreenState extends ConsumerState<AthleteProfileScreen>
         record: record,
         onRetry: () => ref.invalidate(recordProvider(_name)),
       ),
+      if (!gym)
+        if (record.value case final Json row) ...[
+          const Gap(16),
+          ParentCodeCard(row),
+        ],
       const Gap(16),
       if (record.value?['id'] case final Object id) ...[
         Group(

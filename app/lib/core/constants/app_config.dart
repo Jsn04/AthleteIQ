@@ -17,7 +17,7 @@ class AppConfig {
 
   /// Shown at the foot of the signed-out page. Kept in step with
   /// pubspec.yaml by hand; there is no build-time injection here yet.
-  static const appVersion = '1.0.0';
+  static const appVersion = '1.0.1';
 
   /// The backend sleeps on Render's free tier, so the first call of the day
   /// can take most of a minute to wake it.

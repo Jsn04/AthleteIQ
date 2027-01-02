@@ -408,7 +408,9 @@ class _SignInState extends ConsumerState<_SignIn> {
     if (!_coach && name.isEmpty) {
       return _fail(_parent ? "Enter your child's name." : 'Enter your name.');
     }
-    if (!_parent && password.isEmpty) return _fail('Enter your password.');
+    if (password.isEmpty) {
+      return _fail(_parent ? 'Enter the parent code.' : 'Enter your password.');
+    }
     final router = GoRouter.of(context);
     final people = ref.read(sessionProvider.notifier);
     final navigator = Navigator.of(context);
@@ -429,6 +431,7 @@ class _SignInState extends ConsumerState<_SignIn> {
           Session.roleCoach,
           coachSport: who.sport,
           firstPassword: who.first,
+          pass: who.pass,
         );
         return router.go(AppRoutes.home);
       } on ApiException catch (e) {
@@ -443,9 +446,28 @@ class _SignInState extends ConsumerState<_SignIn> {
       }
     }
     if (_parent) {
-      navigator.pop();
-      await people.setRole(Session.roleParent, athleteName: name);
-      return router.go(AppRoutes.home);
+      try {
+        final who = await ref
+            .read(authRepositoryProvider)
+            .parentLogin(me.academyId, name, password);
+        if (!mounted) return;
+        navigator.pop();
+        await people.setRole(
+          Session.roleParent,
+          athleteName: who.name,
+          pass: who.pass,
+        );
+        return router.go(AppRoutes.home);
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        return _fail(
+          e.statusCode == 401
+              ? "That name and code don't match. Ask the coach for the code."
+              : e.isRateLimited
+              ? 'Too many tries. Wait a minute and try again.'
+              : e.message,
+        );
+      }
     }
     try {
       final who = await ref
@@ -461,6 +483,7 @@ class _SignInState extends ConsumerState<_SignIn> {
         Session.roleAthlete,
         athleteName: who.name,
         sport: who.sport,
+        pass: who.pass,
       );
       router.go(AppRoutes.home);
     } on ApiException catch (e) {
@@ -481,7 +504,7 @@ class _SignInState extends ConsumerState<_SignIn> {
     final (title, sub) = _coach
         ? (gym ? 'Trainer sign-in' : 'Coach sign-in', 'For academy staff only.')
         : _parent
-        ? ("Your child's progress", 'Enter their name as the academy has it.')
+        ? ("Your child's progress", 'The coach can give you the code.')
         : ('Good to see you', 'Sign in with your own name and password.');
     return Shake(
       key: _shake,
@@ -496,11 +519,20 @@ class _SignInState extends ConsumerState<_SignIn> {
               hint: 'First and last name',
               icon: Icons.person_outline_rounded,
               capitals: TextCapitalization.words,
-              action: _parent ? TextInputAction.done : TextInputAction.next,
-              onSubmitted: _parent ? (_) => _enter() : null,
+              action: TextInputAction.next,
             ),
-          if (!_coach && !_parent) const SizedBox(height: 16),
-          if (!_parent)
+          if (!_coach) const SizedBox(height: 16),
+          if (_parent)
+            AppInput(
+              controller: _password,
+              label: 'Parent code',
+              hint: '6 letters and numbers',
+              icon: Icons.key_rounded,
+              capitals: TextCapitalization.characters,
+              action: TextInputAction.done,
+              onSubmitted: (_) => _enter(),
+            )
+          else
             PasswordInput(
               controller: _password,
               label: 'Password',

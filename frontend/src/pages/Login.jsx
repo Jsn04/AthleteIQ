@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api';
 import { forget } from '../data';
+import { enter, leave } from '../passes';
+import { FindChild } from './Family';
 import { checkedInToday } from '../components/checkin/metrics';
 import { forgetNewAcademyPassword, newAcademyPassword, noteFirstPassword } from '../components/squad/CoachPassword';
 import RisingWords from '../components/motion/RisingWords';
@@ -40,10 +42,7 @@ function Login() {
       try {
         const academyId = localStorage.getItem('academyId') || '';
         const { data } = await api.post('/auth/coach-login', { academy_id: academyId, password: password.trim() }, { timeout: 90000 });
-        localStorage.setItem('role', 'coach');
-        localStorage.setItem('coachId', 'coach_' + (academyId || 'default'));
-        if (data.coach_sport) localStorage.setItem('coachSport', data.coach_sport);
-        else localStorage.removeItem('coachSport');
+        enter('coach', data.pass, { coachId: 'coach_' + (academyId || 'default'), coachSport: data.coach_sport });
         noteFirstPassword(data.first_password);
         forgetNewAcademyPassword();
         navigate(gymMode ? '/gym-dashboard' : '/dashboard');
@@ -72,9 +71,7 @@ function Login() {
           athlete_name: athleteName.trim() || null,
           password: password.trim(),
         }, { timeout: 90000 });
-        localStorage.setItem('role', 'athlete');
-        localStorage.setItem('athleteName', data.athlete_name);
-        localStorage.setItem('athleteSport', data.sport || '');
+        enter('athlete', data.pass, { athleteName: data.athlete_name, athleteSport: data.sport });
         if (gymMode) { navigate('/gym-member-dashboard'); return; }
         // The day's first visit starts with the check-in; after that, the
         // dashboard. If we can't tell, the check-in page itself says so.
@@ -92,14 +89,6 @@ function Login() {
       } finally {
         setBusy(false);
       }
-    } else if (role === 'parent') {
-      if (!athleteName.trim()) {
-        setError("Please enter your child's name.");
-        return;
-      }
-      localStorage.setItem('role', 'parent');
-      localStorage.setItem('parentChildName', athleteName.trim());
-      navigate('/parent');
     } else {
       setError('Wrong password. Try again.');
     }
@@ -120,7 +109,7 @@ function Login() {
 
   const close = () => { setRole(null); setError(''); setPassword(''); setAthleteName(''); };
   const switchAcademy = () => {
-    ['role', 'athleteName', 'athleteSport', 'coachSport', 'parentChildName'].forEach((k) => localStorage.removeItem(k));
+    leave();
     navigate('/');
   };
   useEffect(() => {
@@ -189,17 +178,19 @@ function Login() {
                       <div className="flex items-start justify-between gap-4 mb-6">
                         <div>
                           <h2 className="display text-4xl sm:text-5xl tracking-wide leading-none text-gray-100">{role === 'parent' ? 'Find your child' : `${r.title} sign in`}</h2>
-                          <p className="text-gray-400 mt-2">{role === 'parent' ? `Use the name ${academy} has for them.` : role === 'athlete' ? 'Your full name and your own password.' : `The ${isGym ? 'trainer' : 'coach'} password for ${academy}.`}</p>
+                          <p className="text-gray-400 mt-2">{role === 'parent' ? 'You need the parent code from the coach.' : role === 'athlete' ? 'Your full name and your own password.' : `The ${isGym ? 'trainer' : 'coach'} password for ${academy}.`}</p>
                         </div>
                         <button type="button" onClick={close} aria-label="Close" className="h-10 w-10 -mr-2 -mt-1 shrink-0 flex items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" /></svg></button>
                       </div>
+                      {role === 'parent' ? <FindChild academyId={localStorage.getItem('academyId') || ''} onIn={() => navigate('/parent')} /> : (
                       <form onSubmit={handleLogin} className="space-y-4" noValidate>
-                        {role !== 'coach' && <Input id="login-name" label={role === 'parent' ? "Your child's name" : 'Full name'} type="text" value={athleteName} autoComplete={role === 'parent' ? 'off' : 'name'} placeholder="First and last name" onChange={(e) => { setAthleteName(e.target.value); setError(''); }} />}
-                        {role !== 'parent' && <Input id="login-password" label="Password" type="password" value={password} autoComplete="current-password" onChange={(e) => { setPassword(e.target.value); setError(''); }} />}
+                        {role === 'athlete' && <Input id="login-name" label="Full name" type="text" value={athleteName} autoComplete="name" placeholder="First and last name" onChange={(e) => { setAthleteName(e.target.value); setError(''); }} />}
+                        <Input id="login-password" label="Password" type="password" value={password} autoComplete="current-password" onChange={(e) => { setPassword(e.target.value); setError(''); }} />
                         {first && <p className="bg-indigo-500/10 border border-indigo-500/30 text-gray-200 text-sm px-4 py-3 rounded-xl leading-relaxed">Your academy's first {isGym ? 'trainer' : 'coach'} password is <strong>{first}</strong>. You can choose your own once you're in.</p>}
                         <Problem>{error}</Problem>
-                        <Go busy={busy}>{busy ? 'Signing in' : role === 'parent' ? 'See their progress' : 'Sign in'}</Go>
+                        <Go busy={busy}>{busy ? 'Signing in' : 'Sign in'}</Go>
                       </form>
+                      )}
                       {role === 'athlete' && <button type="button" onClick={() => navigate('/join')} className="w-full mt-3 py-3.5 rounded-xl border border-white/15 hover:border-white/40 text-white font-semibold transition-colors">New here? Create your profile</button>}
                     </div>
                   </div>

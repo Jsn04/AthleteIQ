@@ -3,7 +3,9 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Query, HTTPException, Request
 
+import passes
 import profiles
+from access import me
 from routes.ai import invalidate_ai_cache
 from db import safe_query
 from limiter import limiter
@@ -20,8 +22,10 @@ def require_academy(academy_id: str):
 
 
 @router.get("")
-def get_athletes(academy_id: str = Query(...)):
+def get_athletes(request: Request, academy_id: str = Query(...)):
+    """The whole squad for a coach, and only themselves for everybody else."""
     require_academy(academy_id)
+    who = me(request)
     try:
         response = safe_query(
             lambda sb: sb.table("athletes")
@@ -30,7 +34,13 @@ def get_athletes(academy_id: str = Query(...)):
             .eq("is_deleted", False)
             .execute()
         )
-        return [profiles.without_private(a) for a in response.data or []]
+        rows = response.data or []
+        if who.role == passes.ACADEMY:
+            # Before anybody has said who they are: enough to count, and no more.
+            return [{"name": profiles.nameless(a["name"]), "sport": a.get("sport")} for a in rows]
+        if who.role != passes.COACH:
+            rows = [a for a in rows if str(a["id"]) == who.athlete_id]
+        return [profiles.without_private(a) for a in rows]
     except Exception as e:
         log.error("GET /athletes failed: %s", e)
         return []
@@ -90,7 +100,8 @@ def join_academy(request: Request, body: dict, academy_id: str = Query(...)):
                 detail="New profiles aren't switched on yet. Ask your coach to add you.",
             )
         raise HTTPException(status_code=500, detail="Could not create your profile. Try again.")
-    return {"id": made["id"], "name": made["name"], "sport": made.get("sport", "")}
+    passes.forget(academy_id)
+    return {"id": made["id"], "name": made["name"], "sport": made.get("sport", ""), "pass": passes.for_athlete(academy_id, made)}
 
 
 def _not_migrated(e: Exception) -> bool:
@@ -177,6 +188,7 @@ def delete_athlete(athlete_id: str, academy_id: str = Query(...)):
             .eq("academy_id", academy_id)
             .execute()
         )
+        passes.forget(academy_id)
         return {"message": "Athlete deleted"}
     except Exception as e:
         log.error("DELETE /athletes/%s failed: %s", athlete_id, e)
@@ -192,22 +204,22 @@ def _rename(athlete_id: str, academy_id: str, name: str):
             .eq("academy_id", academy_id)
             .execute().data
         ) or []
-        me = next((a for a in people if str(a["id"]) == str(athlete_id) and not a.get("is_deleted")), None)
-        if not me:
+        person = next((a for a in people if str(a["id"]) == str(athlete_id) and not a.get("is_deleted")), None)
+        if not person:
             raise HTTPException(status_code=404, detail="Athlete not found.")
-        if me["name"] == name:
+        if person["name"] == name:
             return
         # Somebody who has left still has check-ins under their name, so
         # taking it over would mix two people's records.
-        if any(a is not me and profiles.same_name(a["name"], name) for a in people):
+        if any(a is not person and profiles.same_name(a["name"], name) for a in people):
             raise HTTPException(
                 status_code=409,
                 detail="That name is already used at this academy. Add a middle name or an initial.",
             )
-        if not me.get("password_hash"):
+        if not person.get("password_hash"):
             # The first password is made from the name. Keep the one they know.
             from routes.auth import _athlete_password, hash_password_text
-            kept = hash_password_text(_athlete_password(me["name"]))
+            kept = hash_password_text(_athlete_password(person["name"]))
             safe_query(
                 lambda sb: sb.table("athletes").update({"password_hash": kept})
                 .eq("id", athlete_id).eq("academy_id", academy_id).execute()
@@ -217,8 +229,9 @@ def _rename(athlete_id: str, academy_id: str, name: str):
                 "p_athlete": str(athlete_id), "p_academy": academy_id, "p_name": name,
             }).execute()
         )
-        invalidate_ai_cache(me["name"], academy_id)
+        invalidate_ai_cache(person["name"], academy_id)
         invalidate_ai_cache(name, academy_id)
+        passes.forget(academy_id)
     except HTTPException:
         raise
     except Exception as e:
@@ -227,7 +240,7 @@ def _rename(athlete_id: str, academy_id: str, name: str):
 
 
 @router.patch("/{athlete_id}")
-def update_athlete(athlete_id: str, updates: dict, academy_id: str = Query(...)):
+def update_athlete(request: Request, athlete_id: str, updates: dict, academy_id: str = Query(...)):
     require_academy(academy_id)
     try:
         allowed = profiles.changes(updates)
@@ -236,8 +249,13 @@ def update_athlete(athlete_id: str, updates: dict, academy_id: str = Query(...))
         raise HTTPException(status_code=422, detail=str(e))
     if name:
         _rename(athlete_id, academy_id, name)
+    done = {"status": "updated"}
+    if name and me(request).role == passes.ATHLETE:
+        # A new name can settle their first password, which their pass hangs on.
+        row = safe_query(lambda sb: sb.table("athletes").select("*").eq("id", athlete_id).eq("academy_id", academy_id).execute().data)
+        done["pass"] = passes.for_athlete(academy_id, row[0])
     if not allowed:
-        return {"status": "updated"}
+        return done
     try:
         safe_query(
             lambda sb: sb.table("athletes")
@@ -246,7 +264,7 @@ def update_athlete(athlete_id: str, updates: dict, academy_id: str = Query(...))
             .eq("academy_id", academy_id)
             .execute()
         )
-        return {"status": "updated"}
+        return done
     except Exception as e:
         log.error("PATCH /athletes/%s failed: %s", athlete_id, e)
         raise HTTPException(status_code=500, detail="Could not update athlete. Try again.")

@@ -1,7 +1,8 @@
 import logging
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
+from access import me
 from db import safe_query
 from trial import require_active_trial
 from coach_alerts import check_coach_alerts
@@ -53,12 +54,13 @@ def get_injuries(athlete_name: str, academy_id: str):
 
 
 @router.patch("/{injury_id}")
-def update_injury(injury_id: str, payload: dict, background_tasks: BackgroundTasks):
+def update_injury(request: Request, injury_id: str, payload: dict, background_tasks: BackgroundTasks):
     try:
         res = safe_query(
             lambda sb: sb.table("injury_logs")
             .update({"status": payload.get("status"), "notes": payload.get("notes")})
             .eq("id", injury_id)
+            .eq("academy_id", me(request).academy_id)
             .execute()
         )
         if res.data:

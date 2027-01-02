@@ -73,6 +73,13 @@ class CheckinRepository {
         } on ApiException catch (e) {
           // Try again later, unless the server will never take this one.
           final code = e.statusCode ?? 0;
+          // Somebody else's, or signed out: kept until that athlete is back.
+          if (code == 401 || code == 403) {
+            await OfflineQueue.add(item);
+            await OfflineQueue.removeFirst();
+            if (code == 401) return sent;
+            continue;
+          }
           final never = code >= 400 && code < 500 && code != 402 && code != 429;
           if (!never) return sent;
         }

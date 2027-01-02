@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import API_BASE_URL from '../../config';
+import { academyIn, leave } from '../../passes';
 import LineIcon from './LineIcon';
 import { Go, Input, Problem } from './Form';
 
@@ -19,10 +20,13 @@ export default function SignIn({ tab, onTab }) {
     const [busy, setBusy] = useState(false);
     const joining = tab === 'signup';
     const put = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setError(''); };
-    const known = localStorage.getItem('academyId') && localStorage.getItem('academyName');
+    const known = academyIn() && localStorage.getItem('academyName');
 
     const enter = (data) => {
+        leave();
+        localStorage.removeItem('family');
         localStorage.setItem('academyId', data.academy_id);
+        localStorage.setItem('academyPass', data.pass);
         localStorage.setItem('academyName', data.academy_name);
         localStorage.setItem('plan', data.plan);
         localStorage.setItem('trialEndsAt', data.trial_ends_at || '');

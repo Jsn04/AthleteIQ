@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../constants/app_config.dart';
+import 'passes.dart';
 
 /// Raised when the backend answers with something we can show the user.
 class ApiException implements Exception {
@@ -19,6 +20,10 @@ class ApiException implements Exception {
 
   /// The endpoint is not on the deployed backend yet.
   bool get isMissing => statusCode == 404;
+
+  /// The pass is missing or no longer good.
+  bool get needsSignIn =>
+      statusCode == 401 && message == Passes.signInAgain;
 
   /// Groq's free tier is rate-limited; the UI says so rather than inventing
   /// an answer.
@@ -47,10 +52,18 @@ class ApiClient {
   /// answered in one place.
   final void Function()? onPaymentRequired;
 
-  static const _headers = {
-    'Accept': 'application/json',
-    'Content-Type': 'application/json',
-  };
+  static Map<String, String> _headers(
+    String path, {
+    String type = 'application/json',
+    String? pass,
+  }) {
+    final mine = pass ?? Passes.forPath(path);
+    return {
+      'Accept': 'application/json',
+      'Content-Type': type,
+      if (mine.isNotEmpty) 'Authorization': 'Bearer $mine',
+    };
+  }
 
   Uri _uri(String path, [Map<String, dynamic>? query]) {
     final q = query?.map((k, v) => MapEntry(k, '$v'))
@@ -63,17 +76,25 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? query,
     Duration? timeout,
-  }) => _send(() => _client.get(_uri(path, query), headers: _headers), timeout);
+  }) => _send(
+    'GET',
+    path,
+    () => _client.get(_uri(path, query), headers: _headers(path)),
+    timeout,
+  );
 
   Future<dynamic> post(
     String path,
     Object? body, {
     Map<String, dynamic>? query,
     Duration? timeout,
+    String? pass,
   }) => _send(
+    'POST',
+    path,
     () => _client.post(
       _uri(path, query),
-      headers: _headers,
+      headers: _headers(path, pass: pass),
       body: jsonEncode(body ?? const {}),
     ),
     timeout,
@@ -86,9 +107,11 @@ class ApiClient {
     required String type,
     Map<String, dynamic>? query,
   }) => _send(
+    'POST',
+    path,
     () => _client.post(
       _uri(path, query),
-      headers: {'Accept': 'application/json', 'Content-Type': type},
+      headers: _headers(path, type: type),
       body: bytes,
     ),
   );
@@ -98,25 +121,44 @@ class ApiClient {
     Object? body, {
     Map<String, dynamic>? query,
   }) => _send(
+    'PATCH',
+    path,
     () => _client.patch(
       _uri(path, query),
-      headers: _headers,
+      headers: _headers(path),
       body: jsonEncode(body ?? const {}),
     ),
   );
 
   Future<dynamic> delete(String path, {Map<String, dynamic>? query}) =>
-      _send(() => _client.delete(_uri(path, query), headers: _headers));
+      _send(
+        'DELETE',
+        path,
+        () => _client.delete(_uri(path, query), headers: _headers(path)),
+      );
 
   Future<dynamic> _send(
+    String method,
+    String path,
     Future<http.Response> Function() run, [
     Duration? timeout,
   ]) async {
+    final sent = Passes.forPath(path);
     try {
       final res = await run().timeout(timeout ?? AppConfig.requestTimeout);
       onReachable?.call(true);
       if (res.statusCode == 402) onPaymentRequired?.call();
-      return _decode(res);
+      final body = _decode(res);
+      if (body is Map &&
+          body['pass'] is String &&
+          Passes.renews(method, path)) {
+        Passes.renewed?.call(body['pass'] as String);
+      }
+      return body;
+    } on ApiException catch (e) {
+      // Somebody who has already left is not signed out again.
+      if (e.needsSignIn && sent == Passes.forPath(path)) Passes.expired?.call();
+      rethrow;
     } on TimeoutException {
       throw ApiException(
         'The server took too long. It may be waking up. Try again.',

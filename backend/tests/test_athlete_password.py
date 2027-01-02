@@ -8,12 +8,13 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import bcrypt
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 fake_db = types.ModuleType("db")
 fake_db.safe_query = None
 with patch.dict(sys.modules, {"db": fake_db}):
+    from tests.signed_in import as_who, plain
     sys.modules.pop("routes.auth", None)
     from routes import auth
     sys.modules.pop("routes.auth", None)
@@ -63,7 +64,7 @@ class AthletePasswordTest(unittest.TestCase):
             change = patch.object(target, name, value)
             change.start()
             self.addCleanup(change.stop)
-        app = FastAPI()
+        app = FastAPI(dependencies=[Depends(as_who())])
         app.state.limiter = auth.limiter
         app.include_router(auth.router, prefix="/auth")
         self.client = TestClient(app)
@@ -81,7 +82,7 @@ class AthletePasswordTest(unittest.TestCase):
 
     def test_from_the_default_then_again(self):
         answer = self.change("ashar123", "new-pass-one")
-        self.assertEqual((answer.status_code, answer.json()), (200, {"status": "changed"}))
+        self.assertEqual((answer.status_code, plain(answer)), (200, {"status": "changed"}))
         self.assertTrue(ROWS[0]["password_hash"].startswith("$2"))
         self.assertEqual(self.login("new-pass-one"), 200)
         self.assertEqual(self.login("ashar123"), 401)

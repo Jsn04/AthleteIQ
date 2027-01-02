@@ -37,7 +37,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
   String? _error;
 
   /// Set once the server has them: name and sport, to sign in with.
-  ({String name, String sport})? _in;
+  ({String name, String sport, String pass})? _in;
 
   @override
   void dispose() {
@@ -86,7 +86,12 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
       if (id != null && photo != null) {
         // The profile is what matters. A photo can be added again later.
         try {
-          await repo.savePhoto(me.academyId, id as Object, photo);
+          await repo.savePhoto(
+            me.academyId,
+            id as Object,
+            photo,
+            pass: '${made['pass'] ?? ''}',
+          );
         } catch (_) {}
       }
       if (!mounted) return;
@@ -95,6 +100,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         () => _in = (
           name: '${made['name'] ?? _draft.name.text.trim()}',
           sport: '${made['sport'] ?? ''}',
+          pass: '${made['pass'] ?? ''}',
         ),
       );
     } on ApiException catch (e) {
@@ -108,7 +114,12 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
     final who = _in!;
     await ref
         .read(sessionProvider.notifier)
-        .setRole(Session.roleAthlete, athleteName: who.name, sport: who.sport);
+        .setRole(
+          Session.roleAthlete,
+          athleteName: who.name,
+          sport: who.sport,
+          pass: who.pass,
+        );
     router.go(AppRoutes.home);
   }
 

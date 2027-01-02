@@ -1,7 +1,7 @@
 import logging
 import traceback
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
@@ -11,10 +11,12 @@ from slowapi.middleware import SlowAPIMiddleware
 
 load_dotenv()
 
+from access import guard
 from limiter import limiter
 from routes import athletes, wellness, ai, auth, session_planner, injuries, attendance, reports, payments, vitals, messages, devices, assistant, performance
 
-app = FastAPI()
+# Every route is behind `guard`, which looks up who may use it in access.py.
+app = FastAPI(dependencies=[Depends(guard)], docs_url=None, redoc_url=None, openapi_url=None)
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -33,6 +35,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # The browser asks once a day instead of before every request.
+    max_age=86400,
 )
 
 

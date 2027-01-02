@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLive } from '../../data';
 import { athleteHome, isGymAcademy } from '../../homeRoutes';
+import { leave, outside } from '../../passes';
 import { checkedInToday } from '../checkin/metrics';
 import AthleteSidebar from './AthleteSidebar';
 import ChatPanel from './ChatPanel';
@@ -22,10 +23,7 @@ export default function AthleteShell({ current, children, wait, problem, bare })
     const past = useLive(name && `/wellness/history/${encodeURIComponent(name)}`, { academy_id: academyId, days: 30 }, { fresh: 20000 });
     const done = checkedInToday(past.data?.history);
 
-    const leave = () => {
-        ['role', 'athleteName', 'athleteSport'].forEach((k) => localStorage.removeItem(k));
-        navigate('/login');
-    };
+    const signOut = () => { leave(); navigate(outside()); };
     const items = [
         { key: 'home', label: 'Dashboard', to: athleteHome() },
         { key: 'checkin', label: done ? 'Check in again' : 'Check in', to: '/checkin', main: !!past.data && !done },
@@ -42,7 +40,7 @@ export default function AthleteShell({ current, children, wait, problem, bare })
 
     return (
         <div className="min-h-screen bg-gray-900 text-white lg:flex">
-            <AthleteSidebar onLogout={leave} items={items} />
+            <AthleteSidebar onLogout={signOut} items={items} />
             <div className={`flex-1 min-w-0 ${bare && !wait && !problem ? '' : 'p-4 md:p-8'}`}>{page}</div>
             {chat && <ChatPanel academyId={academyId} athleteName={name} sender="athlete" onClose={() => setChat(false)} />}
         </div>

@@ -8,6 +8,7 @@ import AthleteList from './pages/AthleteList';
 import AthleteProfile from './pages/AthleteProfile';
 import ParentView from './pages/ParentView';
 import SportDashboard from './pages/SportDashboard';
+import Family from './pages/Family';
 import JoinProfile from './pages/JoinProfile';
 import MyProfile from './pages/MyProfile';
 import AthleteDashboard from './pages/AthleteDashboard';
@@ -24,6 +25,7 @@ import PageMotion from './components/motion/PageMotion';
 import usePageSwitch from './components/motion/usePageSwitch';
 import PacerDock from './components/pacer/PacerDock';
 import { homeForRole } from './homeRoutes';
+import { academyIn, outside, signedIn } from './passes';
 import PageProblem from './components/common/PageProblem';
 import UpgradeGate from './components/common/UpgradeGate';
 import Terms from './pages/legal/Terms';
@@ -34,20 +36,14 @@ import Contact from './pages/legal/Contact';
 
 const ProtectedRoute = ({ children, allowedRole }) => {
   const role = localStorage.getItem('role');
-  const academyId = localStorage.getItem('academyId');
-
-  if (!academyId) return <Navigate to="/" replace />;
-  if (!role) return <Navigate to="/login" replace />;
+  if (!signedIn()) return <Navigate to={outside()} replace />;
   // Signed in, but this page is for somebody else: their own first page.
   if (allowedRole && role !== allowedRole) return <Navigate to={homeForRole(role)} replace />;
   return children;
 };
 
-const AcademyRoute = ({ children }) => {
-  const academyId = localStorage.getItem('academyId');
-  if (!academyId) return <Navigate to="/" replace />;
-  return children;
-};
+/** For anybody inside the academy. `door` is for before they have said who they are. */
+const AcademyRoute = ({ children, door }) => (academyIn() || (!door && signedIn()) ? children : <Navigate to="/" replace />);
 
 function Pages() {
   const shown = usePageSwitch();
@@ -63,8 +59,10 @@ function Pages() {
         <Route path="/refund" element={<Refund />} />
         <Route path="/contact" element={<Contact />} />
 
+        <Route path="/family/:academyId" element={<Family />} />
+
         <Route path="/login" element={
-          <AcademyRoute><Login /></AcademyRoute>
+          <AcademyRoute door><Login /></AcademyRoute>
         } />
 
         <Route path="/dashboard" element={
@@ -96,7 +94,7 @@ function Pages() {
         } />
 
         <Route path="/join" element={
-          <AcademyRoute><JoinProfile /></AcademyRoute>
+          <AcademyRoute door><JoinProfile /></AcademyRoute>
         } />
         <Route path="/my-profile" element={
           <ProtectedRoute allowedRole="athlete"><MyProfile /></ProtectedRoute>
@@ -112,7 +110,7 @@ function Pages() {
         } />
 
         <Route path="/parent" element={
-          <AcademyRoute><ParentView /></AcademyRoute>
+          <ProtectedRoute allowedRole="parent"><ParentView /></ProtectedRoute>
         } />
 
         <Route path="/meditation" element={

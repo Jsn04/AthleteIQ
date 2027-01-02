@@ -8,6 +8,8 @@ import bcrypt
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
+import passes
+from access import me
 from db import safe_query
 from limiter import limiter
 from profiles import ProfileError, hash_password, password_ok, same_name
@@ -104,6 +106,7 @@ def register_academy(request: Request, body: AcademyRegisterRequest):
             "coach_name":    "",
             # Shown once, on the device that has just set the academy up.
             "first_coach_password": FIRST_COACH_PASSWORD,
+            "pass":          passes.for_academy(result[0]),
         }
     except HTTPException:
         raise
@@ -158,6 +161,7 @@ def academy_login(request: Request, body: AcademyLoginRequest):
             # What the coach is called, for the app to greet them by. Blank
             # until they fill it in; the app falls back to "coach".
             "coach_name":    academy.get("coach_name") or "",
+            "pass":          passes.for_academy(academy),
         }
     except HTTPException:
         raise
@@ -266,7 +270,7 @@ def coach_login(request: Request, body: CoachLoginRequest):
         if key != HEAD:
             # In the academy's own spelling, which is what its athletes are listed under.
             sport = next((s for s in _sports_of(body.academy_id) if _sport_key(s) == key), key.capitalize())
-        return {"coach_sport": sport, "first_password": first}
+        return {"coach_sport": sport, "first_password": first, "pass": passes.for_coach(academy, key, sport)}
     except HTTPException:
         raise
     except Exception as e:
@@ -316,7 +320,10 @@ def change_coach_password(request: Request, body: CoachPasswordRequest):
             raise
         if not saved:
             raise RuntimeError("no row was updated")
-        return {"status": "changed"}
+        passes.forget(body.academy_id)
+        # Every other device is signed out. This one goes on with a new pass.
+        mine = {"pass": passes.for_coach({**academy, "coach_passwords": own}, target, me(request).sport)} if target == who[0] else {}
+        return {"status": "changed", **mine}
     except HTTPException:
         raise
     except ProfileError as e:
@@ -433,12 +440,62 @@ def athlete_login(request: Request, body: AthleteLoginRequest):
             "academy_type": academy.get("academy_type", "sport"),
             "athlete_name": matched["name"],
             "sport":        matched.get("sport") or "",
+            "pass":         passes.for_athlete(academy["id"], matched),
         }
     except HTTPException:
         raise
     except Exception as e:
         log.error("POST /auth/athlete-login failed: %s", e)
         raise HTTPException(status_code=500, detail="Login failed. Please try again.")
+
+
+class ParentLoginRequest(BaseModel):
+    academy_id: str
+    athlete_name: str
+    code: str
+
+
+@router.post("/parent-login")
+@limiter.limit("10/minute")
+def parent_login(request: Request, body: ParentLoginRequest):
+    """A parent opens one child's page with the code the coach gave them."""
+    try:
+        academies = safe_query(
+            lambda sb: sb.table("academies").select("id, name, academy_type, plan").eq("id", body.academy_id).execute().data
+        )
+        athletes = safe_query(
+            lambda sb: sb.table("athletes").select("*").eq("academy_id", body.academy_id).eq("is_deleted", False).execute().data
+        ) or []
+    except Exception as e:
+        log.error("POST /auth/parent-login failed: %s", e)
+        raise HTTPException(status_code=500, detail="Login failed. Please try again.")
+    child = next((a for a in athletes if same_name(a["name"], body.athlete_name)
+                  and passes.same_code(body.code, body.academy_id, a["id"])), None)
+    if not child or not academies:
+        # The same words whether the name or the code is wrong.
+        raise HTTPException(status_code=401, detail="That name and code don't match. The coach can give you the code.")
+    home = academies[0]
+    return {
+        "athlete_name": child["name"], "sport": child.get("sport") or "",
+        "academy_id": home["id"], "academy_name": home["name"], "academy_type": home.get("academy_type") or "sport",
+        "pass": passes.for_parent(body.academy_id, child),
+    }
+
+
+@router.get("/parent-code/{athlete_id}")
+def parent_code(request: Request, athlete_id: str):
+    """The code a coach gives to one athlete's parents."""
+    academy_id = me(request).academy_id
+    try:
+        found = safe_query(
+            lambda sb: sb.table("athletes").select("id").eq("id", athlete_id).eq("academy_id", academy_id).eq("is_deleted", False).execute().data
+        )
+    except Exception as e:
+        log.error("GET /auth/parent-code failed: %s", e)
+        raise HTTPException(status_code=500, detail="The code didn't load. Try again.")
+    if not found:
+        raise HTTPException(status_code=404, detail="Athlete not found.")
+    return {"code": passes.parent_code(academy_id, athlete_id)}
 
 
 class AthletePasswordRequest(BaseModel):
@@ -481,7 +538,8 @@ def change_athlete_password(request: Request, body: AthletePasswordRequest):
         )
         if not saved:
             raise RuntimeError("no row was updated")
-        return {"status": "changed"}
+        passes.forget(body.academy_id)
+        return {"status": "changed", "pass": passes.for_athlete(body.academy_id, {**athlete, "password_hash": hashed})}
     except HTTPException:
         raise
     except ProfileError as e:
@@ -532,6 +590,7 @@ def reset_athlete_password(request: Request, body: AthleteResetRequest):
         )
         if not saved:
             raise HTTPException(status_code=404, detail="Athlete not found.")
+        passes.forget(body.academy_id)
         return {"password": password}
     except HTTPException:
         raise

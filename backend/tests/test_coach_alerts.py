@@ -155,7 +155,8 @@ class AlertsTest(unittest.TestCase):
         tasks = Mock()
         with patch.object(wellness, "safe_query", return_value=Mock(data=[{"id": 1}])), \
              patch.object(wellness, "invalidate_ai_cache"):
-            result = wellness.submit_checkin({"athlete_name": "Riya"}, tasks, "a")
+            from tests.signed_in import asking
+            result = wellness.submit_checkin(asking(), {"athlete_name": "Riya"}, tasks, "a")
         self.assertEqual(result, [{"id": 1}])
         tasks.add_task.assert_called_with(alerts.check_coach_alerts, "a", "Riya")
         with patch.object(alerts, "_targets", side_effect=RuntimeError("offline")), \

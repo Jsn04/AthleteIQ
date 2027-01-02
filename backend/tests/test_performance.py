@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 import note_sentiment
@@ -19,6 +19,7 @@ fake_db.safe_query = None
 fake_db.get_client = lambda: None
 MODULES = ("routes.performance", "routes.athletes", "routes.reports", "routes.auth", "routes.ai", "trial")
 with patch.dict(sys.modules, {"db": fake_db}):
+    from tests.signed_in import as_who
     for m in MODULES:
         sys.modules.pop(m, None)
     from routes import ai, athletes, auth, performance, reports
@@ -112,7 +113,7 @@ class PerformanceTest(unittest.TestCase):
         modules = patch.dict(sys.modules, {"routes.auth": auth, "routes.ai": ai})
         modules.start()
         self.addCleanup(modules.stop)
-        app = FastAPI()
+        app = FastAPI(dependencies=[Depends(as_who())])
         app.state.limiter = performance.limiter
         app.include_router(performance.router, prefix="/performance")
         app.include_router(athletes.router, prefix="/athletes")

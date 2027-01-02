@@ -10,6 +10,7 @@ import Figure from '../components/motion/Figure';
 import Title from '../components/motion/Title';
 import WhenSeen from '../components/motion/WhenSeen';
 import { aiPath, useLive } from '../data';
+import { leave, outside } from '../passes';
 import WeeklyReport from './WeeklyReport';
 
 const CARD = 'bg-gray-800 rounded-2xl p-6 border border-gray-700';
@@ -117,9 +118,9 @@ export default function ParentView() {
       {!latest ? (
         <div className={`${CARD} text-center py-16`}>
           <h2 className="text-2xl font-black mb-2">Nothing from {child || 'your child'} yet</h2>
-          <p className="text-gray-400 max-w-md mx-auto mb-6">This page fills in after the first check-in. If {child} has checked in before, the name may be spelled differently here.</p>
-          <button type="button" onClick={() => { localStorage.removeItem('role'); localStorage.removeItem('parentChildName'); navigate('/login'); }}
-            className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-xl font-bold text-sm transition">Enter the name again</button>
+          <p className="text-gray-400 max-w-md mx-auto mb-6">This page fills in after the first check-in.</p>
+          <button type="button" onClick={() => { leave(); navigate(outside()); }}
+            className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-xl font-bold text-sm transition">Open another child</button>
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">

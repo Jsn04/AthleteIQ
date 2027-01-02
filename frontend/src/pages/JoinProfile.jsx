@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api';
+import { enter as enterAs } from '../passes';
 import { athleteHome, isGymAcademy } from '../homeRoutes';
 import Title from '../components/motion/Title';
 import ProfileFields from '../components/profile/ProfileFields';
@@ -51,7 +52,7 @@ export default function JoinProfile() {
         try {
             const { data } = await api.post('/athletes/join', toBody(draft, gym, true), options);
             // The profile is what matters. A photo can be added again later.
-            if (photo) await api.post(`/athletes/${data.id}/photo`, { image: photo }, options).catch(() => { });
+            if (photo) await api.post(`/athletes/${data.id}/photo`, { image: photo }, { ...options, headers: { Authorization: `Bearer ${data.pass}` } }).catch(() => { });
             setMade(data);
             window.scrollTo(0, 0);
         } catch (err) {
@@ -65,10 +66,7 @@ export default function JoinProfile() {
     };
 
     const enter = () => {
-        ['coachSport', 'parentChildName'].forEach((k) => localStorage.removeItem(k));
-        localStorage.setItem('role', 'athlete');
-        localStorage.setItem('athleteName', made.name);
-        localStorage.setItem('athleteSport', made.sport || '');
+        enterAs('athlete', made.pass, { athleteName: made.name, athleteSport: made.sport });
         navigate(athleteHome(), { replace: true });
     };
 

@@ -5,6 +5,8 @@ routes/auth.py.
 """
 import base64
 import binascii
+import hashlib
+import os
 import re
 from datetime import date
 
@@ -155,3 +157,8 @@ def check_photo(raw) -> str:
     if len(data) > MAX_PHOTO_BYTES:
         raise ProfileError("That photo is too big.")
     return text
+
+
+def nameless(name) -> str:
+    """A stand-in for a name: the same each time, and nobody can tell whose it is."""
+    return "Athlete " + hashlib.sha256(f"athleteiq|{' '.join(str(name or '').split()).casefold()}|{os.getenv('SUPABASE_KEY', '')}".encode()).hexdigest()[:10]

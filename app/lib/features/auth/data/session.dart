@@ -22,6 +22,8 @@ class Session {
     this.coachName = '',
     this.coachSport = '',
     this.firstPassword = false,
+    this.academyPass = '',
+    this.pass = '',
   });
 
   static const roleNone = 'none';
@@ -56,6 +58,11 @@ class Session {
 
   /// Whether this coach is still using the password every academy starts with.
   final bool firstPassword;
+
+  /// What the server gave this phone when the academy signed in, and when
+  /// this person did. See core/network/passes.dart.
+  final String academyPass;
+  final String pass;
 
   bool get isCoach => role == roleCoach;
   bool get isAthlete => role == roleAthlete;
@@ -92,6 +99,7 @@ class Session {
     String? coachName,
     String? coachSport,
     bool? firstPassword,
+    String? pass,
   }) => Session(
     academyId: academyId,
     academyName: academyName,
@@ -105,6 +113,8 @@ class Session {
     coachName: coachName ?? this.coachName,
     coachSport: coachSport ?? this.coachSport,
     firstPassword: firstPassword ?? this.firstPassword,
+    academyPass: academyPass,
+    pass: pass ?? this.pass,
   );
 
   static const _k = (
@@ -120,18 +130,22 @@ class Session {
     coach: 'coach_name',
     coachSport: 'coach_sport',
     first: 'coach_first_password',
+    gate: 'academy_pass',
+    pass: 'pass',
   );
 
   static Future<Session?> load() async {
     final p = await SharedPreferences.getInstance();
     final id = p.getString(_k.id);
-    if (id == null || id.isEmpty) return null;
+    final gate = p.getString(_k.gate) ?? '', pass = p.getString(_k.pass) ?? '';
+    // Signed in before the server asked for a pass: once more, please.
+    if (id == null || id.isEmpty || gate.isEmpty) return null;
     return Session(
       academyId: id,
       academyName: p.getString(_k.name) ?? '',
       athleteName: p.getString(_k.athlete) ?? '',
       sport: p.getString(_k.sport) ?? '',
-      role: p.getString(_k.role) ?? roleNone,
+      role: pass.isEmpty ? roleNone : p.getString(_k.role) ?? roleNone,
       academyType: p.getString(_k.type) ?? 'sport',
       plan: p.getString(_k.plan) ?? 'free',
       trialEndsAt: p.getString(_k.trial),
@@ -142,6 +156,8 @@ class Session {
       coachName: p.getString(_k.coach) ?? '',
       coachSport: p.getString(_k.coachSport) ?? '',
       firstPassword: p.getBool(_k.first) ?? false,
+      academyPass: gate,
+      pass: pass,
     );
   }
 
@@ -159,6 +175,8 @@ class Session {
     await p.setString(_k.coach, coachName);
     await p.setString(_k.coachSport, coachSport);
     await p.setBool(_k.first, firstPassword);
+    await p.setString(_k.gate, academyPass);
+    await p.setString(_k.pass, pass);
   }
 
   static Future<void> clear() async {
@@ -176,6 +194,8 @@ class Session {
       _k.coach,
       _k.coachSport,
       _k.first,
+      _k.gate,
+      _k.pass,
     ]) {
       await p.remove(key);
     }

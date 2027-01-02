@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/network/passes.dart';
 import '../data/auth_repository.dart';
 import '../data/session.dart';
 
@@ -13,7 +14,25 @@ final authRepositoryProvider = Provider(
 /// The signed-in session, or null. Null means the login screen.
 class SessionNotifier extends Notifier<Session?> {
   @override
-  Session? build() => null;
+  Session? build() {
+    listenSelf((_, next) {
+      Passes.academy = next?.academyPass ?? '';
+      Passes.person = next?.pass ?? '';
+    });
+    Passes.expired = _expired;
+    Passes.renewed = (pass) async {
+      final next = state?.copyWith(pass: pass);
+      if (next == null) return;
+      state = next;
+      await next.save();
+    };
+    return null;
+  }
+
+  /// Back to saying who they are, or to the academy's own sign-in when that
+  /// is what the server no longer takes.
+  Future<void> _expired() =>
+      (state?.pass ?? '').isEmpty ? signOut() : clearRole();
 
   /// Read back whatever was stored last time the app ran.
   Future<void> restore() async => state = await Session.load();
@@ -35,6 +54,7 @@ class SessionNotifier extends Notifier<Session?> {
     String sport = '',
     String coachSport = '',
     bool firstPassword = false,
+    String? pass,
   }) async {
     final current = state;
     if (current == null) return;
@@ -44,6 +64,7 @@ class SessionNotifier extends Notifier<Session?> {
       sport: sport.isEmpty ? current.sport : sport,
       coachSport: coachSport,
       firstPassword: firstPassword,
+      pass: pass,
     );
     await next.save();
     state = next;
@@ -61,6 +82,7 @@ class SessionNotifier extends Notifier<Session?> {
       trialEndsAt: current.trialEndsAt,
       sessionTime: current.sessionTime,
       coachName: current.coachName,
+      academyPass: current.academyPass,
     );
     await next.save();
     state = next;

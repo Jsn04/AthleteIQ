@@ -1,9 +1,12 @@
 import logging
 from datetime import datetime, timezone, timedelta
 
-from fastapi import APIRouter, BackgroundTasks, Query, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Query, HTTPException, Request
 
+from access import me
 from db import safe_query
+from passes import ACADEMY, COACH
+from profiles import nameless, same_name
 from trial import require_active_trial
 from coach_alerts import check_coach_alerts
 from routes.ai import invalidate_ai_cache, analyze_checkin_text
@@ -19,9 +22,20 @@ def require_academy(academy_id: str):
     return academy_id
 
 
+# What an athlete may say in their own check-in.
+ANSWERS = {"athlete_name", "energy", "sleep", "soreness", "mood", "notes"}
+
+
+def _own_row(row: dict) -> dict:
+    """A check-in as the athlete or a parent sees it: not what was read into their words."""
+    return {k: v for k, v in row.items() if k != "text_analysis"}
+
+
 @router.get("")
-def get_checkins(academy_id: str = Query(...)):
+def get_checkins(request: Request, academy_id: str = Query(...)):
+    """Today's check-ins: the squad's for a coach, and only their own for everybody else."""
     require_academy(academy_id)
+    who = me(request)
     try:
         now         = datetime.now(timezone.utc)
         today_start = now.replace(hour=0,  minute=0,  second=0,  microsecond=0).isoformat()
@@ -35,19 +49,25 @@ def get_checkins(academy_id: str = Query(...)):
             .order("created_at", desc=True)
             .execute()
         )
-        return response.data
+        rows = response.data or []
+        if who.role == ACADEMY:
+            return [{"athlete_name": nameless(r["athlete_name"]), "logged_by": r.get("logged_by"), "created_at": r["created_at"]} for r in rows]
+        return rows if who.role == COACH else [_own_row(r) for r in rows if same_name(r["athlete_name"], who.name)]
     except Exception as e:
         log.error("GET /wellness failed: %s", e)
         return []
 
 
 @router.post("")
-def submit_checkin(checkin: dict, background_tasks: BackgroundTasks, academy_id: str = Query(...)):
+def submit_checkin(request: Request, checkin: dict, background_tasks: BackgroundTasks, academy_id: str = Query(...)):
     require_active_trial(academy_id)
     require_academy(academy_id)
     try:
         if "athlete_name" in checkin:
             checkin["athlete_name"] = checkin["athlete_name"].strip()
+        if me(request).role != COACH:
+            # An athlete answers for themselves, now. Nothing else can be set.
+            checkin = {k: v for k, v in checkin.items() if k in ANSWERS}
         checkin["academy_id"] = academy_id
         response = safe_query(lambda sb: sb.table("checkins").insert(checkin).execute())
         invalidate_ai_cache(checkin.get("athlete_name", ""), academy_id)
@@ -174,7 +194,7 @@ def get_all_trainer_logs(academy_id: str = Query(...), limit: int = 200):
 
 
 @router.get("/history/{athlete_name}")
-def get_athlete_history(athlete_name: str, academy_id: str = Query(...), days: int = 7):
+def get_athlete_history(request: Request, athlete_name: str, academy_id: str = Query(...), days: int = 7):
     require_academy(academy_id)
     try:
         limit_count = min(days, 90) if days > 0 else 500
@@ -187,7 +207,8 @@ def get_athlete_history(athlete_name: str, academy_id: str = Query(...), days: i
             .limit(limit_count)
             .execute()
         )
-        return {"history": result.data}
+        rows = result.data or []
+        return {"history": rows if me(request).role == COACH else [_own_row(r) for r in rows]}
     except Exception as e:
         log.error("GET /wellness/history/%s failed: %s", athlete_name, e)
         return {"history": []}

@@ -5,9 +5,11 @@ import re
 import time
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
+from access import me
 from db import safe_query, get_client
+from passes import COACH
 from trial import check_trial_access
 from llm import call_llm, RATE_LIMIT_MSG
 import ml_model
@@ -1576,6 +1578,17 @@ def _score_injury(training: list, checkins: list, metrics: dict, now) -> dict:
 
 
 @router.get("/injury-risk/{athlete_name}")
+async def injury_risk_for(request: Request, athlete_name: str, academy_id: str = ""):
+    """The injury risk. Athletes and parents are not told when answers and effort don't match."""
+    found = await get_injury_risk(athlete_name, academy_id)
+    if me(request).role == COACH:
+        return found
+    kept = {k: v for k, v in found.items() if k not in ("deception_flag", "mismatch_signals")}
+    if isinstance(kept.get("signals"), list):
+        kept["signals"] = [s for s in kept["signals"] if not re.search(r"deception|mismatch|suspicious", str(s), re.I)]
+    return kept
+
+
 async def get_injury_risk(athlete_name: str, academy_id: str = ""):
     cached = _ai_cache_get("injury-risk", athlete_name, academy_id)
     if cached:

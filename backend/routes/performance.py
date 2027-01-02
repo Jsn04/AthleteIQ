@@ -11,8 +11,10 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 import note_sentiment
 from alert_thresholds import ready_level
+from access import me
 from db import safe_query
 from limiter import limiter
+from passes import COACH
 from trial import require_active_trial
 
 router = APIRouter()
@@ -359,8 +361,10 @@ def get_team(academy_id: str = Query(...)):
 
 
 @router.get("/{athlete_name}")
-def get_performance(athlete_name: str, academy_id: str = Query(...), view: str = "coach"):
+def get_performance(request: Request, athlete_name: str, academy_id: str = Query(...), view: str = "coach"):
     name = athlete_name.strip()
+    # What the coach wrote is for the coach.
+    view = view if me(request).role == COACH else "athlete"
 
     def rows(table):
         found = safe_query(

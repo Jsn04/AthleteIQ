@@ -15,6 +15,7 @@ import RiskBadge from '../components/common/RiskBadge';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import BulkLogModal from './BulkLogModal';
 import WeeklyReport from './WeeklyReport';
+import ParentCode from '../components/profile/ParentCode';
 import CoachContacts from '../components/profile/CoachContacts';
 import Performance from '../components/performance/Performance';
 import ResetPassword from '../components/profile/ResetPassword';
@@ -243,6 +244,8 @@ function AthleteProfile() {
         </div>
 
         <Performance coach academyId={academyId} name={name} className="mb-6" key={`performance-${logged}`} />
+
+        {!isGym && <ParentCode athlete={record} academyId={academyId} />}
 
         <CoachContacts row={record} name={name} gym={isGym} onRetry={() => fetchData(true)} />
 

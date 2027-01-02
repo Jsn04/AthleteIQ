@@ -2,18 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLive } from '../../data';
 import { isGymAcademy } from '../../homeRoutes';
+import { leave, outside } from '../../passes';
 import CoachPassword from '../squad/CoachPassword';
 import { norm } from '../squad/squad';
 import AthleteSidebar from './AthleteSidebar';
 
 // The dashboard works out how many need a look. The other pages show what it last said.
 let lastLook = { academy: '', count: 0 };
-
-/** Signs the coach out but stays inside the academy, so the next person picks who they are. */
-export function coachSignOut() {
-    Object.keys(sessionStorage).forEach((k) => { if (k.startsWith('unlocked_')) sessionStorage.removeItem(k); });
-    ['role', 'athleteName', 'athleteSport', 'coachSport', 'parentChildName', 'userId', 'coachId', 'coachFirstPassword'].forEach((k) => localStorage.removeItem(k));
-}
 
 /**
  * The frame round every coach and trainer page, with the same menu on each.
@@ -51,7 +46,7 @@ export default function CoachShell({ current, attention, onPassword, children })
     return (
         <div className="min-h-screen bg-gray-900 text-white lg:flex">
             <AthleteSidebar label={gym ? 'Trainer pages' : 'Coach pages'} items={items} under={localStorage.getItem('academyName') || 'Academy'}
-                onLogout={() => { coachSignOut(); navigate('/login'); }} />
+                onLogout={() => { leave(); navigate(outside()); }} />
             <div className="flex-1 min-w-0 p-4 md:p-8">{children}</div>
             {password && (
                 <CoachPassword academyId={academyId} onClose={() => setPassword(false)}

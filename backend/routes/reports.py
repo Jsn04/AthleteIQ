@@ -4,7 +4,10 @@ import logging
 from datetime import datetime, timezone, date, timedelta
 from fastapi import APIRouter, HTTPException, Request
 
+from access import me
 from db import safe_query
+from passes import COACH
+from profiles import same_name
 from llm import call_llm
 import s3_utils
 
@@ -357,9 +360,13 @@ async def upload_report_pdf(report_id: str, request: Request, academy_id: str = 
 
     rec = rec_res.data[0]
     report_data = rec.get("report_data") or {}
+    who = me(request)
+    whose = report_data.get("athlete_name") or rec.get("athlete_name")
+    if str(rec.get("academy_id")) != who.academy_id or (who.role != COACH and not same_name(whose, who.name)):
+        raise HTTPException(status_code=404, detail="Report not found.")
     athlete_name = report_data.get("athlete_name", "unknown").replace(" ", "_")
     week_start = report_data.get("week_start", "unknown")
-    aid = academy_id or rec.get("academy_id", "unknown")
+    aid = who.academy_id
 
     s3_key = f"reports/{aid}/{athlete_name}/{week_start}.pdf"
 
@@ -525,13 +532,14 @@ async def get_weekly_report(athlete_name: str, academy_id: str = "", so_far: boo
 
 
 @router.patch("/weekly/{report_id}/note")
-async def update_coach_note(report_id: str, payload: dict):
+async def update_coach_note(request: Request, report_id: str, payload: dict):
     note = payload.get("coach_note", "")
     try:
         res = await asyncio.to_thread(
             lambda: safe_query(lambda sb: sb.table("weekly_reports")
             .update({"coach_note": note})
             .eq("id", report_id)
+            .eq("academy_id", me(request).academy_id)
             .execute())
         )
         return res.data[0] if res.data else {}
