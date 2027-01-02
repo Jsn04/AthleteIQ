@@ -150,7 +150,8 @@ html:has(.entry[open]) { overflow: hidden; }
 
 .tilt { transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .3s; transform-style: preserve-3d; will-change: transform; }
 
-/* The pixel athlete along the bottom edge. */
+/* The pixel athlete along the bottom edge: light by night, dark by day. */
+.is-day .runner-path { --ink: 11 12 30; --line: 205 206 228; }
 .runner { will-change: transform; transition: transform .12s linear; }
 .runner svg { display: block; }
 .runner .leg-a, .runner .leg-b, .runner .arm-a, .runner .arm-b { transform-box: fill-box; transform-origin: 50% 0; }

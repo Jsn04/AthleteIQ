@@ -29,6 +29,7 @@ export default function leaving(root) {
             const k = between(y, vh * 0.12, comes * 0.95);
             sky.light = t;
             light.style.opacity = t.toFixed(3);
+            root.classList.toggle('is-day', t > 0.5);
             light.dataset.done = end < -vh ? '1' : '';
             beat.style.transform = `translate3d(0, ${(-y * 0.3).toFixed(1)}px, 0)`;
             const aside = (wide / 2 - (box.left + box.width / 2)) * k;
