@@ -34,7 +34,7 @@ const EFFORT_OPTIONS = [
 
 const INACTIVE = 'border-gray-700 bg-gray-800/60 text-gray-400';
 
-const FIELD = 'w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 transition text-sm';
+const FIELD = 'w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition text-sm';
 
 function AthleteCard({ athlete, index, total, data, onChange, measure, onMeasure, onStart, wrong }) {
     const first = athlete.name.split(' ')[0];
@@ -46,7 +46,7 @@ function AthleteCard({ athlete, index, total, data, onChange, measure, onMeasure
 
             {/* Progress indicator */}
             <div className="flex items-center justify-between">
-                <p className="text-gray-500 text-xs font-bold uppercase tracking-widest">
+                <p className="text-gray-400 text-xs font-bold">
                     Athlete {index + 1} of {total}
                 </p>
                 <div className="flex gap-1.5">
@@ -56,7 +56,7 @@ function AthleteCard({ athlete, index, total, data, onChange, measure, onMeasure
                             className={`rounded-full transition-all ${i < index
                                     ? 'w-2 h-2 bg-teal-500'
                                     : i === index
-                                        ? 'w-4 h-2 bg-purple-500'
+                                        ? 'w-4 h-2 bg-indigo-500'
                                         : 'w-2 h-2 bg-gray-700'
                                 }`}
                         />
@@ -66,12 +66,12 @@ function AthleteCard({ athlete, index, total, data, onChange, measure, onMeasure
 
             {/* Athlete identity */}
             <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 font-black text-2xl shrink-0">
+                <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 font-black text-2xl shrink-0">
                     {athlete.name[0]}
                 </div>
                 <div>
                     <h3 className="text-xl font-black text-white">{athlete.name}</h3>
-                    <p className="text-gray-500 text-xs font-bold uppercase mt-0.5">
+                    <p className="text-gray-400 text-xs font-bold mt-0.5">
                         {athlete.sport}{athlete.age ? ` · Age ${athlete.age}` : ''}
                     </p>
                 </div>
@@ -128,7 +128,7 @@ function AthleteCard({ athlete, index, total, data, onChange, measure, onMeasure
                 onClick={() => onChange({ ...data, sat_out: !data.sat_out, intensity: data.sat_out ? 'Medium' : null, rpe: data.sat_out ? 6 : 0 })}
                 className={`w-full py-3 rounded-xl border-2 text-sm font-bold transition-all ${data.sat_out
                         ? 'border-red-500 bg-red-500/10 text-red-400'
-                        : 'border-gray-700 bg-gray-800/60 text-gray-500 hover:border-gray-500'
+                        : 'border-gray-700 bg-gray-800/60 text-gray-400 hover:border-gray-500'
                     }`}
             >
                 {data.sat_out ? '✕ Marked as sat out / injured' : 'Sat out or injured today'}
@@ -232,7 +232,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                 <div className="flex justify-between items-center px-6 py-4 border-b border-gray-800">
                     <div>
                         <p className="text-white font-black text-base">Log Today's Session</p>
-                        <p className="text-gray-500 text-xs mt-0.5">
+                        <p className="text-gray-400 text-xs mt-0.5">
                             {step === 'setup' && 'Set session details'}
                             {step === 'swipe' && `${athletes.length} athletes · swipe through each`}
                             {step === 'review' && 'Check before saving'}
@@ -240,7 +240,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                         </p>
                     </div>
                     {step !== 'done' && (
-                        <button onClick={onClose} className="text-gray-600 hover:text-white transition text-xl leading-none">✕</button>
+                        <button onClick={onClose} className="text-gray-400 hover:text-white transition text-xl leading-none">✕</button>
                     )}
                 </div>
 
@@ -250,7 +250,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                     {step === 'setup' && (
                         <div className="flex flex-col gap-5">
                             <div>
-                                <p className="text-gray-400 text-xs font-black uppercase tracking-widest mb-3">
+                                <p className="text-gray-400 text-xs font-black mb-3">
                                     How long was today's session?
                                 </p>
                                 <div className="grid grid-cols-4 gap-2">
@@ -259,8 +259,8 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                                             key={d}
                                             onClick={() => setDuration(d)}
                                             className={`py-3 rounded-xl border-2 text-sm font-black transition-all ${duration_ === d
-                                                    ? 'border-purple-500 bg-purple-500/10 text-purple-300'
-                                                    : 'border-gray-700 text-gray-500 hover:border-gray-500'
+                                                    ? 'border-indigo-500 bg-indigo-500/10 text-indigo-300'
+                                                    : 'border-gray-700 text-gray-400 hover:border-gray-500'
                                                 }`}
                                         >
                                             {d}m
@@ -268,16 +268,16 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                                     ))}
                                 </div>
                                 <div className="mt-3 flex items-center gap-3">
-                                    <span className="text-gray-600 text-xs">Custom:</span>
+                                    <span className="text-gray-400 text-xs">Custom:</span>
                                     <input
                                         type="number"
                                         value={duration_}
                                         onChange={e => setDuration(Number(e.target.value))}
-                                        className="w-24 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-purple-500 transition"
+                                        className="w-24 bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-indigo-500 transition"
                                         min="10"
                                         max="300"
                                     />
-                                    <span className="text-gray-600 text-xs">minutes</span>
+                                    <span className="text-gray-400 text-xs">minutes</span>
                                 </div>
                             </div>
 
@@ -290,7 +290,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
 
                             <button
                                 onClick={() => setStep('swipe')}
-                                className="w-full bg-purple-600 hover:bg-purple-500 text-white py-4 rounded-xl font-black text-base transition-all"
+                                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-xl font-black text-base transition-all"
                             >
                                 Start logging  →
                             </button>
@@ -325,8 +325,8 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                                     onClick={handleNext}
                                     disabled={!canAdvance}
                                     className={`flex-1 py-3 rounded-xl font-black text-sm transition-all ${canAdvance
-                                            ? 'bg-purple-600 hover:bg-purple-500 text-white'
-                                            : 'bg-gray-800 text-gray-600 cursor-not-allowed'
+                                            ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                                            : 'bg-gray-800 text-gray-400 cursor-not-allowed'
                                         }`}
                                 >
                                     {currentIndex === athletes.length - 1 ? 'Review all →' : 'Next athlete →'}
@@ -338,7 +338,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                     {/* ── STEP 3: Review ── */}
                     {step === 'review' && (
                         <div className="flex flex-col gap-4">
-                            <p className="text-gray-400 text-xs font-bold uppercase tracking-widest">
+                            <p className="text-gray-400 text-xs font-bold">
                                 Review — {athletes.length} athletes
                             </p>
 
@@ -352,14 +352,14 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                                             className="flex items-center justify-between bg-gray-800 rounded-xl px-4 py-3 border border-gray-700"
                                         >
                                             <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 font-black text-sm shrink-0">
+                                                <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 font-black text-sm shrink-0">
                                                     {a.name[0]}
                                                 </div>
                                                 <div>
                                                     <p className="text-white text-sm font-bold">{a.name}</p>
                                                     {valueOf(d) != null && metric && <p className="text-indigo-300 text-xs mt-0.5">{metric}: {shown(valueOf(d), measure.unit)}</p>}
                                                     {d.note && (
-                                                        <p className="text-gray-500 text-xs mt-0.5 truncate max-w-[160px]">
+                                                        <p className="text-gray-400 text-xs mt-0.5 truncate max-w-[160px]">
                                                             {d.note}
                                                         </p>
                                                     )}
@@ -377,7 +377,7 @@ export default function BulkLogModal({ athletes, duration, onClose, onSuccess })
                                                 )}
                                                 <button
                                                     onClick={() => { setCurrentIndex(i); setStep('swipe'); }}
-                                                    className="text-gray-600 hover:text-gray-300 text-xs transition"
+                                                    className="text-gray-400 hover:text-white text-xs transition"
                                                 >
                                                     Edit
                                                 </button>

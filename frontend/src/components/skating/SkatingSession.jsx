@@ -67,7 +67,7 @@ function Drill({ drill, colour, open, onToggle, onSwap, swapping }) {
           <p className="text-gray-300"><span className="text-white font-bold">Say:</span> {drill.coaching_cue}</p>
           <div className="flex gap-2 flex-wrap mt-auto">
             {drill.lesson && (
-              <a href={lessonLink(drill.lesson)} target="_blank" rel="noopener noreferrer" className="bg-purple-600 hover:bg-purple-500 text-white px-5 py-2.5 rounded-xl font-bold transition">
+              <a href={lessonLink(drill.lesson)} target="_blank" rel="noopener noreferrer" className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold transition">
                 Full lesson
               </a>
             )}
@@ -135,7 +135,7 @@ export default function SkatingSession({ plan, onChange, children }) {
           ))}
         </ol>
         <div className="flex xl:flex-col gap-2.5 flex-wrap mt-6">
-          <button onClick={() => setRunning(true)} className="bg-purple-600 hover:bg-purple-500 text-white px-6 py-3 rounded-xl font-black transition">Start session</button>
+          <button onClick={() => setRunning(true)} className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-xl font-black transition">Start session</button>
           <button onClick={pdf} disabled={busy === 'pdf'} className={`${plain} px-5 py-3`}>{busy === 'pdf' ? 'Making the PDF' : 'Download PDF'}</button>
           <button onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(planText(plan))}`)} className={`${plain} px-5 py-3`}>Share on WhatsApp</button>
           {children}

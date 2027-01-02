@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AthleteShell from '../components/common/AthleteShell';
 import ParentShell from '../components/common/ParentShell';
-import CoachSidebar from '../components/squad/CoachSidebar';
+import CoachShell from '../components/common/CoachShell';
 import Title from '../components/motion/Title';
 import { EXERCISES, MOMENTS, lengthOf, secondsOf, stepName, suggest } from '../components/mind/exercises';
 import { createAmbientAudio, speakPhase } from '../components/mind/sound';
@@ -17,13 +17,8 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function Frame({ role, children }) {
     if (role === 'athlete') return <AthleteShell current="meditate">{children}</AthleteShell>;
     if (role === 'parent') return <ParentShell current="meditate">{children}</ParentShell>;
-    const gym = isGymAcademy();
-    return (
-        <div className="min-h-screen bg-gray-900 text-white lg:flex">
-            {!gym && role === 'coach' && <CoachSidebar />}
-            <div className="flex-1 min-w-0 p-4 md:p-8"><div className="page-enter max-w-[1480px] mx-auto">{children}</div></div>
-        </div>
-    );
+    if (role === 'coach') return <CoachShell current="meditate"><div className="page-enter max-w-[1480px] mx-auto">{children}</div></CoachShell>;
+    return <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8"><div className="page-enter max-w-[1480px] mx-auto">{children}</div></div>;
 }
 
 /** The rhythm of an exercise as one bar, each part as long as it lasts. */
@@ -36,7 +31,7 @@ function Rhythm({ ex }) {
             {!ex.voice && (
                 <div className="flex gap-1 mt-1.5">
                     {ex.phases.map((p, i) => (
-                        <span key={i} className="text-[11px] font-bold text-gray-400 whitespace-nowrap overflow-hidden" style={{ flexGrow: p.duration, flexBasis: 0 }}>
+                        <span key={i} className="text-xs font-bold text-gray-400 whitespace-nowrap overflow-hidden" style={{ flexGrow: p.duration, flexBasis: 0 }}>
                             {p.duration > 2 && `${p.label.replace(/ deeply|Long /gi, '').replace(/^e/, 'E')} ${p.duration}`}
                         </span>
                     ))}
@@ -250,7 +245,7 @@ export default function MeditationPage() {
                         <span className="block mt-auto"><Rhythm ex={e} /></span>
                         <span className="flex items-end justify-between gap-3 mt-5 pt-4 border-t border-gray-700">
                             <span className="text-gray-400 text-sm">{e.when}</span>
-                            <span className="text-sm font-black text-white rounded-xl px-4 py-2 shrink-0" style={{ backgroundColor: e.accentColor }}>Start</span>
+                            <span className="text-sm font-black text-white bg-indigo-600 rounded-xl px-4 py-2 shrink-0">Start</span>
                         </span>
                     </button>
                 ))}

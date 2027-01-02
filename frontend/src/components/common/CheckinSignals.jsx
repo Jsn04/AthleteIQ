@@ -32,12 +32,12 @@ export default function CheckinSignals({ analysis }) {
 
   return (
     <div className="bg-gray-900/60 rounded-xl px-4 py-3 mb-4 border border-gray-700/50">
-      <p className="text-[10px] text-gray-500 uppercase font-black tracking-widest mb-2">
+      <p className="text-xs text-gray-400 font-black mb-2">
         From their note
       </p>
       <div className="flex flex-wrap gap-2">
         {pills.map(p => (
-          <span key={p.key} className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border ${p.cls}`}>
+          <span key={p.key} className={`text-xs font-bold px-2 py-0.5 rounded-lg border ${p.cls}`}>
             {p.text}
           </span>
         ))}

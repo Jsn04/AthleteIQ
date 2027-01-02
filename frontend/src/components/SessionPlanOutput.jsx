@@ -28,7 +28,7 @@ function DrillCard({ drill }) {
                 <p className="text-gray-300 text-sm leading-relaxed">{drill.setup}</p>
             )}
             {drill.coaching_cue && (
-                <p className="text-purple-300 text-sm leading-relaxed border-t border-white/5 pt-2">
+                <p className="text-indigo-300 text-sm leading-relaxed border-t border-white/5 pt-2">
                     🎯 {drill.coaching_cue}
                 </p>
             )}
@@ -40,7 +40,7 @@ function SessionBlock({ block, index }) {
     const blockColors = [
         'border-orange-500/30 bg-orange-500/5',
         'border-blue-500/30 bg-blue-500/5',
-        'border-purple-500/30 bg-purple-500/5',
+        'border-indigo-500/30 bg-indigo-500/5',
         'border-green-500/30 bg-green-500/5',
     ];
     const color = blockColors[index % blockColors.length];
@@ -49,7 +49,7 @@ function SessionBlock({ block, index }) {
         <div className={`rounded-2xl border p-5 ${color}`}>
             <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                 <div>
-                    <p className="font-black text-white text-sm uppercase tracking-wider">
+                    <p className="font-black text-white text-sm">
                         {block.name}
                     </p>
                     {block.objective && (
@@ -161,7 +161,7 @@ export default function SessionPlanOutput({ plan, onReset, squadSummary }) {
             {/* Modification Table */}
             {plan.modifications?.length > 0 && (
                 <div className="bg-gray-800 rounded-2xl border border-gray-700 p-5">
-                    <h3 className="text-sm font-black text-white uppercase tracking-widest mb-4">
+                    <h3 className="text-sm font-black text-white mb-4">
                         Individual Modifications
                     </h3>
                     <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -193,19 +193,19 @@ export default function SessionPlanOutput({ plan, onReset, squadSummary }) {
             <div className="flex gap-3 flex-wrap">
                 <button
                     onClick={onReset}
-                    className="border border-gray-600 text-gray-400 px-5 py-2.5 rounded-xl text-sm font-bold hover:border-purple-500 hover:text-purple-400 transition"
+                    className="border border-gray-600 text-gray-400 px-5 py-2.5 rounded-xl text-sm font-bold hover:border-indigo-500 hover:text-indigo-400 transition"
                 >
                     ← New Session
                 </button>
                 <button
                     onClick={handleWhatsApp}
-                    className="bg-green-600 hover:bg-green-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition"
+                    className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition"
                 >
                     📲 Share on WhatsApp
                 </button>
                 <button
                     onClick={() => navigate('/dashboard')}
-                    className="border border-gray-600 text-gray-400 px-5 py-2.5 rounded-xl text-sm font-bold hover:border-blue-500 hover:text-blue-400 transition"
+                    className="border border-gray-600 text-gray-400 px-5 py-2.5 rounded-xl text-sm font-bold hover:border-indigo-500 hover:text-indigo-400 transition"
                 >
                     ← Dashboard
                 </button>

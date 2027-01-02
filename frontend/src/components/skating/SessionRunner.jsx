@@ -63,7 +63,7 @@ export default function SessionRunner({ plan, onClose }) {
       <div className="max-w-[1400px] mx-auto min-h-full flex flex-col p-4 md:p-6 gap-4">
         <div className="flex items-center gap-4">
           <div className="flex-1 flex gap-1" aria-hidden="true">
-            {drills.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < at ? 'bg-green-500' : i === at ? 'bg-purple-500' : 'bg-gray-700'}`} />)}
+            {drills.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < at ? 'bg-green-500' : i === at ? 'bg-indigo-500' : 'bg-gray-700'}`} />)}
           </div>
           <button onClick={onClose} className="border border-gray-600 text-gray-300 px-4 py-2 rounded-xl text-sm font-bold hover:border-white transition">Close</button>
         </div>
@@ -77,7 +77,7 @@ export default function SessionRunner({ plan, onClose }) {
             <div>
               <p className="text-gray-400 text-sm">{blockName}, {at + 1} of {drills.length}</p>
               <h2 className="text-3xl font-black tracking-tight mt-1">{drill.name}</h2>
-              {drill.sets && <p className="text-purple-300 font-bold mt-1">{dose(drill)}</p>}
+              {drill.sets && <p className="text-indigo-300 font-bold mt-1">{dose(drill)}</p>}
               {drill.sets && !drill.lesson && <p className="text-gray-300 mt-2 leading-relaxed">{drill.setup}</p>}
             </div>
             <div className={`rounded-2xl p-5 text-center border ${resting ? 'bg-blue-500/10 border-blue-500/30' : 'bg-gray-800 border-gray-700'}`} aria-live="polite">
@@ -87,11 +87,11 @@ export default function SessionRunner({ plan, onClose }) {
               </p>
               <div className="flex gap-2 justify-center flex-wrap">
                 {seconds != null && (
-                  <button onClick={() => setRunning(r => !r)} className="bg-purple-600 hover:bg-purple-500 px-6 py-3 rounded-xl font-black transition">
+                  <button onClick={() => setRunning(r => !r)} className="bg-indigo-600 hover:bg-indigo-500 px-6 py-3 rounded-xl font-black transition">
                     {running ? 'Pause' : left != null ? 'Go on' : 'Start'}
                   </button>
                 )}
-                <button onClick={advance} className={`px-6 py-3 rounded-xl font-black transition ${seconds == null ? 'bg-purple-600 hover:bg-purple-500' : 'border border-gray-600 hover:border-white'}`}>
+                <button onClick={advance} className={`px-6 py-3 rounded-xl font-black transition ${seconds == null ? 'bg-indigo-600 hover:bg-indigo-500' : 'border border-gray-600 hover:border-white'}`}>
                   {!drill.sets ? 'Done' : resting ? 'Skip rest' : 'Set done'}
                 </button>
               </div>
@@ -105,7 +105,7 @@ export default function SessionRunner({ plan, onClose }) {
               </ul>
             )}
             {drill.lesson && (
-              <a href={lessonLink(drill.lesson)} target="_blank" rel="noopener noreferrer" className="text-purple-300 font-bold underline underline-offset-2 self-start">
+              <a href={lessonLink(drill.lesson)} target="_blank" rel="noopener noreferrer" className="text-indigo-300 font-bold underline underline-offset-2 self-start">
                 All notes for this drill
               </a>
             )}

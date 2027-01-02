@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import CoachShell from '../components/common/CoachShell';
 import Title from '../components/motion/Title';
 import UpgradeModal from './UpgradeModal';
 import { homeForRole } from '../homeRoutes';
@@ -21,21 +22,21 @@ export default function AcademyProfile() {
     const trialActive = trialExpiry ? now < trialExpiry : false;
     const trialExpired = plan === 'free' && !trialActive;
 
-    return (
-        <div className="min-h-screen bg-gray-900 text-white p-6 md:p-10">
-            <div className="page-enter max-w-xl mx-auto">
+    const coach = role === 'coach';
+    const page = (
+            <div className={`page-enter mx-auto ${coach ? 'max-w-6xl' : 'max-w-xl'}`}>
 
                 {/* Header */}
                 <div className="flex items-center justify-between mb-8">
                     <div>
-                        <img src={logo} alt="AthleteIQ" className="h-16 w-auto mb-4 cursor-pointer" onClick={() => navigate(home)} />
+                        {!coach && <img src={logo} alt="AthleteIQ" className="h-16 w-auto mb-4 cursor-pointer" onClick={() => navigate(home)} />}
                         <Title className="text-3xl font-black tracking-tight">Academy Profile</Title>
-                        <p className="text-gray-500 text-sm mt-1">Your academy details and plan</p>
+                        <p className="text-gray-400 text-sm mt-1">Your academy details and plan</p>
                     </div>
-                    <button onClick={() => navigate(home)}
-                        className="border border-gray-600 text-gray-400 px-4 py-2 rounded-xl text-sm hover:border-blue-500 hover:text-blue-400 transition">
+                    {!coach && <button onClick={() => navigate(home)}
+                        className="border border-gray-600 text-gray-400 px-4 py-2 rounded-xl text-sm hover:border-indigo-500 hover:text-indigo-400 transition">
                         {role ? '← Dashboard' : '← Back'}
-                    </button>
+                    </button>}
                 </div>
 
                 {/* Academy Card */}
@@ -46,20 +47,20 @@ export default function AcademyProfile() {
                         </div>
                         <div>
                             <h2 className="text-xl font-black text-white">{academyName}</h2>
-                            <p className="text-gray-500 text-xs uppercase tracking-widest font-bold mt-0.5">Academy</p>
+                            <p className="text-gray-400 text-xs font-bold mt-0.5">Academy</p>
                         </div>
                     </div>
 
                     {/* Plan */}
                     <div className="bg-gray-900 rounded-xl p-4 border border-gray-700 mb-3">
-                        <p className="text-gray-500 text-[10px] uppercase tracking-widest font-bold mb-2">Current Plan</p>
+                        <p className="text-gray-400 text-xs font-bold mb-2">Current Plan</p>
                         <div className="flex items-center gap-3">
                             {plan === 'paid' ? (
-                                <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-black text-sm px-4 py-1.5 rounded-full uppercase tracking-wider">
+                                <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-black text-sm px-4 py-1.5 rounded-full">
                                     ✅ Pro
                                 </span>
                             ) : (
-                                <span className="bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 font-black text-sm px-4 py-1.5 rounded-full uppercase tracking-wider">
+                                <span className="bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 font-black text-sm px-4 py-1.5 rounded-full">
                                     Free Trial
                                 </span>
                             )}
@@ -73,7 +74,7 @@ export default function AcademyProfile() {
                             : daysLeft <= 3
                                 ? 'bg-amber-500/10 border-amber-500/20'
                                 : 'bg-gray-900 border-gray-700'}`}>
-                            <p className="text-gray-500 text-[10px] uppercase tracking-widest font-bold mb-2">Trial Status</p>
+                            <p className="text-gray-400 text-xs font-bold mb-2">Trial Status</p>
                             {trialExpired ? (
                                 <p className="text-red-400 font-black text-sm">❌ Trial Expired</p>
                             ) : (
@@ -81,7 +82,7 @@ export default function AcademyProfile() {
                                     <p className={`font-black text-sm ${daysLeft <= 3 ? 'text-amber-400' : 'text-white'}`}>
                                         {daysLeft} day{daysLeft !== 1 ? 's' : ''} remaining
                                     </p>
-                                    <p className="text-gray-500 text-xs mt-1">
+                                    <p className="text-gray-400 text-xs mt-1">
                                         Expires {trialExpiry?.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
                                     </p>
                                 </div>
@@ -91,7 +92,7 @@ export default function AcademyProfile() {
 
                     {/* Features */}
                     <div className="bg-gray-900 rounded-xl p-4 border border-gray-700">
-                        <p className="text-gray-500 text-[10px] uppercase tracking-widest font-bold mb-3">Features</p>
+                        <p className="text-gray-400 text-xs font-bold mb-3">Features</p>
                         <div className="space-y-2">
                             {[
                                 { label: 'Athlete Management', active: true },
@@ -102,7 +103,7 @@ export default function AcademyProfile() {
                                 { label: 'Parent Portal', active: true },
                             ].map(f => (
                                 <div key={f.label} className="flex items-center justify-between">
-                                    <p className={`text-sm font-bold ${f.active ? 'text-white' : 'text-gray-600'}`}>
+                                    <p className={`text-sm font-bold ${f.active ? 'text-white' : 'text-gray-400'}`}>
                                         {f.label}
                                     </p>
                                     <span className={`text-xs font-black ${f.active ? 'text-emerald-400' : 'text-red-400'}`}>
@@ -138,6 +139,6 @@ export default function AcademyProfile() {
 
                 {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} />}
             </div>
-        </div>
     );
+    return coach ? <CoachShell current="academy">{page}</CoachShell> : <div className="min-h-screen bg-gray-900 text-white p-6 md:p-10">{page}</div>;
 }

@@ -77,7 +77,7 @@ export default function AthleteDashboard() {
               <Title className="text-3xl md:text-5xl font-black tracking-tight">
                 Hey {athleteName.split(' ')[0]}
               </Title>
-              <p className="text-gray-500 font-bold uppercase text-[10px] md:text-xs mt-1 tracking-widest">
+              <p className="text-gray-400 font-bold text-xs mt-1">
                 {athleteSport || 'Elite Squad'} · My Wellness Portal
               </p>
             </div>
@@ -129,7 +129,7 @@ export default function AthleteDashboard() {
         {athleteProfile && !athleteProfile.phone && !athleteProfile.parent_phone && (
           <div className="bg-gray-800 rounded-2xl p-6 border border-indigo-500/30 mb-8 flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-1">Complete Your Profile</p>
+              <p className="text-indigo-400 text-xs font-black mb-1">Complete Your Profile</p>
               <p className="text-gray-400 text-sm">Add your contact details so your coach can reach you or your parents.</p>
             </div>
             <button
@@ -181,10 +181,10 @@ export default function AthleteDashboard() {
                         </div>
                       </div>
                       <div>
-                        <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">Ready to train</p>
+                        <p className="text-gray-400 text-xs font-black mb-2">Ready to train</p>
                         <RiskBadge risk={insight.risk} />
                         {injuryRisk?.metrics?.risk_tier && (
-                          <p className="text-gray-500 text-xs mt-2">
+                          <p className="text-gray-400 text-xs mt-2">
                             Workload: {injuryRisk.metrics.risk_tier} · ACWR {injuryRisk.acwr}
                           </p>
                         )}
@@ -192,7 +192,7 @@ export default function AthleteDashboard() {
                     </div>
                     {insight?.athlete_message && insight.athlete_message !== 'No data yet' && (
                       <div className="w-full md:flex-1 md:min-w-0 md:max-w-md bg-gray-900/50 rounded-xl px-4 py-3 border border-gray-700">
-                        <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-1">🤖 Coach Says</p>
+                        <p className="text-indigo-400 text-xs font-black mb-1">🤖 Coach Says</p>
                         <p className="text-gray-300 text-sm leading-relaxed italic">"{insight.athlete_message}"</p>
                       </div>
                     )}
@@ -205,15 +205,15 @@ export default function AthleteDashboard() {
               {/* Recovery Insight + Injury Prediction */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                  <p className="text-blue-400 text-[10px] font-black uppercase mb-3 tracking-widest">🤖 Recovery Insight</p>
+                  <p className="text-indigo-400 text-xs font-black mb-3">🤖 Recovery Insight</p>
                   {insight?.insight && insight.insight !== 'No data yet' ? (
                     <p className="text-gray-200 text-sm leading-relaxed italic">"{insight.insight}"</p>
                   ) : (
-                    <p className="text-gray-500 text-sm italic">Gathering wellness patterns...</p>
+                    <p className="text-gray-400 text-sm italic">Gathering wellness patterns...</p>
                   )}
                 </div>
                 <div className={`bg-gray-800 rounded-2xl p-6 border ${injuryRiskLevel === 'red' ? 'border-rose-500/30' : 'border-gray-700'}`}>
-                  <p className="text-gray-500 text-[10px] font-black uppercase mb-3 tracking-widest">🛡️ Injury Prediction</p>
+                  <p className="text-gray-400 text-xs font-black mb-3">🛡️ Injury Prediction</p>
                   {injuryRisk ? (
                     <div>
                       <div className="flex justify-between items-end mb-2">
@@ -221,7 +221,7 @@ export default function AthleteDashboard() {
                           {injuryRiskLevel ? injuryRiskLevel.toUpperCase() : '—'}
                         </p>
                         {injuryRiskScore != null && (
-                          <p className="text-gray-500 text-[10px] font-bold">SCORE: {injuryRiskScore}/100</p>
+                          <p className="text-gray-400 text-xs font-bold">SCORE: {injuryRiskScore}/100</p>
                         )}
                       </div>
                       {injuryRiskScore != null && (
@@ -236,28 +236,28 @@ export default function AthleteDashboard() {
                         <p className="text-gray-400 text-xs mt-4 leading-relaxed">{injuryRisk.verdict}</p>
                       )}
                       {injuryRisk.deception_flag && (
-                        <span className="inline-block mt-3 text-orange-400 font-bold text-[10px] bg-orange-400/10 px-2 py-0.5 rounded border border-orange-400/20">
+                        <span className="inline-block mt-3 text-orange-400 font-bold text-xs bg-orange-400/10 px-2 py-0.5 rounded border border-orange-400/20">
                           ⚠️ Deception Warning
                         </span>
                       )}
                     </div>
                   ) : (
-                    <p className="text-gray-500 text-sm italic">Analyzing training load...</p>
+                    <p className="text-gray-400 text-sm italic">Analyzing training load...</p>
                   )}
                 </div>
               </div>
 
               {/* Weekly Trend chart */}
               <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-6">Weekly Trend</h2>
+                <h2 className="text-xs font-black text-gray-400 mb-6">Weekly Trend</h2>
                 <WhenSeen height={260}>
                 <ResponsiveContainer width="100%" height={260}>
                   <LineChart data={chartData.slice(-7)}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[0, 10]} tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[0, 10]} tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '12px' }} />
-                    <Legend wrapperStyle={{ fontSize: '10px', textTransform: 'uppercase', fontWeight: 900, paddingTop: '10px' }} />
+                    <Legend wrapperStyle={{ fontSize: '10px', textTransform: '', fontWeight: 900, paddingTop: '10px' }} />
                     <Line type="monotone" dataKey="energy" stroke="#3b82f6" strokeWidth={2} dot={{ r: 2 }} name="Energy" />
                     <Line type="monotone" dataKey="sleep" stroke="#6366f1" strokeWidth={2} dot={{ r: 2 }} name="Sleep" />
                     <Line type="monotone" dataKey="soreness" stroke="#f43f5e" strokeWidth={2} dot={{ r: 2 }} name="Soreness" />
@@ -273,7 +273,7 @@ export default function AthleteDashboard() {
 
               {/* Avg metric cards */}
               <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-4">7-Day Averages</h2>
+                <h2 className="text-xs font-black text-gray-400 mb-4">7-Day Averages</h2>
                 <div className="grid grid-cols-2 gap-3">
                   {[
                     { label: 'Energy', val: avgOf('energy'), color: 'text-blue-400' },
@@ -282,7 +282,7 @@ export default function AthleteDashboard() {
                     { label: 'Mood', val: avgOf('mood'), color: 'text-amber-400' },
                   ].map(m => (
                     <div key={m.label} className="bg-gray-900/50 rounded-xl p-3 border border-gray-700/50">
-                      <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-1">{m.label}</p>
+                      <p className="text-gray-400 text-xs font-black mb-1">{m.label}</p>
                       <p className={`text-2xl font-black ${m.color}`}><Figure value={m.val} /></p>
                     </div>
                   ))}
@@ -291,11 +291,11 @@ export default function AthleteDashboard() {
 
               {/* Recent check-ins */}
               <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-4">Recent Check-ins</h2>
+                <h2 className="text-xs font-black text-gray-400 mb-4">Recent Check-ins</h2>
                 <div className="space-y-3">
                   {[...history].reverse().slice(0, 5).map((entry, i) => (
                     <div key={i} className="bg-gray-900/50 rounded-xl p-3 border border-gray-700/50">
-                      <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">{entry.date}</p>
+                      <p className="text-gray-400 text-xs font-black mb-2">{entry.date}</p>
                       <div className="grid grid-cols-4 gap-2 text-center">
                         {[
                           { v: entry.energy, c: 'text-blue-400', l: 'EN' },
@@ -305,7 +305,7 @@ export default function AthleteDashboard() {
                         ].map(x => (
                           <div key={x.l}>
                             <p className={`font-black text-base ${x.c}`}>{x.v}</p>
-                            <p className="text-[9px] text-gray-600 font-bold">{x.l}</p>
+                            <p className="text-xs text-gray-400 font-bold">{x.l}</p>
                           </div>
                         ))}
                       </div>
@@ -317,24 +317,24 @@ export default function AthleteDashboard() {
               {/* Injuries */}
               {injuries.length > 0 && (
                 <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                  <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-4">🩹 Injury History</h2>
+                  <h2 className="text-xs font-black text-gray-400 mb-4">🩹 Injury History</h2>
                   <div className="space-y-3">
                     {injuries.map(inj => (
                       <div key={inj.id} className="bg-gray-900/50 border border-gray-700/50 rounded-xl p-3">
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <div>
                             <p className="text-white font-black text-sm">{inj.body_part}</p>
-                            <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">{inj.injury_type}</p>
+                            <p className="text-gray-400 text-xs font-bold">{inj.injury_type}</p>
                           </div>
-                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${inj.severity === 'severe' ? 'bg-rose-500/10 border-rose-500/30 text-rose-400' :
+                          <span className={`text-xs font-black px-2 py-0.5 rounded-full border ${inj.severity === 'severe' ? 'bg-rose-500/10 border-rose-500/30 text-rose-400' :
                             inj.severity === 'moderate' ? 'bg-amber-500/10 border-amber-500/30 text-amber-400' :
                               'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
                             }`}>{inj.severity.toUpperCase()}</span>
                         </div>
-                        <p className="text-gray-600 text-[10px] font-bold">{inj.date_occurred}</p>
+                        <p className="text-gray-400 text-xs font-bold">{inj.date_occurred}</p>
                         {inj.notes && <p className="text-gray-400 text-xs mt-1 italic">"{inj.notes}"</p>}
                         <div className="mt-2">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg ${inj.status === 'active' ? 'text-rose-400 bg-rose-500/10' :
+                          <span className={`text-xs font-bold px-2 py-0.5 rounded-lg ${inj.status === 'active' ? 'text-rose-400 bg-rose-500/10' :
                             inj.status === 'recovering' ? 'text-amber-400 bg-amber-500/10' :
                               'text-emerald-400 bg-emerald-500/10'
                             }`}>{inj.status.charAt(0).toUpperCase() + inj.status.slice(1)}</span>

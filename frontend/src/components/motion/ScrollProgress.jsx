@@ -42,7 +42,7 @@ export default function ScrollProgress() {
     return (
         <>
             <div className="fixed top-0 left-0 right-0 h-[2px] z-50 pointer-events-none">
-                <div ref={bar} className="h-full origin-left bg-gradient-to-r from-indigo-500 via-violet-400 to-blue-400" style={{ transform: 'scaleX(0)' }} />
+                <div ref={bar} className="h-full origin-left bg-gradient-to-r from-indigo-500 via-indigo-400 to-indigo-400" style={{ transform: 'scaleX(0)' }} />
             </div>
             <div className="fixed bottom-0 left-0 right-0 h-8 z-40 pointer-events-none hidden sm:block">
                 <div className="absolute bottom-0 left-0 right-0 h-px bg-white/[0.06]" />

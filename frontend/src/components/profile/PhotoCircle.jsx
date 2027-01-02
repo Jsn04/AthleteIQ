@@ -20,10 +20,10 @@ export default function PhotoCircle({ name, photo, onPick, busy = false }) {
         <div className="text-center">
             <button type="button" onClick={() => input.current.click()} disabled={busy}
                 aria-label={src ? 'Change photo' : 'Add a photo'}
-                className="group relative w-28 h-28 rounded-full bg-blue-500/20 border border-blue-500/30 hover:border-blue-400 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300">
+                className="group relative w-28 h-28 rounded-full bg-indigo-500/20 border border-indigo-500/30 hover:border-indigo-400 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-300">
                 {src
                     ? <img src={src} alt="" className={`w-full h-full rounded-full object-cover ${busy ? 'opacity-50' : ''}`} />
-                    : <span className="text-blue-400 font-black text-3xl">{initials || '👤'}</span>}
+                    : <span className="text-indigo-400 font-black text-3xl">{initials || '👤'}</span>}
                 <span className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-indigo-600 group-hover:bg-indigo-500 border-4 border-gray-800 flex items-center justify-center text-sm transition" aria-hidden="true">📷</span>
             </button>
             <input ref={input} type="file" accept="image/*" onChange={choose} className="hidden" tabIndex={-1} aria-hidden="true" />

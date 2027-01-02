@@ -76,7 +76,7 @@ export default function Overview({ athletes, checkins, insights, risks, attendan
                         {[['High risk', 'red'], ['Caution', 'yellow'], ['Low risk', 'green'], ['No score', 'unknown']].map(([label, level]) => (
                             <div key={level} className="bg-gray-900/50 rounded-xl px-1 py-3 text-center border border-gray-700/50">
                                 <p className={`text-2xl font-black ${levelText(level)}`}>{reading ? '–' : <Figure value={count(level)} />}</p>
-                                <p className="text-gray-400 text-[11px] mt-0.5">{label}</p>
+                                <p className="text-gray-400 text-xs mt-0.5">{label}</p>
                             </div>
                         ))}
                     </div>
@@ -99,7 +99,7 @@ export default function Overview({ athletes, checkins, insights, risks, attendan
                                         <span className="block text-gray-400 text-sm mt-1 leading-relaxed">{p.look.reason}</span>
                                         <span className="block text-gray-100 text-sm font-semibold mt-0.5 leading-relaxed">{p.look.advice}</span>
                                     </span>
-                                    <span className="text-gray-500 text-lg mt-2" aria-hidden="true">›</span>
+                                    <span className="text-gray-400 text-lg mt-2" aria-hidden="true">›</span>
                                 </Link>
                             </li>
                         ))}
@@ -122,7 +122,7 @@ export default function Overview({ athletes, checkins, insights, risks, attendan
                                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: colour }} />
                                 <span className="flex-1 text-gray-200 text-sm group-enabled:group-hover:text-white">{label}</span>
                                 <span className="text-xl font-black">{reading ? '–' : who.length}</span>
-                                <span className={`text-gray-500 w-3 transition-transform ${part === label ? 'rotate-90' : ''} ${who.length && !reading ? '' : 'opacity-0'}`} aria-hidden="true">›</span>
+                                <span className={`text-gray-400 w-3 transition-transform ${part === label ? 'rotate-90' : ''} ${who.length && !reading ? '' : 'opacity-0'}`} aria-hidden="true">›</span>
                             </button>
                             {part === label && (
                                 <div className="drop-in flex flex-wrap gap-2 pb-3 pl-5">
@@ -168,10 +168,10 @@ export default function Overview({ athletes, checkins, insights, risks, attendan
                             <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: p.level === 'unknown' ? '#4b5563' : LEVEL_FILL[p.level] }} />
                             <span className="min-w-0 flex-1">
                                 <span className="block text-white text-sm font-bold truncate">{p.athlete.name}</span>
-                                <span className={`block text-xs ${p.row ? 'text-emerald-400' : 'text-gray-500'}`}>{p.row ? 'Checked in' : 'No check-in'}</span>
+                                <span className={`block text-xs ${p.row ? 'text-emerald-400' : 'text-gray-400'}`}>{p.row ? 'Checked in' : 'No check-in'}</span>
                             </span>
-                            <span className="text-center w-12"><span className={`block text-lg font-black leading-tight ${readyText(p.ready)}`}>{p.ready ?? '–'}</span><span className="block text-gray-500 text-[10px]">Ready</span></span>
-                            <span className="text-center w-12"><span className={`block text-lg font-black leading-tight ${levelText(p.injury)}`}>{p.danger ?? '–'}</span><span className="block text-gray-500 text-[10px]">Injury</span></span>
+                            <span className="text-center w-12"><span className={`block text-lg font-black leading-tight ${readyText(p.ready)}`}>{p.ready ?? '–'}</span><span className="block text-gray-400 text-xs">Ready</span></span>
+                            <span className="text-center w-12"><span className={`block text-lg font-black leading-tight ${levelText(p.injury)}`}>{p.danger ?? '–'}</span><span className="block text-gray-400 text-xs">Injury</span></span>
                         </Link>
                     ))}
                 </div>

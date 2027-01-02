@@ -9,11 +9,11 @@ const StatCard = ({ label, value, color, sub, icon, subtitle, info }) => {
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-1.5">
-            <p className="text-gray-500 text-[10px] uppercase tracking-widest font-black">{label}</p>
+            <p className="text-gray-400 text-xs font-black">{label}</p>
             {info && (
               <button
                 onClick={() => setShowInfo(!showInfo)}
-                className="w-4 h-4 rounded-full bg-gray-700 hover:bg-gray-600 text-gray-400 hover:text-white text-[9px] font-bold flex items-center justify-center transition-all"
+                className="w-4 h-4 rounded-full bg-gray-700 hover:bg-gray-600 text-gray-400 hover:text-white text-xs font-bold flex items-center justify-center transition-all"
               >
                 i
               </button>
@@ -22,8 +22,8 @@ const StatCard = ({ label, value, color, sub, icon, subtitle, info }) => {
           {icon && <span className="text-lg opacity-40">{icon}</span>}
         </div>
         <p className={`text-4xl font-black ${color}`}><Figure value={value} /></p>
-        {sub && <p className="text-gray-500 text-[10px] uppercase font-bold mt-1 tracking-widest">{sub}</p>}
-        {subtitle && <p className={`${color} text-[10px] font-bold mt-1 uppercase italic`}>{subtitle}</p>}
+        {sub && <p className="text-gray-400 text-xs font-bold mt-1">{sub}</p>}
+        {subtitle && <p className={`${color} text-xs font-bold mt-1 italic`}>{subtitle}</p>}
       </div>
       {showInfo && (
         <div className="drop-in absolute top-full left-0 right-0 mt-2 z-20 bg-gray-900 border border-gray-600 rounded-xl p-3 shadow-xl">

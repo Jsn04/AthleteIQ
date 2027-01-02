@@ -65,8 +65,8 @@ export default function CheckInDone({ name, form, last, insight, tip, coach, onH
                     </div>
                 </div>
 
-                <p className="bg-blue-500/10 border border-blue-500/20 rounded-2xl p-4 mb-5 text-gray-200 text-sm leading-relaxed">{tip}</p>
-                <button type="button" onClick={onHome} className="w-full bg-blue-600 hover:bg-blue-500 text-white py-3.5 rounded-xl font-black transition">
+                <p className="bg-indigo-500/10 border border-indigo-500/20 rounded-2xl p-4 mb-5 text-gray-200 text-sm leading-relaxed">{tip}</p>
+                <button type="button" onClick={onHome} className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3.5 rounded-xl font-black transition">
                     Go to my dashboard
                 </button>
             </div>

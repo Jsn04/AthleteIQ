@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import CoachShell from '../components/common/CoachShell';
 import Title from '../components/motion/Title';
 import { readyText } from '../components/common/risk';
 import axios from 'axios';
@@ -84,8 +84,8 @@ function Chip({ label, active, onClick }) {
     <button
       onClick={onClick}
       className={`px-4 py-2 rounded-xl text-sm font-bold border transition ${active
-        ? 'bg-purple-600 border-purple-500 text-white'
-        : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-purple-500/50 hover:text-purple-400'
+        ? 'bg-indigo-600 border-indigo-500 text-white'
+        : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-indigo-500/50 hover:text-indigo-400'
         }`}
     >
       {label}
@@ -103,7 +103,7 @@ function Tile({ label, say, show, colour, active, fixed, onClick }) {
       <span className="block w-full p-4">
         <span className="flex justify-between items-center gap-2">
           <span className="font-black text-white">{label}</span>
-          <span aria-hidden="true" className="w-5 h-5 rounded-full border-2 grid place-items-center text-[11px] leading-none text-gray-950 font-black" style={{ borderColor: active ? colour : '#4b5563', background: active ? colour : 'transparent' }}>{active ? '✓' : ''}</span>
+          <span aria-hidden="true" className="w-5 h-5 rounded-full border-2 grid place-items-center text-xs leading-none text-gray-950 font-black" style={{ borderColor: active ? colour : '#4b5563', background: active ? colour : 'transparent' }}>{active ? '✓' : ''}</span>
         </span>
         <span className="block text-gray-400 text-sm mt-1 leading-snug">{say}</span>
       </span>
@@ -125,7 +125,7 @@ function savedWeek(academy) {
 function DayRow({ title, note, days, onFlip }) {
   return (
     <div>
-      <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+      <p className="block text-sm font-black text-gray-300 mb-3">
         {title} {note && <span className="text-gray-400 font-normal normal-case tracking-normal">({note})</span>}
       </p>
       <div className="flex gap-2 flex-wrap">
@@ -137,7 +137,6 @@ function DayRow({ title, note, days, onFlip }) {
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function SessionPlannerPage() {
-  const navigate = useNavigate();
   const academyId = getAcademyId();
   const coachId = getCoachId();
   const coachSport = getCoachSport();
@@ -275,7 +274,7 @@ export default function SessionPlannerPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6 md:p-8">
+    <CoachShell current="planner">
       <TopLoader loading={loading || loadingSquad} />
       <div className="page-enter max-w-[1480px] mx-auto">
 
@@ -285,7 +284,7 @@ export default function SessionPlannerPage() {
             <div className="flex items-center gap-3 flex-wrap">
               <Title className="text-4xl md:text-5xl font-black tracking-tight">Session Planner</Title>
               {coachSport && (
-                <span className="bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full">
+                <span className="bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-black px-3 py-1 rounded-full">
                   {coachSport} only
                 </span>
               )}
@@ -296,32 +295,18 @@ export default function SessionPlannerPage() {
                 : `Plans for one session or a whole week, for ${squadSummary?.total ?? 0} athletes`}
             </p>
           </div>
-          <div className="flex gap-2">
-            {isGym && (
-              <button onClick={() => navigate('/gym-training-log')}
-                className="border border-gray-600 text-gray-400 px-4 py-2 rounded-xl text-sm hover:border-purple-500 hover:text-purple-400 transition">
-                📒 Training Log
-              </button>
-            )}
-            <button
-              onClick={() => navigate(isGym ? '/gym-dashboard' : '/dashboard')}
-              className="border border-gray-600 text-gray-400 px-4 py-2 rounded-xl text-sm hover:border-blue-500 hover:text-blue-400 transition"
-            >
-              ← Dashboard
-            </button>
-          </div>
         </div>
 
         {/* Gym: member picker | Sport: squad banner */}
         {isGym ? (
           <div className="bg-gray-800 border border-gray-700 rounded-2xl p-5 mb-6">
-            <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-3">
+            <label className="block text-xs font-black text-gray-400 mb-3">
               Who are you training? <span className="text-red-400">*</span>
             </label>
             <select
               value={primaryMember}
               onChange={e => setPrimaryMember(e.target.value)}
-              className="w-full bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition text-sm"
+              className="w-full bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition text-sm"
             >
               <option value="">— Select a member —</option>
               {allMembers.map(m => (
@@ -341,7 +326,7 @@ export default function SessionPlannerPage() {
                         updated[i] = e.target.value;
                         setExtraMembers(updated);
                       }}
-                      className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-purple-500 transition text-sm"
+                      className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-indigo-500 transition text-sm"
                     >
                       <option value="">— Select member —</option>
                       {allMembers.filter(m => m.name !== primaryMember && !extraMembers.includes(m.name)).map(m => (
@@ -349,12 +334,12 @@ export default function SessionPlannerPage() {
                       ))}
                     </select>
                     <button onClick={() => setExtraMembers(prev => prev.filter((_, j) => j !== i))}
-                      className="text-gray-500 hover:text-red-400 text-sm px-2">✕</button>
+                      className="text-gray-400 hover:text-red-400 text-sm px-2">✕</button>
                   </div>
                 ))}
                 {extraMembers.length < 3 && (
                   <button onClick={() => setExtraMembers(prev => [...prev, ''])}
-                    className="text-xs font-bold text-purple-400 hover:text-purple-300 border border-purple-500/30 px-3 py-1.5 rounded-lg transition mt-1">
+                    className="text-xs font-bold text-indigo-400 hover:text-indigo-300 border border-indigo-500/30 px-3 py-1.5 rounded-lg transition mt-1">
                     + Add another member
                   </button>
                 )}
@@ -390,7 +375,7 @@ export default function SessionPlannerPage() {
             {/* Kind of session, for a squad with skaters */}
             {hasSkaters && (
               <div>
-                <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+                <p className="block text-sm font-black text-gray-300 mb-3">
                   Kind of session
                 </p>
                 <div className="flex gap-2 flex-wrap">
@@ -401,7 +386,7 @@ export default function SessionPlannerPage() {
                   <p className="text-gray-400 text-sm mt-3 leading-relaxed">
                     Built from our 49 drills, sprints, long skates and games, with sets and rest for each one.{' '}
                     <a href={LESSONS} target="_blank" rel="noopener noreferrer"
-                      className="text-purple-400 font-bold underline underline-offset-2 hover:text-purple-300">
+                      className="text-indigo-400 font-bold underline underline-offset-2 hover:text-indigo-300">
                       See all drills in 3D
                     </a>
                   </p>
@@ -412,7 +397,7 @@ export default function SessionPlannerPage() {
             {speed && (
               <>
                 <div>
-                  <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">Plan for</p>
+                  <p className="block text-sm font-black text-gray-300 mb-3">Plan for</p>
                   <div className="flex gap-2 flex-wrap">
                     <Chip label="One skating session" active={span === 'session'} onClick={() => setSpan('session')} />
                     <Chip label="Off skates, 30 min" active={span === 'off'} onClick={() => setSpan('off')} />
@@ -421,7 +406,7 @@ export default function SessionPlannerPage() {
                 </div>
                 {span !== 'off' && (
                   <div>
-                    <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">What the training holds</p>
+                    <p className="block text-sm font-black text-gray-300 mb-3">What the training holds</p>
                     <div className="grid sm:grid-cols-2 2xl:grid-cols-4 gap-3">
                       <Tile label="Drills" say="Technique, in every session." show="stride" colour="#818cf8" active fixed />
                       {EXTRAS.map(e => <Tile key={e.value} {...e} active={add.includes(e.value)} onClick={() => flip(add, setAdd)(e.value)} />)}
@@ -431,7 +416,7 @@ export default function SessionPlannerPage() {
                 )}
                 {span !== 'off' && (
                   <div>
-                    <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+                    <p className="block text-sm font-black text-gray-300 mb-3">
                       Drills for <span className="text-gray-400 font-normal normal-case tracking-normal">(one or more)</span>
                     </p>
                     <div className="flex gap-2 flex-wrap">
@@ -448,9 +433,9 @@ export default function SessionPlannerPage() {
                       // A third day takes the place of the one picked first, so there are never more than two.
                       onFlip={i => setOffDays(on => (on.includes(i) ? on.filter(x => x !== i) : [...on, i].slice(-2)))} />
                     <div>
-                      <label htmlFor="race-day" className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">Race this week?</label>
+                      <label htmlFor="race-day" className="block text-sm font-black text-gray-300 mb-3">Race this week?</label>
                       <select id="race-day" value={raceDay} onChange={e => setRaceDay(e.target.value)}
-                        className="bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition text-sm">
+                        className="bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition text-sm">
                         <option value="">No race</option>
                         {DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}
                       </select>
@@ -462,7 +447,7 @@ export default function SessionPlannerPage() {
 
             {/* Focus */}
             {!speed && <div>
-              <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+              <label className="block text-sm font-black text-gray-300 mb-3">
                 Session Focus <span className="text-red-400">*</span>
               </label>
               <div className="flex gap-2 flex-wrap">
@@ -476,7 +461,7 @@ export default function SessionPlannerPage() {
             <div className="grid md:grid-cols-2 gap-8">
               {speed && (
                 <div>
-                  <p className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">Level</p>
+                  <p className="block text-sm font-black text-gray-300 mb-3">Level</p>
                   <div className="flex gap-2 flex-wrap">
                     {LEVELS.map(l => (
                       <Chip key={l.value} label={l.label} active={level === l.value} onClick={() => setLevel(l.value)} />
@@ -485,7 +470,7 @@ export default function SessionPlannerPage() {
                 </div>
               )}
               {!(speed && span === 'off') && <div>
-                <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+                <label className="block text-sm font-black text-gray-300 mb-3">
                   Duration
                 </label>
                 <div className="flex gap-2 flex-wrap">
@@ -499,9 +484,9 @@ export default function SessionPlannerPage() {
             {/* Gym: target muscles | Sport: specific area */}
             {isGym ? (
               <div>
-                <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+                <label className="block text-sm font-black text-gray-300 mb-3">
                   Target Muscle Groups{' '}
-                  <span className="text-gray-500 font-normal normal-case tracking-normal">(optional)</span>
+                  <span className="text-gray-400 font-normal normal-case tracking-normal">(optional)</span>
                 </label>
                 <div className="flex gap-2 flex-wrap">
                   {MUSCLE_OPTIONS.map(mg => (
@@ -510,8 +495,8 @@ export default function SessionPlannerPage() {
                         prev.includes(mg) ? prev.filter(x => x !== mg) : [...prev, mg]
                       )}
                       className={`px-4 py-2 rounded-xl text-sm font-bold border transition ${targetMuscles.includes(mg)
-                        ? 'bg-purple-600 border-purple-500 text-white'
-                        : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-purple-500/50 hover:text-purple-400'}`}>
+                        ? 'bg-indigo-600 border-indigo-500 text-white'
+                        : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-indigo-500/50 hover:text-indigo-400'}`}>
                       {mg}
                     </button>
                   ))}
@@ -519,13 +504,13 @@ export default function SessionPlannerPage() {
               </div>
             ) : !speed && (
               <div>
-                <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+                <label className="block text-sm font-black text-gray-300 mb-3">
                   Anything specific to work on?{' '}
-                  <span className="text-gray-500 font-normal normal-case tracking-normal">(optional)</span>
+                  <span className="text-gray-400 font-normal normal-case tracking-normal">(optional)</span>
                 </label>
                 <input type="text" value={specificArea} onChange={e => setSpecificArea(e.target.value)}
                   placeholder="e.g. backhand clears, set pieces, net play, finishing..."
-                  className="w-full bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 transition text-sm"
+                  className="w-full bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition text-sm"
                 />
               </div>
             )}
@@ -533,7 +518,7 @@ export default function SessionPlannerPage() {
             {/* Match Proximity — sport only */}
             {!isGym && !(speed && span === 'week') && (
               <div>
-                <label className="block text-sm font-black text-gray-300 uppercase tracking-widest mb-3">
+                <label className="block text-sm font-black text-gray-300 mb-3">
                   {speed ? 'Race coming up?' : 'Match coming up?'}
                 </label>
                 <div className="flex gap-2 flex-wrap">
@@ -574,7 +559,7 @@ export default function SessionPlannerPage() {
             <button
               onClick={handleGenerate}
               disabled={!ready || loading}
-              className="w-full bg-purple-600 hover:bg-purple-500 disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed text-white py-4 rounded-xl font-black text-base transition"
+              className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed text-white py-4 rounded-xl font-black text-base transition"
             >
               {loading
                 ? '⏳ Building your session plan...'
@@ -591,6 +576,6 @@ export default function SessionPlannerPage() {
         )}
 
       </div>
-    </div>
+    </CoachShell>
   );
 }

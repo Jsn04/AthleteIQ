@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
-import { coachHome } from '../homeRoutes';
+import { today } from '../components/squad/squad';
+import CoachShell from '../components/common/CoachShell';
 import axios from 'axios';
 import DidntLoad from '../components/common/DidntLoad';
 import { useLive, useSquad } from '../data';
@@ -27,12 +28,7 @@ const GYM_GOALS = [
 
 const getCoachSport = () => localStorage.getItem('coachSport') || null;
 
-const RiskBadge = ({ risk, checkedIn }) => {
-  if (!checkedIn) return (
-    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-gray-700 text-gray-500 border border-gray-600">
-      No check-in
-    </span>
-  );
+const RiskBadge = ({ risk }) => {
   const styles = {
     green: 'bg-green-500/20 text-green-400 border-green-500/30',
     yellow: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
@@ -94,6 +90,7 @@ function AthleteList() {
   const [form, setForm] = useState({ name: '', sport: OPTIONS[0], age: '', goals: [] });
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -112,8 +109,14 @@ function AthleteList() {
   const squad = useLive('/athletes', { academy_id: academyId });
   const athletes = squad.data || [];
   const { loading } = squad;
-  const { risks: riskMap } = useSquad(academyId, athletes.map(a => a.name), { kinds: ['risks'] });
+  const { insights, risks: riskMap } = useSquad(academyId, athletes.map(a => a.name));
+  // The dashboard's own rule, so both pages count the same people.
+  const levelOf = (name) => today({ name }, [], insights[name], riskMap[name]).level;
   const fetchAthletes = squad.reload;
+  // Nobody here yet: adding someone is the only thing to do.
+  const addOpen = showAdd || (squad.data && athletes.length === 0);
+  const todays = useLive('/wellness', { academy_id: academyId }, { every: 30000 });
+  const here = new Set((Array.isArray(todays.data) ? todays.data : todays.data?.checkins || []).filter(c => !c.logged_by).map(c => (c.athlete_name || '').trim().toLowerCase()));
 
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -170,30 +173,30 @@ function AthleteList() {
     return matchSearch && matchSport;
   });
 
-  const checkedInCount = visibleAthletes.filter(a => riskMap[a.name]?.risk_level).length;
-  const highRiskCount = visibleAthletes.filter(a => riskMap[a.name]?.risk_level === 'red').length;
-  const cautionCount = visibleAthletes.filter(a => riskMap[a.name]?.risk_level === 'yellow').length;
+  const checkedInCount = visibleAthletes.filter(a => here.has(norm(a.name))).length;
+  const highRiskCount = visibleAthletes.filter(a => levelOf(a.name) === 'red').length;
+  const cautionCount = visibleAthletes.filter(a => levelOf(a.name) === 'yellow').length;
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6 md:p-8">
+    <CoachShell current={isGym ? 'athletes' : 'manage'}>
       <div className="page-enter max-w-6xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex justify-between items-center gap-4 mb-8">
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <Title className="text-3xl font-black tracking-tight">Manage {isGym ? 'Members' : 'Athletes'}</Title>
+              <Title className="text-2xl sm:text-3xl font-black tracking-tight">Manage {isGym ? 'Members' : 'Athletes'}</Title>
               {coachSport && (
-                <span className="bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full">
+                <span className="bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-black px-3 py-1 rounded-full">
                   {coachSport} only
                 </span>
               )}
             </div>
             <p className="text-gray-400 text-sm mt-1">
-              {visibleAthletes.length} total · {checkedInCount} checked in today
+              {visibleAthletes.length} {label}s{todays.data && `, ${checkedInCount} checked in today`}
             </p>
           </div>
-          <button onClick={() => navigate(coachHome())}
-            className="border border-gray-600 text-gray-400 px-4 py-2 rounded-xl text-sm hover:border-blue-500 hover:text-blue-400 transition">
-            ← Dashboard
+          <button onClick={() => setShowAdd(v => !v)} aria-expanded={addOpen}
+            className={`shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold transition ${addOpen ? 'border border-gray-600 text-gray-300 hover:border-gray-400 hover:text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}`}>
+            {addOpen ? 'Close' : `+ Add ${label}`}
           </button>
         </div>
 
@@ -201,42 +204,42 @@ function AthleteList() {
           <div className="grid grid-cols-3 gap-3 mb-6">
             <div className="bg-gray-800 border border-gray-700 rounded-2xl p-4 text-center">
               <p className="text-2xl font-black text-white"><Figure value={visibleAthletes.length} /></p>
-              <p className="text-gray-500 text-xs uppercase tracking-widest mt-1">{coachSport || 'Total'}</p>
+              <p className="text-gray-400 text-xs mt-1">{coachSport || 'Total'}</p>
             </div>
             <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-4 text-center">
               <p className="text-2xl font-black text-red-400"><Figure value={highRiskCount} /></p>
-              <p className="text-gray-500 text-xs uppercase tracking-widest mt-1">High Risk</p>
+              <p className="text-gray-400 text-xs mt-1">High Risk</p>
             </div>
             <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-2xl p-4 text-center">
               <p className="text-2xl font-black text-yellow-400"><Figure value={cautionCount} /></p>
-              <p className="text-gray-500 text-xs uppercase tracking-widest mt-1">Caution</p>
+              <p className="text-gray-400 text-xs mt-1">Caution</p>
             </div>
           </div>
         )}
 
-        <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 mb-6">
-          <h2 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4">Add New {Label}</h2>
+        {addOpen && <div className="drop-in bg-gray-800 rounded-2xl p-6 border border-gray-700 mb-6">
+          <h2 className="text-sm font-bold text-gray-400 mb-4">Add New {Label}</h2>
           <div className={`grid grid-cols-1 gap-3 mb-3 ${isGym ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
             <input type="text" name="name" value={form.name} onChange={handleChange}
-              onKeyDown={e => e.key === 'Enter' && handleAdd()} placeholder="Full name"
-              className="bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition text-sm"
+              onKeyDown={e => e.key === 'Enter' && handleAdd()} placeholder="Full name" aria-label="Full name" autoFocus={showAdd}
+              className="bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition text-sm"
             />
             {!isGym && (
               <select name="sport" value={form.sport} onChange={handleChange} disabled={!!coachSport}
-                className="bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-green-500 transition text-sm appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                className="bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition text-sm appearance-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
                 {(coachSport ? [coachSport] : OPTIONS).map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             )}
             <input type="number" name="age" value={form.age} onChange={handleChange}
               onKeyDown={e => e.key === 'Enter' && handleAdd()} placeholder="Age (optional)"
-              className="bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition text-sm"
+              className="bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition text-sm"
             />
           </div>
 
           {isGym && (
             <div className="mb-3">
-              <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">
-                Goals <span className="text-gray-600 normal-case font-bold tracking-normal">· pick one or more</span>
+              <p className="text-gray-400 text-xs font-black mb-2">
+                Goals <span className="text-gray-400 normal-case font-bold tracking-normal">· pick one or more</span>
               </p>
               <div className="flex flex-wrap gap-2">
                 {OPTIONS.map(g => {
@@ -268,20 +271,20 @@ function AthleteList() {
             </div>
           )}
           <button onClick={handleAdd} disabled={adding || !form.name.trim() || (isGym && form.goals.length === 0)}
-            className="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-3 rounded-xl font-black transition text-sm">
-            {adding ? 'Adding...' : `+ Add ${Label}`}
+            className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-3 rounded-xl font-black transition text-sm">
+            {adding ? 'Adding...' : `Add ${label}`}
           </button>
-        </div>
+        </div>}
 
         {visibleAthletes.length > 0 && (
           <div className="flex gap-3 mb-4">
             <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search athletes..."
-              className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition text-sm"
+              placeholder={`Search ${label}s`} aria-label={`Search ${label}s`}
+              className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition text-sm"
             />
             {!coachSport && (
               <select value={filterSport} onChange={e => setFilterSport(e.target.value)}
-                className="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 transition text-sm appearance-none cursor-pointer">
+                className="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-indigo-500 transition text-sm appearance-none cursor-pointer">
                 {sportOptions.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
             )}
@@ -290,7 +293,7 @@ function AthleteList() {
 
         <div className="bg-gray-800 rounded-2xl border border-gray-700 overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-700 flex justify-between items-center">
-            <h2 className="text-sm font-bold text-gray-400 uppercase tracking-widest">
+            <h2 className="text-sm font-bold text-gray-400">
               {isGym ? 'Members' : 'Athletes'}
               <span className="ml-2 bg-gray-700 text-gray-400 text-xs px-2 py-0.5 rounded-full font-normal">
                 {filtered.length}
@@ -298,7 +301,7 @@ function AthleteList() {
             </h2>
             {(searchQuery || (!coachSport && filterSport !== 'All')) && (
               <button onClick={() => { setSearchQuery(''); if (!coachSport) setFilterSport('All'); }}
-                className="text-gray-600 hover:text-gray-400 text-xs transition">
+                className="text-gray-400 hover:text-white text-xs transition">
                 Clear filters
               </button>
             )}
@@ -310,7 +313,7 @@ function AthleteList() {
             <DidntLoad what="The list" onRetry={squad.reload} className="border-0" />
           ) : filtered.length === 0 ? (
             <div className="p-10 text-center">
-              <p className="text-gray-500 text-sm">
+              <p className="text-gray-400 text-sm">
                 {visibleAthletes.length === 0
                   ? isGym ? 'No members added yet.' : coachSport ? `No ${coachSport} athletes added yet.` : 'No athletes added yet.'
                   : `No ${label}s match your search.`}
@@ -320,33 +323,30 @@ function AthleteList() {
             <div className="stagger divide-y divide-gray-700/60">
               {filtered.map(athlete => {
                 const risk = riskMap[athlete.name];
-                const checkedIn = !!risk?.risk_level;
+                const inToday = here.has(norm(athlete.name));
                 return (
                   <div key={athlete.id}
                     onClick={() => navigate(`/athlete/${encodeURIComponent(athlete.name)}`)}
-                    className="flex items-center justify-between px-6 py-4 hover:bg-gray-700/40 transition cursor-pointer group">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-black text-sm shrink-0">
-                        {athlete.name.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <p className="font-bold text-white group-hover:text-blue-400 transition text-sm">{athlete.name}</p>
-                        <p className="text-gray-500 text-xs flex items-center gap-1.5 mt-0.5">
-                          <SportIcon sport={athlete.sport} />
-                          {isGym ? `Goal: ${athlete.sport}` : athlete.sport}{athlete.age ? ` · Age ${athlete.age}` : ''}
-                          {!isGym && risk?.injury_risk_score != null && (
-                            <span className="text-gray-600">· Risk {risk.injury_risk_score}/100</span>
-                          )}
-                        </p>
-                      </div>
+                    className="flex items-center gap-4 px-4 sm:px-6 py-4 hover:bg-gray-700/40 transition cursor-pointer group">
+                    <div className="w-10 h-10 rounded-full bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-200 font-black text-sm shrink-0">
+                      {athlete.name.charAt(0).toUpperCase()}
                     </div>
-                    <div className="flex items-center gap-3">
-                      <RiskBadge risk={risk?.risk_level} checkedIn={checkedIn} />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-white group-hover:text-indigo-300 transition truncate">{athlete.name}</p>
+                      <p className="text-gray-400 text-sm mt-0.5">
+                        <SportIcon sport={athlete.sport} /> {athlete.sport}{athlete.age ? `, age ${athlete.age}` : ''}
+                      </p>
+                      {todays.data && <p className={`text-sm sm:hidden ${inToday ? 'text-emerald-400' : 'text-gray-400'}`}>{inToday ? 'Checked in' : 'No check-in today'}</p>}
+                    </div>
+                    {todays.data && <span className={`hidden sm:block w-40 text-sm ${inToday ? 'text-emerald-400' : 'text-gray-400'}`}>{inToday ? 'Checked in' : 'No check-in today'}</span>}
+                    {!isGym && <span className="hidden md:block w-32 text-sm text-gray-300">{risk?.injury_risk_score != null && `Injury risk ${risk.injury_risk_score}`}</span>}
+                    <div className="flex flex-col sm:flex-row items-end sm:items-center sm:justify-end gap-2 shrink-0 sm:w-52">
+                      {levelOf(athlete.name) !== 'unknown' && <RiskBadge risk={levelOf(athlete.name)} />}
                       <button
                         onClick={e => { e.stopPropagation(); setConfirmDelete({ id: athlete.id, name: athlete.name }); }}
-                        disabled={deletingId === athlete.id}
-                        className="text-gray-600 hover:text-red-400 disabled:text-gray-700 text-xs border border-gray-700 hover:border-red-500/50 px-3 py-1.5 rounded-lg transition opacity-0 group-hover:opacity-100">
-                        {deletingId === athlete.id ? '...' : 'Remove'}
+                        disabled={deletingId === athlete.id} aria-label={`Remove ${athlete.name}`}
+                        className="text-gray-400 hover:text-red-400 disabled:text-gray-600 text-xs font-bold border border-gray-600 hover:border-red-500/50 px-3 py-1.5 rounded-lg transition">
+                        {deletingId === athlete.id ? 'Removing' : 'Remove'}
                       </button>
                     </div>
                   </div>
@@ -360,7 +360,7 @@ function AthleteList() {
           <ConfirmModal name={confirmDelete.name} isGym={isGym} onConfirm={handleDeleteConfirmed} onCancel={() => setConfirmDelete(null)} />
         )}
       </div>
-    </div>
+    </CoachShell>
   );
 }
 

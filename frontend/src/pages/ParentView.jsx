@@ -38,7 +38,7 @@ function HomeRecovery({ child, name, params, hasHistory }) {
         </div>
         {!plan && (
           <button type="button" disabled={!hasHistory || advice.loading} onClick={() => (advice.failed ? advice.reload() : setAsked(true))}
-            className="bg-emerald-600 hover:bg-emerald-500 disabled:bg-gray-700 disabled:text-gray-400 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition">
+            className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-400 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition">
             {advice.loading ? 'Writing it...' : advice.failed ? 'Try again' : 'Get advice'}
           </button>
         )}
@@ -133,7 +133,7 @@ export default function ParentView() {
                       {ready != null && <circle className="ring-draw" cx="40" cy="40" r="34" fill="none" stroke={readyFill(ready)} strokeWidth="6" strokeLinecap="round"
                         strokeDasharray={ROUND} strokeDashoffset={ROUND * (1 - ready / 100)} />}
                     </svg>
-                    <span className={`absolute inset-0 flex items-center justify-center text-4xl font-black ${ready != null ? readyText(ready) : 'text-gray-500'}`}>{ready != null ? <Figure value={ready} /> : '–'}</span>
+                    <span className={`absolute inset-0 flex items-center justify-center text-4xl font-black ${ready != null ? readyText(ready) : 'text-gray-400'}`}>{ready != null ? <Figure value={ready} /> : '–'}</span>
                   </div>
                   <div className="md:hidden"><p className="text-xl font-black">{SAYS[risk] || 'Working it out'}</p><p className="text-gray-400 text-sm">out of 100</p></div>
                 </div>
@@ -157,10 +157,10 @@ export default function ParentView() {
                 return (
                   <div key={m.key} className="glow bg-gray-800 rounded-2xl p-5 border border-gray-700">
                     <p className="text-gray-400 text-sm font-bold">{m.label}</p>
-                    <p className={`text-4xl font-black mt-1 ${m.color}`}><Figure value={now} /><span className="text-gray-500 text-base font-bold">/10</span></p>
+                    <p className={`text-4xl font-black mt-1 ${m.color}`}><Figure value={now} /><span className="text-gray-400 text-base font-bold">/10</span></p>
                     <div className="h-1.5 bg-gray-700/60 rounded-full overflow-hidden mt-3"><div className="bar-grow h-full rounded-full" style={{ width: `${now * 10}%`, backgroundColor: m.track }} /></div>
                     <p className="text-gray-300 text-sm mt-3">{wordFor(m, now)}</p>
-                    {d != null && <p className={`text-xs font-bold mt-0.5 ${d === 0 ? 'text-gray-500' : good ? 'text-emerald-400' : 'text-amber-400'}`}>{d === 0 ? 'Same as last time' : `${d > 0 ? '+' : '−'}${Math.abs(d)} since last time`}</p>}
+                    {d != null && <p className={`text-xs font-bold mt-0.5 ${d === 0 ? 'text-gray-400' : good ? 'text-emerald-400' : 'text-amber-400'}`}>{d === 0 ? 'Same as last time' : `${d > 0 ? '+' : '−'}${Math.abs(d)} since last time`}</p>}
                   </div>
                 );
               })}
@@ -227,7 +227,7 @@ export default function ParentView() {
             <section className={CARD}>
               <div className="flex items-end justify-between gap-3 mb-3">
                 <h2 className={HEAD}>Check-ins</h2>
-                <span className="flex gap-4 text-gray-400 text-[11px] font-bold" aria-hidden="true">{['En', 'Sl', 'So', 'Mo'].map((t) => <span key={t} className="w-6 text-center">{t}</span>)}</span>
+                <span className="flex gap-4 text-gray-400 text-xs font-bold" aria-hidden="true">{['En', 'Sl', 'So', 'Mo'].map((t) => <span key={t} className="w-6 text-center">{t}</span>)}</span>
               </div>
               <ul className="divide-y divide-gray-700/60">
                 {checkins.slice(0, all ? 30 : 4).map((c) => (

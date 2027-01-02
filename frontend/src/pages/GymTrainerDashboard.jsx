@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import CoachShell from '../components/common/CoachShell';
 import Title from '../components/motion/Title';
 import api from '../api';
 import { useLive } from '../data';
@@ -24,7 +25,7 @@ const LiveIndicator = () => {
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
         <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
       </span>
-      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Live · {time}</span>
+      <span className="text-xs font-bold text-gray-400">Live · {time}</span>
     </div>
   );
 };
@@ -46,7 +47,7 @@ const PILL_COLORS = {
 };
 
 const ACTIVE_CLS = {
-  purple: 'border-purple-500/70 bg-purple-500/15 text-purple-300',
+  purple: 'border-indigo-500/70 bg-indigo-500/15 text-indigo-300',
   blue:   'border-blue-500/70 bg-blue-500/15 text-blue-300',
   green:  'border-green-500/70 bg-green-500/15 text-green-300',
   amber:  'border-amber-500/70 bg-amber-500/15 text-amber-300',
@@ -60,7 +61,7 @@ function PillGroup({ options, value, onChange, multi = false }) {
     <div className="flex gap-2 flex-wrap">
       {options.map(opt => {
         const active = multi ? value.includes(opt) : value === opt;
-        const cls = active ? ACTIVE_CLS[PILL_COLORS[opt] || 'purple'] : 'border-gray-700 text-gray-500 hover:border-gray-600';
+        const cls = active ? ACTIVE_CLS[PILL_COLORS[opt] || 'purple'] : 'border-gray-700 text-gray-400 hover:border-gray-600';
         return (
           <button
             key={opt}
@@ -130,70 +131,70 @@ export function GymLogModal({ member, academyId, onClose, onSaved }) {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h3 className="text-white font-black text-xl">Log Session</h3>
-            <p className="text-gray-500 text-sm mt-0.5">{member.name}</p>
+            <p className="text-gray-400 text-sm mt-0.5">{member.name}</p>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-white text-xl leading-none">✕</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-white text-xl leading-none">✕</button>
         </div>
 
         <div className="space-y-5">
           <div>
-            <p className="text-gray-400 text-xs font-black uppercase tracking-widest mb-2.5">
+            <p className="text-gray-400 text-xs font-black mb-2.5">
               Body Part Trained <span className="text-red-400">*</span>
             </p>
             <div className="flex flex-wrap gap-2">
               {MUSCLE_OPTIONS.map(mg => (
                 <button key={mg} type="button" onClick={() => toggleMuscle(mg)}
-                  className={`px-4 py-2 rounded-xl text-sm font-bold border transition-colors ${muscles.includes(mg) ? ACTIVE_CLS.blue : 'border-gray-700 text-gray-500 hover:border-gray-600'}`}>
+                  className={`px-4 py-2 rounded-xl text-sm font-bold border transition-colors ${muscles.includes(mg) ? ACTIVE_CLS.blue : 'border-gray-700 text-gray-400 hover:border-gray-600'}`}>
                   {mg}
                 </button>
               ))}
             </div>
-            {!muscles.length && <p className="text-gray-600 text-[10px] mt-1.5">Select at least one</p>}
+            {!muscles.length && <p className="text-gray-400 text-xs mt-1.5">Select at least one</p>}
           </div>
 
           <div>
-            <p className="text-gray-400 text-xs font-black uppercase tracking-widest mb-2.5">
+            <p className="text-gray-400 text-xs font-black mb-2.5">
               Workout Type <span className="text-red-400">*</span>
-              <span className="text-gray-600 font-bold normal-case tracking-normal"> · pick one or more</span>
+              <span className="text-gray-400 font-bold normal-case tracking-normal"> · pick one or more</span>
             </p>
             <PillGroup options={WORKOUT_TYPES} value={workoutTypes} onChange={setWorkoutTypes} multi />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-gray-400 text-xs font-black uppercase tracking-widest mb-2.5">Duration</p>
+              <p className="text-gray-400 text-xs font-black mb-2.5">Duration</p>
               <div className="flex flex-wrap gap-2">
                 {DURATIONS.map(d => (
                   <button key={d} type="button" onClick={() => setDuration(d)}
-                    className={`px-4 py-2 rounded-xl text-sm font-bold border transition-colors ${duration === d ? ACTIVE_CLS.green : 'border-gray-700 text-gray-500 hover:border-gray-600'}`}>
+                    className={`px-4 py-2 rounded-xl text-sm font-bold border transition-colors ${duration === d ? ACTIVE_CLS.green : 'border-gray-700 text-gray-400 hover:border-gray-600'}`}>
                     {d}m
                   </button>
                 ))}
               </div>
             </div>
             <div>
-              <p className="text-gray-400 text-xs font-black uppercase tracking-widest mb-2.5">Intensity</p>
+              <p className="text-gray-400 text-xs font-black mb-2.5">Intensity</p>
               <PillGroup options={INTENSITIES} value={intensity} onChange={setIntensity} />
             </div>
           </div>
 
           <div>
-            <p className="text-gray-400 text-xs font-black uppercase tracking-widest mb-2.5">Weight vs Last Session</p>
+            <p className="text-gray-400 text-xs font-black mb-2.5">Weight vs Last Session</p>
             <PillGroup options={PROGRESSIONS} value={progression} onChange={setProgression} />
           </div>
 
           <div>
-            <p className="text-gray-400 text-xs font-black uppercase tracking-widest mb-2.5">Goal Progress</p>
+            <p className="text-gray-400 text-xs font-black mb-2.5">Goal Progress</p>
             <PillGroup options={GOAL_PROGRESS} value={goalProgress} onChange={setGoalProgress} />
           </div>
 
           <div>
-            <p className="text-gray-400 text-xs font-black uppercase tracking-widest mb-2.5">
-              Trainer Notes <span className="text-gray-600 font-normal normal-case tracking-normal">(optional)</span>
+            <p className="text-gray-400 text-xs font-black mb-2.5">
+              Trainer Notes <span className="text-gray-400 font-normal normal-case tracking-normal">(optional)</span>
             </p>
             <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
               placeholder="PB hit, form issue, injury flag, anything to remember..."
-              className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-purple-500/50 transition resize-none text-sm" />
+              className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500/50 transition resize-none text-sm" />
           </div>
         </div>
 
@@ -204,7 +205,7 @@ export function GymLogModal({ member, academyId, onClose, onSaved }) {
         )}
 
         <button onClick={handleSave} disabled={saving || !muscles.length || !workoutTypes.length}
-          className="w-full mt-7 bg-purple-600 hover:bg-purple-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-4 rounded-xl font-black text-base transition">
+          className="w-full mt-7 bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-4 rounded-xl font-black text-base transition">
           {saving ? 'Saving...' : 'Save Session ✓'}
         </button>
       </div>
@@ -221,12 +222,11 @@ export default function GymTrainerDashboard() {
   const [attendance, setAttendance]         = useState({});
   const [markingAtt, setMarkingAtt]         = useState({});
   const [logModal, setLogModal]             = useState(null);
-  const [menuOpen, setMenuOpen]             = useState(false);
   const [showPassword, setShowPassword]     = useState(false);
   const [firstPassword, setFirstPassword]   = useState(usesFirstPassword);
 
   const now = new Date();
-  const dateLabel = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
+  const dateLabel = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
   const here = { academy_id: academyId };
   const squad = useLive('/athletes', here, { every: 60000 });
@@ -250,18 +250,6 @@ export default function GymTrainerDashboard() {
   }, [marks.data]);
 
   useEffect(() => { if (!academyId) navigate('/'); }, [academyId, navigate]);
-
-  const handleLogout = () => {
-    // Match the sport dashboard: sign out of the trainer session but stay inside
-    // the academy, so Logout lands on the academy portal rather than kicking the
-    // user all the way out to academy selection.
-    Object.keys(sessionStorage).forEach(key => {
-      if (key.startsWith('unlocked_')) sessionStorage.removeItem(key);
-    });
-    ['role', 'athleteName', 'athleteSport', 'coachSport', 'parentChildName', 'userId', 'coachId', 'coachFirstPassword']
-      .forEach(k => localStorage.removeItem(k));
-    navigate('/login');
-  };
 
   const markAttendance = async (member, status) => {
     const key = norm(member.name);
@@ -294,91 +282,26 @@ export default function GymTrainerDashboard() {
   const sessionsLoggedToday = trainerLogs.filter(l => (l.created_at || '').slice(0, 10) === todayStr).length;
 
   if (loading) return (
-    <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-      <div className="w-8 h-8 border-2 border-purple-500/30 border-t-purple-500 rounded-full animate-spin" />
-    </div>
+    <CoachShell current="home" onPassword={() => setShowPassword(true)}>
+      <div className="flex justify-center py-32"><div className="w-8 h-8 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" /></div>
+    </CoachShell>
   );
 
   if (squad.failed) return (
-    <div className="min-h-screen bg-gray-900 p-4 md:p-8 flex items-center justify-center"><DidntLoad what="Your members" onRetry={squad.reload} /></div>
+    <CoachShell current="home"><DidntLoad what="Your members" onRetry={squad.reload} /></CoachShell>
   );
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
+    <CoachShell current="home" onPassword={() => setShowPassword(true)}>
       <div className="page-enter max-w-6xl mx-auto">
 
         {/* ── Header ── */}
         <div className="mb-8">
-          <div className="flex items-start justify-between gap-3 mb-3">
-            <div>
-              <div className="flex items-center gap-3 flex-wrap mb-1">
-                <Title className="text-2xl sm:text-4xl font-black tracking-tight">AthleteIQ</Title>
-                <LiveIndicator />
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full">
-                  Trainer
-                </span>
-                <span className="bg-gray-800 border border-gray-700 text-gray-400 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">
-                  {getAcademyName()}
-                </span>
-              </div>
-              <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mt-1">{dateLabel}</p>
-            </div>
-
-            {/* Mobile hamburger */}
-            <button onClick={() => setMenuOpen(o => !o)}
-              className="sm:hidden flex flex-col gap-1.5 p-2 rounded-xl bg-gray-800 border border-gray-700 shrink-0 mt-1">
-              <span className={`block w-5 h-0.5 bg-gray-400 transition-transform ${menuOpen ? 'rotate-45 translate-y-2' : ''}`} />
-              <span className={`block w-5 h-0.5 bg-gray-400 transition-opacity ${menuOpen ? 'opacity-0' : ''}`} />
-              <span className={`block w-5 h-0.5 bg-gray-400 transition-transform ${menuOpen ? '-rotate-45 -translate-y-2' : ''}`} />
-            </button>
+          <div className="flex items-center gap-3 flex-wrap mb-1">
+            <Title className="text-3xl sm:text-4xl font-black tracking-tight">Today</Title>
+            <LiveIndicator />
           </div>
-
-          {/* Desktop nav */}
-          <div className="hidden sm:flex gap-2 flex-wrap">
-            <Link to="/athletes"
-              className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
-              Manage Members
-            </Link>
-            <Link to="/gym-training-log"
-              className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
-              📒 Training Log
-            </Link>
-            <Link to="/session-planner"
-              className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
-              📋 Session Planner
-            </Link>
-            <Link to="/meditation"
-              className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
-              🧘 Meditate
-            </Link>
-            <Link to="/messages"
-              className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
-              💬 Messages
-            </Link>
-            <button onClick={() => setShowPassword(true)}
-              className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
-              🔒 Password
-            </button>
-            <button onClick={handleLogout}
-              className="text-rose-500 font-bold px-4 py-2.5 rounded-xl text-xs hover:bg-rose-500/10 transition-all">
-              Logout
-            </button>
-          </div>
-
-          {/* Mobile menu */}
-          {menuOpen && (
-            <div className="sm:hidden mt-3 flex flex-col gap-2">
-              <Link to="/athletes" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>Manage Members</Link>
-              <Link to="/gym-training-log" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>📒 Training Log</Link>
-              <Link to="/session-planner" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>📋 Session Planner</Link>
-              <Link to="/meditation" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>🧘 Meditate</Link>
-              <Link to="/messages" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>💬 Messages</Link>
-              <button onClick={() => { setShowPassword(true); setMenuOpen(false); }} className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center">🔒 Password</button>
-              <button onClick={handleLogout} className="text-rose-500 font-bold px-5 py-3 rounded-xl text-sm border border-rose-500/20">Logout</button>
-            </div>
-          )}
+          <p className="text-gray-400 text-sm">{dateLabel}, {getAcademyName()}</p>
         </div>
 
         {firstPassword && <FirstPasswordNotice onChange={() => setShowPassword(true)} />}
@@ -391,23 +314,23 @@ export default function GymTrainerDashboard() {
           <StatCard label="Total Members"    value={members.length}  color="text-white" />
           <StatCard label="Checked In Today" value={checkedInToday}  color="text-emerald-400" />
           <StatCard label="Absent Today"     value={absentToday}     color="text-rose-400" />
-          <StatCard label="Sessions Logged"  value={sessionsLoggedToday} color="text-purple-400" />
+          <StatCard label="Sessions Logged"  value={sessionsLoggedToday} color="text-indigo-400" />
         </div>
 
         {/* ── Members List ── */}
         <div className="mb-4">
           <h2 className="text-white font-black text-xl tracking-tight">
-            MEMBERS{' '}
-            <span className="text-gray-600 font-bold text-sm">{members.length} members · {checkedInToday} checked in</span>
+            Members{' '}
+            <span className="text-gray-400 font-bold text-sm">{members.length} members · {checkedInToday} checked in</span>
           </h2>
         </div>
 
         {members.length === 0 ? (
           <div className="bg-gray-800 border border-gray-700 rounded-2xl p-12 text-center">
             <p className="text-gray-400 font-bold mb-2">No members yet</p>
-            <p className="text-gray-600 text-sm mb-6">Add your first gym member to get started.</p>
+            <p className="text-gray-400 text-sm mb-6">Add your first gym member to get started.</p>
             <Link to="/athletes"
-              className="bg-purple-600 hover:bg-purple-500 text-white px-6 py-3 rounded-xl font-bold text-sm transition">
+              className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 rounded-xl font-bold text-sm transition">
               Add Members →
             </Link>
           </div>
@@ -424,7 +347,7 @@ export default function GymTrainerDashboard() {
               const goalColor = trainerLog?.goal_progress === 'On Track' ? 'text-emerald-400'
                 : trainerLog?.goal_progress === 'Progressing' ? 'text-blue-400'
                 : trainerLog?.goal_progress === 'Needs Attention' ? 'text-amber-400'
-                : 'text-gray-500';
+                : 'text-gray-400';
 
               return (
                 <div key={member.id}
@@ -436,14 +359,14 @@ export default function GymTrainerDashboard() {
                       className="flex items-center gap-3 min-w-0 cursor-pointer group"
                       onClick={() => navigate(`/athlete/${encodeURIComponent(member.name)}`)}
                     >
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 font-black text-lg shrink-0">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 font-black text-lg shrink-0">
                         {member.name[0]}
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-base sm:text-lg font-black text-white truncate group-hover:text-purple-400 transition-colors">
+                        <h3 className="text-base sm:text-lg font-black text-white truncate group-hover:text-indigo-400 transition-colors">
                           {member.name}
                         </h3>
-                        <p className="text-gray-500 text-xs font-bold uppercase mt-0.5">
+                        <p className="text-gray-400 text-xs font-bold mt-0.5">
                           Gym Member{member.sport ? ` · ${member.sport}` : ''}{member.age ? ` · Age ${member.age}` : ''}
                         </p>
                       </div>
@@ -454,17 +377,17 @@ export default function GymTrainerDashboard() {
                           <p className={`text-xl sm:text-2xl font-black ${goalColor}`}>
                             {trainerLog.goal_progress === 'On Track' ? '✓' : trainerLog.goal_progress === 'Progressing' ? '↑' : '!'}
                           </p>
-                          <p className="text-[10px] text-gray-500 font-bold uppercase">
+                          <p className="text-xs text-gray-400 font-bold">
                             {trainerLog.goal_progress === 'On Track' ? 'On Track' : trainerLog.goal_progress === 'Progressing' ? 'Progress' : 'Attention'}
                           </p>
                         </div>
                       )}
                       {isCheckedIn ? (
-                        <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg">
+                        <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-black px-2.5 py-1 rounded-lg">
                           ✓ Checked In
                         </span>
                       ) : (
-                        <span className="bg-gray-700/30 border border-gray-700 text-gray-500 text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg">
+                        <span className="bg-gray-700/30 border border-gray-700 text-gray-400 text-xs font-black px-2.5 py-1 rounded-lg">
                           Not Checked In
                         </span>
                       )}
@@ -481,7 +404,7 @@ export default function GymTrainerDashboard() {
                         { label: 'Mood',     val: checkin?.mood,     color: 'bg-amber-500' },
                       ].map(m => (
                         <div key={m.label} className="bg-gray-900/50 rounded-xl p-3 border border-gray-700/50">
-                          <div className="flex justify-between text-[10px] font-bold uppercase text-gray-500 mb-1.5">
+                          <div className="flex justify-between text-xs font-bold text-gray-400 mb-1.5">
                             <span>{m.label}</span>
                             <span className="text-gray-400">{m.val != null ? `${m.val}/10` : '—'}</span>
                           </div>
@@ -496,8 +419,8 @@ export default function GymTrainerDashboard() {
                     </div>
                   ) : (
                     <div className="bg-gray-900/50 rounded-xl px-4 py-3 mb-4 border border-dashed border-gray-700 flex items-center gap-3">
-                      <span className="text-gray-600">⏳</span>
-                      <p className="text-gray-500 text-xs">No check-in today — remind {member.name.split(' ')[0]}.</p>
+                      <span className="text-gray-400">⏳</span>
+                      <p className="text-gray-400 text-xs">No check-in today — remind {member.name.split(' ')[0]}.</p>
                     </div>
                   )}
 
@@ -506,38 +429,38 @@ export default function GymTrainerDashboard() {
 
                   {/* ── Attendance row ── */}
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">Attendance:</span>
+                    <span className="text-gray-400 text-xs font-bold">Attendance:</span>
                     <button onClick={() => markAttendance(member, 'present')} disabled={marking}
-                      className={`text-[10px] font-black px-3 py-1 rounded-lg border transition ${attStatus === 'present' ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400' : 'border-gray-700 text-gray-600 hover:border-emerald-500/40 hover:text-emerald-400'}`}>
+                      className={`text-xs font-black px-3 py-1 rounded-lg border transition ${attStatus === 'present' ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400' : 'border-gray-700 text-gray-400 hover:border-emerald-500/40 hover:text-emerald-400'}`}>
                       ✓ Present
                     </button>
                     <button onClick={() => markAttendance(member, 'absent')} disabled={marking}
-                      className={`text-[10px] font-black px-3 py-1 rounded-lg border transition ${attStatus === 'absent' ? 'bg-rose-500/20 border-rose-500/40 text-rose-400' : 'border-gray-700 text-gray-600 hover:border-rose-500/40 hover:text-rose-400'}`}>
+                      className={`text-xs font-black px-3 py-1 rounded-lg border transition ${attStatus === 'absent' ? 'bg-rose-500/20 border-rose-500/40 text-rose-400' : 'border-gray-700 text-gray-400 hover:border-rose-500/40 hover:text-rose-400'}`}>
                       ✗ Absent
                     </button>
                     {attStatus && (
-                      <span className={`text-[10px] font-black uppercase tracking-widest ${attStatus === 'present' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      <span className={`text-xs font-black ${attStatus === 'present' ? 'text-emerald-400' : 'text-rose-400'}`}>
                         {attStatus === 'present' ? '✓ Marked Present' : '✗ Marked Absent'}
                       </span>
                     )}
-                    {marking && <span className="text-gray-600 text-[10px]">saving...</span>}
+                    {marking && <span className="text-gray-400 text-xs">saving...</span>}
                   </div>
 
                   {/* ── Last session pills (equivalent of ACWR + baseline row) ── */}
                   {trainerLog && (
                     <div className="flex items-center gap-3 flex-wrap mt-3">
                       {trainerLog.workout_type && (
-                        <span className="text-[10px] font-bold text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-lg">
+                        <span className="text-xs font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-lg">
                           {trainerLog.workout_type}
                         </span>
                       )}
                       {trainerLog.session_duration && (
-                        <span className="text-[10px] font-bold text-gray-400 bg-gray-900 border border-gray-700 px-2 py-0.5 rounded-lg">
+                        <span className="text-xs font-bold text-gray-400 bg-gray-900 border border-gray-700 px-2 py-0.5 rounded-lg">
                           {trainerLog.session_duration} min
                         </span>
                       )}
                       {trainerLog.intensity && (
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border ${
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-lg border ${
                           trainerLog.intensity === 'Intense' ? 'text-rose-400 bg-rose-500/10 border-rose-500/20'
                           : trainerLog.intensity === 'Moderate' ? 'text-amber-400 bg-amber-500/10 border-amber-500/20'
                           : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
@@ -546,7 +469,7 @@ export default function GymTrainerDashboard() {
                         </span>
                       )}
                       {trainerLog.muscle_groups?.map(mg => (
-                        <span key={mg} className="text-[10px] font-bold text-gray-400 bg-gray-800 border border-gray-700 px-2 py-0.5 rounded-lg">
+                        <span key={mg} className="text-xs font-bold text-gray-400 bg-gray-800 border border-gray-700 px-2 py-0.5 rounded-lg">
                           {mg}
                         </span>
                       ))}
@@ -555,7 +478,7 @@ export default function GymTrainerDashboard() {
 
                   {/* ── Log Session button ── */}
                   <button onClick={() => setLogModal(member)}
-                    className="w-full mt-3 border border-purple-500/40 text-purple-400 hover:bg-purple-500/10 py-2 rounded-xl text-xs font-black transition">
+                    className="w-full mt-3 border border-indigo-500/40 text-indigo-400 hover:bg-indigo-500/10 py-2 rounded-xl text-xs font-black transition">
                     + Log Session
                   </button>
                 </div>
@@ -574,6 +497,6 @@ export default function GymTrainerDashboard() {
           onSaved={fetchData}
         />
       )}
-    </div>
+    </CoachShell>
   );
 }

@@ -258,7 +258,7 @@ function Login() {
               {isGym ? 'Member Portal' : 'Athlete Portal'}
             </button>
             <button onClick={() => openRole('coach')}
-              className="btn-primary bg-blue-600 text-white px-5 py-2 rounded-xl text-sm font-semibold">
+              className="btn-primary bg-indigo-600 text-white px-5 py-2 rounded-xl text-sm font-semibold">
               {isGym ? 'Trainer Login' : 'Coach Login'}
             </button>
           </div>
@@ -278,7 +278,7 @@ function Login() {
         {/* Mobile dropdown */}
         <div className={`mobile-menu body-font${menuOpen ? ' open' : ''}`}>
           <button onClick={() => openRole('coach')}
-            className="btn-primary bg-blue-600 text-white px-5 py-3 rounded-xl text-sm font-semibold w-full text-center">
+            className="btn-primary bg-indigo-600 text-white px-5 py-3 rounded-xl text-sm font-semibold w-full text-center">
             {isGym ? '🏋️‍♂️ Trainer Login' : '🧑‍💼 Coach Login'}
           </button>
           <button onClick={() => openRole('athlete')}
@@ -300,8 +300,8 @@ function Login() {
       {/* Marquee */}
       <div className="relative z-10 border-b border-white/5 py-2 overflow-hidden">
         <div className="marquee-track text-xs text-gray-600 uppercase tracking-widest" style={{ display: 'flex', gap: '3rem' }}>
-          {['Daily Wellness Tracking', 'AI Powered Insights', 'Injury Prevention', 'Ready to Train Scores', 'Performance Analytics', 'Real-time Monitoring', 'Squad Management', 'Recovery Optimization',
-            'Daily Wellness Tracking', 'AI Powered Insights', 'Injury Prevention', 'Ready to Train Scores', 'Performance Analytics', 'Real-time Monitoring', 'Squad Management', 'Recovery Optimization'].map((t, i) => (
+          {['Daily Wellness Tracking', 'AI Powered Insights', 'Injury Signals', 'Ready to Train Scores', 'Performance Analytics', 'Real-time Monitoring', 'Squad Management', 'Recovery Optimization',
+            'Daily Wellness Tracking', 'AI Powered Insights', 'Injury Signals', 'Ready to Train Scores', 'Performance Analytics', 'Real-time Monitoring', 'Squad Management', 'Recovery Optimization'].map((t, i) => (
               <span key={i} className="whitespace-nowrap flex items-center gap-3">
                 <span className="w-1 h-1 bg-blue-500 rounded-full inline-block" />
                 {t}
@@ -333,7 +333,7 @@ function Login() {
             </p>
             <div className="hero-cta flex gap-4 flex-wrap">
               <button onClick={() => openRole('coach')}
-                className="btn-primary bg-blue-600 text-white px-8 py-4 rounded-2xl font-semibold body-font text-sm">
+                className="btn-primary bg-indigo-600 text-white px-8 py-4 rounded-2xl font-semibold body-font text-sm">
                 {isGym ? 'Start as Trainer →' : 'Start as Coach →'}
               </button>
               <button onClick={() => openRole('athlete')}
@@ -352,8 +352,7 @@ function Login() {
                   <p className="text-xl tracking-wide">WELLNESS OVERVIEW</p>
                 </div>
                 <span className="flex items-center gap-1.5 bg-green-500/10 text-green-400 text-xs px-3 py-1 rounded-full body-font">
-                  <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
-                  Live
+                  Example
                 </span>
               </div>
               {[
@@ -393,13 +392,13 @@ function Login() {
         <div className="max-w-7xl mx-auto section-px stats-grid"
           style={{ paddingLeft: '2.5rem', paddingRight: '2.5rem', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '2rem', textAlign: 'center' }}>
           {[
-            { val: '2x', label: 'Faster Recovery', color: 'text-blue-400' },
-            { val: '98%', label: 'Check-in Rate', color: 'text-green-400' },
-            { val: 'AI', label: 'Daily Insights', color: 'text-purple-400' },
-            { val: '0', label: 'Preventable Injuries', color: 'text-yellow-400' },
-          ].map(({ val, label, color }) => (
+            { val: '30 sec', label: 'Per check-in' },
+            { val: '0 to 100', label: 'Ready to train score' },
+            { val: 'Every day', label: 'Advice from the check-in' },
+            { val: 'No', label: 'Wearables needed' },
+          ].map(({ val, label }) => (
             <div key={label}>
-              <p className={`text-4xl tracking-wider ${color}`}>{val}</p>
+              <p className="text-4xl tracking-wider text-white">{val}</p>
               <p className="text-gray-500 text-xs uppercase tracking-widest body-font mt-2">{label}</p>
             </div>
           ))}
@@ -416,7 +415,7 @@ function Login() {
         <div className="features-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.25rem' }}>
           {[
             { icon: '📊', title: 'REAL-TIME DASHBOARD', desc: "See every athlete's wellness the moment they check in. Energy, sleep, soreness — all in one view." },
-            { icon: '🤖', title: 'AI COACHING INSIGHTS', desc: "Claude AI analyzes your squad and tells you who needs rest and who's ready to go hard." },
+            { icon: '🤖', title: 'AI COACHING INSIGHTS', desc: "Reads each check-in and suggests who may need rest and who is ready to train." },
             { icon: '⚡', title: '30-SECOND CHECK-IN', desc: 'Athletes submit wellness data in under a minute. Simple sliders, zero friction.' },
             { icon: '🚨', title: 'INJURY RISK ALERTS', desc: 'Get flagged automatically when an athlete shows signs of overtraining.' },
             { icon: '📈', title: 'PERFORMANCE TRENDS', desc: 'Track wellness across weeks and months to optimize your training cycles.' },
@@ -452,7 +451,7 @@ function Login() {
                 <li key={item} className="flex items-center gap-2"><span className="text-blue-400">→</span> {item}</li>
               ))}
             </ul>
-            <button className="btn-primary bg-blue-600 text-white px-6 py-3 rounded-xl text-sm body-font font-semibold w-full">
+            <button className="btn-primary bg-indigo-600 text-white px-6 py-3 rounded-xl text-sm body-font font-semibold w-full">
               {isGym ? 'Trainer Login →' : 'Login as Coach →'}
             </button>
           </div>
@@ -474,7 +473,7 @@ function Login() {
                 <li key={item} className="flex items-center gap-2"><span className="text-green-400">→</span> {item}</li>
               ))}
             </ul>
-            <button className="btn-primary bg-green-600 text-white px-6 py-3 rounded-xl text-sm body-font font-semibold w-full">
+            <button className="btn-primary bg-indigo-600 text-white px-6 py-3 rounded-xl text-sm body-font font-semibold w-full">
               {isGym ? 'Member Check-in →' : 'Athlete Check-in →'}
             </button>
           </div>
@@ -492,7 +491,7 @@ function Login() {
                   <li key={item} className="flex items-center gap-2"><span className="text-purple-400">→</span> {item}</li>
                 ))}
               </ul>
-              <button className="btn-primary bg-purple-600 text-white px-6 py-3 rounded-xl text-sm body-font font-semibold w-full">
+              <button className="btn-primary bg-indigo-600 text-white px-6 py-3 rounded-xl text-sm body-font font-semibold w-full">
                 Parent View →
               </button>
             </div>
@@ -536,7 +535,7 @@ function Login() {
                   onChange={(e) => { setAthleteName(e.target.value); setError(''); }}
                   onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
                   placeholder="Full name" autoFocus
-                  className="w-full bg-gray-900 border border-white/10 rounded-2xl px-5 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-purple-500/50 transition body-font text-sm"
+                  className="w-full bg-gray-900 border border-white/10 rounded-2xl px-5 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-indigo-500/50 transition body-font text-sm"
                 />
 
               </div>
@@ -577,7 +576,7 @@ function Login() {
             )}
 
             <button onClick={handleLogin} disabled={busy}
-              className={`btn-primary w-full py-4 rounded-2xl font-semibold body-font text-sm text-white ${role === 'coach' ? 'bg-blue-600' : role === 'athlete' ? 'bg-green-600' : 'bg-purple-600'}`}>
+              className="btn-primary w-full py-4 rounded-2xl font-semibold body-font text-sm text-white bg-indigo-600">
               {busy ? 'Signing in...' : role === 'coach' ? 'Access Dashboard →' : role === 'athlete' ? (isGym ? 'Enter as Member →' : 'Log in →') : 'View My Child →'}
             </button>
 

@@ -10,7 +10,7 @@ import StatCard from '../components/common/StatCard';
 import RiskBadge from '../components/common/RiskBadge';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import CheckinSignals from '../components/common/CheckinSignals';
-import CoachSidebar from '../components/squad/CoachSidebar';
+import CoachShell from '../components/common/CoachShell';
 import CoachPassword, { FirstPasswordNotice, usesFirstPassword } from '../components/squad/CoachPassword';
 import TeamPerformance from '../components/performance/TeamPerformance';
 import Overview from '../components/squad/Overview';
@@ -39,7 +39,7 @@ const InjuryScorePill = ({ score, riskLevel }) => {
   return (
     <div className={`rounded-lg px-3 py-1.5 border text-center ${bg}`}>
       <p className={`text-lg font-black ${color}`}>{score}</p>
-      <p className="text-[10px] text-gray-500 uppercase font-bold">Injury Risk</p>
+      <p className="text-xs text-gray-400 font-bold">Injury Risk</p>
     </div>
   );
 };
@@ -50,7 +50,7 @@ const LiveIndicator = ({ lastUpdated }) => (
       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
     </span>
-    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+    <span className="text-xs font-bold text-gray-400">
       Live {lastUpdated && `· ${lastUpdated}`}
     </span>
   </div>
@@ -71,7 +71,7 @@ function PillGroup({ options, value, onChange, colors }) {
         const active = value === opt;
         const c = colorMap[opt] || 'purple';
         const activeClass = {
-          purple: 'border-purple-500/70 bg-purple-500/15 text-purple-300',
+          purple: 'border-indigo-500/70 bg-indigo-500/15 text-indigo-300',
           blue:   'border-blue-500/70 bg-blue-500/15 text-blue-300',
           green:  'border-green-500/70 bg-green-500/15 text-green-300',
           amber:  'border-amber-500/70 bg-amber-500/15 text-amber-300',
@@ -79,7 +79,7 @@ function PillGroup({ options, value, onChange, colors }) {
         }[c];
         return (
           <button key={opt} type="button" onClick={() => onChange(opt)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${active ? activeClass : 'border-gray-700 text-gray-500 hover:border-gray-600'}`}>
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${active ? activeClass : 'border-gray-700 text-gray-400 hover:border-gray-600'}`}>
             {opt}
           </button>
         );
@@ -135,50 +135,50 @@ function GymLogModal({ athlete, academyId, onClose, onSaved }) {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h3 className="text-white font-black text-lg">Log Session</h3>
-            <p className="text-gray-500 text-xs mt-0.5">{athlete.name}</p>
+            <p className="text-gray-400 text-xs mt-0.5">{athlete.name}</p>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-white text-xl leading-none">✕</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-white text-xl leading-none">✕</button>
         </div>
 
         <div className="space-y-5">
 
           {/* Body Part / Muscle Groups */}
           <div>
-            <p className="text-gray-400 text-[11px] font-black uppercase tracking-widest mb-2">
+            <p className="text-gray-400 text-xs font-black mb-2">
               Body Part Trained <span className="text-red-400">*</span>
             </p>
             <div className="flex flex-wrap gap-2">
               {MUSCLE_OPTIONS.map(mg => (
                 <button key={mg} type="button" onClick={() => toggleMuscle(mg)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${muscles.includes(mg) ? 'border-blue-500/70 bg-blue-500/15 text-blue-300' : 'border-gray-700 text-gray-500 hover:border-gray-600'}`}>
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${muscles.includes(mg) ? 'border-indigo-500/70 bg-indigo-500/15 text-indigo-300' : 'border-gray-700 text-gray-400 hover:border-gray-600'}`}>
                   {mg}
                 </button>
               ))}
             </div>
-            {muscles.length === 0 && <p className="text-gray-600 text-[10px] mt-1.5">Select at least one</p>}
+            {muscles.length === 0 && <p className="text-gray-400 text-xs mt-1.5">Select at least one</p>}
           </div>
 
           {/* Workout Type */}
           <div>
-            <p className="text-gray-400 text-[11px] font-black uppercase tracking-widest mb-2">Workout Type</p>
+            <p className="text-gray-400 text-xs font-black mb-2">Workout Type</p>
             <PillGroup options={WORKOUT_TYPES} value={workoutType} onChange={setWorkoutType} colors={{ Strength: 'purple', Cardio: 'blue', HIIT: 'red', Flexibility: 'green', Mobility: 'amber' }} />
           </div>
 
           {/* Duration + Intensity side by side */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-gray-400 text-[11px] font-black uppercase tracking-widest mb-2">Duration</p>
+              <p className="text-gray-400 text-xs font-black mb-2">Duration</p>
               <div className="flex flex-wrap gap-2">
                 {DURATIONS.map(d => (
                   <button key={d} type="button" onClick={() => setDuration(d)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${duration === d ? 'border-green-500/70 bg-green-500/15 text-green-300' : 'border-gray-700 text-gray-500 hover:border-gray-600'}`}>
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${duration === d ? 'border-green-500/70 bg-green-500/15 text-green-300' : 'border-gray-700 text-gray-400 hover:border-gray-600'}`}>
                     {d}m
                   </button>
                 ))}
               </div>
             </div>
             <div>
-              <p className="text-gray-400 text-[11px] font-black uppercase tracking-widest mb-2">Intensity</p>
+              <p className="text-gray-400 text-xs font-black mb-2">Intensity</p>
               <PillGroup options={INTENSITIES} value={intensity} onChange={setIntensity}
                 colors={{ Light: 'green', Moderate: 'amber', Intense: 'red' }} />
             </div>
@@ -186,31 +186,31 @@ function GymLogModal({ athlete, academyId, onClose, onSaved }) {
 
           {/* Weight Progression */}
           <div>
-            <p className="text-gray-400 text-[11px] font-black uppercase tracking-widest mb-2">Weight vs Last Session</p>
+            <p className="text-gray-400 text-xs font-black mb-2">Weight vs Last Session</p>
             <PillGroup options={PROGRESSIONS} value={progression} onChange={setProgression}
               colors={{ Lighter: 'blue', Same: 'amber', Heavier: 'purple' }} />
           </div>
 
           {/* Goal Progress */}
           <div>
-            <p className="text-gray-400 text-[11px] font-black uppercase tracking-widest mb-2">Goal Progress</p>
+            <p className="text-gray-400 text-xs font-black mb-2">Goal Progress</p>
             <PillGroup options={GOAL_PROGRESS} value={goalProgress} onChange={setGoalProgress}
               colors={{ 'On Track': 'green', 'Progressing': 'blue', 'Needs Attention': 'red' }} />
           </div>
 
           {/* Trainer Notes */}
           <div>
-            <p className="text-gray-400 text-[11px] font-black uppercase tracking-widest mb-2">
-              Trainer Notes <span className="text-gray-600 font-normal normal-case tracking-normal">(optional)</span>
+            <p className="text-gray-400 text-xs font-black mb-2">
+              Trainer Notes <span className="text-gray-400 font-normal normal-case tracking-normal">(optional)</span>
             </p>
             <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2}
               placeholder="PB hit, form issue, injury flag, anything to remember..."
-              className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-purple-500/50 transition resize-none text-sm" />
+              className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500/50 transition resize-none text-sm" />
           </div>
         </div>
 
         <button onClick={handleSave} disabled={saving || muscles.length === 0}
-          className="w-full mt-6 bg-purple-600 hover:bg-purple-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-3 rounded-xl font-black text-sm transition">
+          className="w-full mt-6 bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-3 rounded-xl font-black text-sm transition">
           {saving ? 'Saving...' : 'Save Session ✓'}
         </button>
       </div>
@@ -229,8 +229,8 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
     <div className="mb-10">
       <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 flex-wrap">
-          <h2 className="text-xl font-black text-white tracking-tight uppercase">Members</h2>
-          <span className="text-gray-500 text-xs font-medium">{athletes.length} members · {checkedIn} checked in</span>
+          <h2 className="text-xl font-black text-white tracking-tight">Members</h2>
+          <span className="text-gray-400 text-xs font-medium">{athletes.length} members · {checkedIn} checked in</span>
         </div>
       </div>
 
@@ -248,12 +248,12 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
 
               <div className="flex items-start justify-between mb-4 gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 font-black text-lg shrink-0">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 font-black text-lg shrink-0">
                     {athlete.name[0]}
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-base sm:text-lg font-black text-white truncate">{athlete.name}</h3>
-                    <p className="text-gray-500 text-xs font-bold uppercase mt-0.5">
+                    <p className="text-gray-400 text-xs font-bold mt-0.5">
                       Gym Member{athlete.age ? ` · Age ${athlete.age}` : ''}
                     </p>
                   </div>
@@ -262,7 +262,7 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
                   {insight?.score != null && isCheckedIn && (
                     <div className="text-center bg-gray-900 rounded-xl px-1.5 sm:px-3 py-1.5 border border-gray-700">
                       <p className={`text-xl sm:text-2xl font-black ${readyText(insight.score)}`}><Figure value={insight.score} /></p>
-                      <p className="text-[9px] sm:text-[10px] text-gray-500 font-bold uppercase leading-tight">Ready<br />to train</p>
+                      <p className="text-xs sm:text-xs text-gray-400 font-bold leading-tight">Ready<br />to train</p>
                     </div>
                   )}
                   <RiskBadge risk={risk} checkedIn={isCheckedIn} />
@@ -279,7 +279,7 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
                     { label: 'Mood', val: checkin.mood, color: 'bg-amber-500' },
                   ].map(m => (
                     <div key={m.label} className="bg-gray-900/50 rounded-xl p-3 border border-gray-700/50">
-                      <div className="flex justify-between text-[10px] font-bold uppercase text-gray-500 mb-1.5">
+                      <div className="flex justify-between text-xs font-bold text-gray-400 mb-1.5">
                         <span>{m.label}</span><span className="text-gray-400">{m.val}/10</span>
                       </div>
                       <Bar value={m.val} color={m.color} />
@@ -288,26 +288,26 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
                 </div>
               ) : (
                 <div className="bg-gray-900/50 rounded-xl px-4 py-3 mb-4 border border-dashed border-gray-700 flex items-center gap-3">
-                  <span className="text-gray-600">⏳</span>
-                  <p className="text-gray-500 text-xs">No check-in today — remind {athlete.name.split(' ')[0]}.</p>
+                  <span className="text-gray-400">⏳</span>
+                  <p className="text-gray-400 text-xs">No check-in today — remind {athlete.name.split(' ')[0]}.</p>
                 </div>
               )}
 
               {/* Gym workout summary */}
               {checkin && (checkin.workout_type || checkin.session_duration || checkin.muscle_groups?.length > 0) && (
-                <div className="bg-gray-900/60 rounded-xl px-4 py-3 mb-4 border border-purple-500/10 flex flex-wrap gap-3 items-center">
+                <div className="bg-gray-900/60 rounded-xl px-4 py-3 mb-4 border border-indigo-500/10 flex flex-wrap gap-3 items-center">
                   {checkin.workout_type && (
-                    <span className="text-[10px] font-black uppercase tracking-wider text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-1 rounded-lg">
+                    <span className="text-xs font-black text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2 py-1 rounded-lg">
                       {checkin.workout_type}
                     </span>
                   )}
                   {checkin.session_duration && (
-                    <span className="text-[10px] font-bold text-gray-400">{checkin.session_duration} min</span>
+                    <span className="text-xs font-bold text-gray-400">{checkin.session_duration} min</span>
                   )}
                   {checkin.muscle_groups?.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {checkin.muscle_groups.map(mg => (
-                        <span key={mg} className="text-[10px] font-bold text-gray-400 bg-gray-800 border border-gray-700 px-2 py-0.5 rounded-lg">{mg}</span>
+                        <span key={mg} className="text-xs font-bold text-gray-400 bg-gray-800 border border-gray-700 px-2 py-0.5 rounded-lg">{mg}</span>
                       ))}
                     </div>
                   )}
@@ -316,7 +316,7 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
 
               {/* Attendance */}
               <div className="flex items-center gap-2 mb-2 flex-wrap" onClick={e => e.stopPropagation()}>
-                <span className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">Attendance:</span>
+                <span className="text-gray-400 text-xs font-bold">Attendance:</span>
                 {(() => {
                   const key = athlete.name.toLowerCase().trim();
                   const status = attendance[key];
@@ -324,15 +324,15 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
                   return (
                     <>
                       <button onClick={e => { e.stopPropagation(); onMarkAttendance(athlete, 'present'); }} disabled={loading}
-                        className={`text-[10px] font-black px-3 py-1 rounded-lg border transition ${status === 'present' ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400' : 'border-gray-700 text-gray-600 hover:border-emerald-500/40 hover:text-emerald-400'}`}>
+                        className={`text-xs font-black px-3 py-1 rounded-lg border transition ${status === 'present' ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400' : 'border-gray-700 text-gray-400 hover:border-emerald-500/40 hover:text-emerald-400'}`}>
                         ✓ Present
                       </button>
                       <button onClick={e => { e.stopPropagation(); onMarkAttendance(athlete, 'absent'); }} disabled={loading}
-                        className={`text-[10px] font-black px-3 py-1 rounded-lg border transition ${status === 'absent' ? 'bg-rose-500/20 border-rose-500/40 text-rose-400' : 'border-gray-700 text-gray-600 hover:border-rose-500/40 hover:text-rose-400'}`}>
+                        className={`text-xs font-black px-3 py-1 rounded-lg border transition ${status === 'absent' ? 'bg-rose-500/20 border-rose-500/40 text-rose-400' : 'border-gray-700 text-gray-400 hover:border-rose-500/40 hover:text-rose-400'}`}>
                         ✗ Absent
                       </button>
-                      {status && <span className={`text-[10px] font-black uppercase tracking-widest ${status === 'present' ? 'text-emerald-400' : 'text-rose-400'}`}>{status === 'present' ? '✓ Marked Present' : '✗ Marked Absent'}</span>}
-                      {loading && <span className="text-gray-600 text-[10px]">saving...</span>}
+                      {status && <span className={`text-xs font-black ${status === 'present' ? 'text-emerald-400' : 'text-rose-400'}`}>{status === 'present' ? '✓ Marked Present' : '✗ Marked Absent'}</span>}
+                      {loading && <span className="text-gray-400 text-xs">saving...</span>}
                     </>
                   );
                 })()}
@@ -340,13 +340,13 @@ function GymSection({ athletes, insights, checkins, onNavigate, attendance = {},
 
               <button
                 onClick={() => setLogModalAthlete(athlete)}
-                className="w-full mt-3 border border-purple-500/40 text-purple-400 hover:bg-purple-500/10 py-2 rounded-xl text-xs font-black transition">
+                className="w-full mt-3 border border-indigo-500/40 text-indigo-400 hover:bg-indigo-500/10 py-2 rounded-xl text-xs font-black transition">
                 + Log Session
               </button>
 
               {insight?.insight && insight.insight !== 'No data yet' && (
                 <div className="bg-gray-900/80 rounded-xl p-4 border border-gray-700 mt-2">
-                  <p className="text-[10px] text-blue-400 uppercase font-black mb-2">🤖 AI Insight</p>
+                  <p className="text-xs text-indigo-400 font-black mb-2">🤖 AI Insight</p>
                   <p className="text-gray-300 text-sm leading-relaxed">{insight.insight}</p>
                 </div>
               )}
@@ -417,36 +417,36 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
     <div className="mb-10">
       <div className="flex flex-col gap-3 mb-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 flex-wrap">
-          <h2 className="text-xl font-black text-white tracking-tight uppercase">{sport}</h2>
-          <span className="text-gray-500 text-xs font-medium">
+          <h2 className="text-xl font-black text-white tracking-tight">{sport}</h2>
+          <span className="text-gray-400 text-xs font-medium">
             {athletes.length} athletes · {checkedIn} checked in
           </span>
           {skipLock && (
-            <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg">
+            <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-black px-2 py-1 rounded-lg">
               Your Sport
             </span>
           )}
           {unlocked && !skipLock && (
             <button onClick={handleLock}
-              className="text-gray-500 hover:text-white text-[10px] font-bold uppercase tracking-widest border border-gray-800 hover:border-gray-600 px-2 py-1 rounded-lg transition-all">
+              className="text-gray-400 hover:text-white text-xs font-bold border border-gray-800 hover:border-gray-600 px-2 py-1 rounded-lg transition-all">
               🔒 Lock
             </button>
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {sportRed > 0 && (
-            <span className="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">
+            <span className="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-3 py-1 rounded-full text-xs font-black">
               {sportRed} High Risk
             </span>
           )}
           {sportYellow > 0 && (
-            <span className="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">
+            <span className="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full text-xs font-black">
               {sportYellow} Caution
             </span>
           )}
           {unlocked && !skipLock && (
             <button onClick={() => onNavigate(`/sport/${encodeURIComponent(sport)}`)}
-              className="bg-gray-800 hover:bg-gray-700 text-gray-300 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border border-gray-700 hover:border-gray-500 transition-all">
+              className="bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-bold px-3 py-1 rounded-full border border-gray-700 hover:border-gray-500 transition-all">
               Full View →
             </button>
           )}
@@ -457,20 +457,20 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
         <div className="bg-gray-800 rounded-2xl p-8 border border-gray-700 text-center">
           <div className="text-4xl mb-4">🔒</div>
           <h3 className="text-white font-bold text-lg mb-1">{sport} Analytics Locked</h3>
-          <p className="text-gray-500 text-sm mb-6">Enter the sport name to unlock</p>
+          <p className="text-gray-400 text-sm mb-6">Enter the sport name to unlock</p>
           <div className={`flex gap-2 max-w-sm mx-auto ${shake ? 'animate-bounce' : ''}`}>
             <input type="text" value={password}
               onChange={(e) => { setPassword(e.target.value); setError(''); }}
               onKeyDown={(e) => e.key === 'Enter' && handleUnlock()}
               placeholder={`Type "${sport}" to unlock`}
-              className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500 transition"
+              className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-emerald-500 transition"
             />
             <button onClick={handleUnlock}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-xl font-bold text-sm transition-all">
+              className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-xl font-bold text-sm transition-all">
               Unlock
             </button>
           </div>
-          {error && <p className="text-rose-400 text-xs mt-3 font-bold uppercase">{error}</p>}
+          {error && <p className="text-rose-400 text-xs mt-3 font-bold">{error}</p>}
         </div>
       ) : (
         <div className="stagger grid grid-cols-1 gap-4">
@@ -489,12 +489,12 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
 
                 <div className="flex items-start justify-between mb-4 gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 font-black text-lg shrink-0">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 font-black text-lg shrink-0">
                       {athlete.name[0]}
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-base sm:text-lg font-black text-white truncate">{athlete.name}</h3>
-                      <p className="text-gray-500 text-xs font-bold uppercase mt-0.5">
+                      <p className="text-gray-400 text-xs font-bold mt-0.5">
                         {athlete.sport}{athlete.age ? ` · Age ${athlete.age}` : ''}
                       </p>
                     </div>
@@ -503,7 +503,7 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
                     {insight?.score != null && isCheckedIn && (
                       <div className="text-center bg-gray-900 rounded-xl px-1.5 sm:px-3 py-1.5 border border-gray-700">
                         <p className={`text-xl sm:text-2xl font-black ${readyText(insight.score)}`}><Figure value={insight.score} /></p>
-                        <p className="text-[9px] sm:text-[10px] text-gray-500 font-bold uppercase leading-tight">Ready<br />to train</p>
+                        <p className="text-xs sm:text-xs text-gray-400 font-bold leading-tight">Ready<br />to train</p>
                       </div>
                     )}
                     <RiskBadge risk={getCombinedRisk(athlete.name)} checkedIn={isCheckedIn} />
@@ -525,7 +525,7 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
                       { label: 'Mood', val: checkin.mood, color: 'bg-amber-500' },
                     ].map(m => (
                       <div key={m.label} className="bg-gray-900/50 rounded-xl p-3 border border-gray-700/50">
-                        <div className="flex justify-between text-[10px] font-bold uppercase text-gray-500 mb-1.5">
+                        <div className="flex justify-between text-xs font-bold text-gray-400 mb-1.5">
                           <span>{m.label}</span>
                           <span className="text-gray-400">{m.val}/10</span>
                         </div>
@@ -535,8 +535,8 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
                   </div>
                 ) : (
                   <div className="bg-gray-900/50 rounded-xl px-4 py-3 mb-4 border border-dashed border-gray-700 flex items-center gap-3">
-                    <span className="text-gray-600">⏳</span>
-                    <p className="text-gray-500 text-xs">No check-in today — remind {athlete.name.split(' ')[0]}.</p>
+                    <span className="text-gray-400">⏳</span>
+                    <p className="text-gray-400 text-xs">No check-in today — remind {athlete.name.split(' ')[0]}.</p>
                   </div>
                 )}
 
@@ -544,7 +544,7 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
 
                 {/* Attendance */}
                 <div className="flex items-center gap-2 mb-2 flex-wrap" onClick={e => e.stopPropagation()}>
-                  <span className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">Attendance:</span>
+                  <span className="text-gray-400 text-xs font-bold">Attendance:</span>
                   {(() => {
                     const key = athlete.name.toLowerCase().trim();
                     const status = attendance[key];
@@ -554,28 +554,28 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
                         <button
                           onClick={e => { e.stopPropagation(); onMarkAttendance(athlete, 'present'); }}
                           disabled={loading}
-                          className={`text-[10px] font-black px-3 py-1 rounded-lg border transition ${status === 'present'
+                          className={`text-xs font-black px-3 py-1 rounded-lg border transition ${status === 'present'
                               ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
-                              : 'border-gray-700 text-gray-600 hover:border-emerald-500/40 hover:text-emerald-400'
+                              : 'border-gray-700 text-gray-400 hover:border-emerald-500/40 hover:text-emerald-400'
                             }`}>
                           ✓ Present
                         </button>
                         <button
                           onClick={e => { e.stopPropagation(); onMarkAttendance(athlete, 'absent'); }}
                           disabled={loading}
-                          className={`text-[10px] font-black px-3 py-1 rounded-lg border transition ${status === 'absent'
+                          className={`text-xs font-black px-3 py-1 rounded-lg border transition ${status === 'absent'
                               ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
-                              : 'border-gray-700 text-gray-600 hover:border-rose-500/40 hover:text-rose-400'
+                              : 'border-gray-700 text-gray-400 hover:border-rose-500/40 hover:text-rose-400'
                             }`}>
                           ✗ Absent
                         </button>
                         {status && (
-                          <span className={`text-[10px] font-black uppercase tracking-widest ${status === 'present' ? 'text-emerald-400' : 'text-rose-400'
+                          <span className={`text-xs font-black ${status === 'present' ? 'text-emerald-400' : 'text-rose-400'
                             }`}>
                             {status === 'present' ? '✓ Marked Present' : '✗ Marked Absent'}
                           </span>
                         )}
-                        {loading && <span className="text-gray-600 text-[10px]">saving...</span>}
+                        {loading && <span className="text-gray-400 text-xs">saving...</span>}
                       </>
                     );
                   })()}
@@ -585,7 +585,7 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
                 <div className="flex flex-col gap-3">
                   {injuryData && (
                     <div className="flex items-center gap-3 text-xs font-bold flex-wrap">
-                      <span className="text-gray-500 uppercase tracking-widest text-[10px]">ACWR</span>
+                      <span className="text-gray-400 text-xs">ACWR</span>
                       {injuryData.metrics?.has_acwr && injuryData.acwr > 0 ? (
                         <span className={`px-2 py-0.5 rounded bg-gray-900 border border-gray-700 ${injuryData.acwr > 1.5 ? 'text-rose-400'
                             : injuryData.acwr > 1.3 ? 'text-amber-400'
@@ -600,13 +600,13 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
                               style={{ width: `${Math.min(((injuryData.sessions_28d || 0) / 12) * 100, 95)}%` }}
                             />
                           </div>
-                          <span className="text-gray-600 text-[10px] font-bold">
+                          <span className="text-gray-400 text-xs font-bold">
                             {injuryData.sessions_28d || 0}/12 sessions
                           </span>
                         </div>
                       )}
                       {injuryData.deception_flag && (
-                        <span className="text-orange-400 text-[10px] font-bold uppercase animate-pulse">
+                        <span className="text-orange-400 text-xs font-bold animate-pulse">
                           ⚠️ Deception Flagged
                         </span>
                       )}
@@ -617,21 +617,21 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
                   {insight && (
                     <div className="flex items-center gap-3 flex-wrap">
                       {insight.baseline_active ? (
-                        <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-lg">
+                        <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-lg">
                           Baseline Active ({insight.baseline_days}d)
                         </span>
                       ) : insight.baseline_days > 0 ? (
-                        <span className="flex items-center gap-1.5 text-[10px] font-bold text-gray-400">
-                          <span className="text-gray-500">Baseline:</span>
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-gray-400">
+                          <span className="text-gray-400">Baseline:</span>
                           <div className="w-14 h-1.5 bg-gray-700 rounded-full overflow-hidden">
                             <div className="h-full bg-indigo-500 rounded-full transition-all duration-700"
                               style={{ width: `${Math.min((insight.baseline_days / 14) * 100, 95)}%` }} />
                           </div>
-                          <span className="text-gray-600">{insight.baseline_days}/14d</span>
+                          <span className="text-gray-400">{insight.baseline_days}/14d</span>
                         </span>
                       ) : null}
                       {insight.confidence?.enough_data && (
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border ${
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-lg border ${
                           insight.confidence.score >= 85
                             ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
                             : insight.confidence.score >= 70
@@ -642,7 +642,7 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
                         </span>
                       )}
                       {insight.deviations?.hrv && (
-                        <span className="text-[10px] font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-lg">
+                        <span className="text-xs font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-lg">
                           ❤️ {insight.deviations.heart_rate?.value || '—'} BPM · HRV {insight.deviations.hrv.value}ms
                         </span>
                       )}
@@ -651,7 +651,7 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
 
                   {insight?.insight && insight.insight !== 'No data yet' && (
                     <div className="bg-gray-900/80 rounded-xl p-4 border border-gray-700">
-                      <p className="text-[10px] text-blue-400 uppercase font-black mb-2">🤖 AI Insight</p>
+                      <p className="text-xs text-indigo-400 font-black mb-2">🤖 AI Insight</p>
                       <p className="text-gray-300 text-sm leading-relaxed">{insight.insight}</p>
                     </div>
                   )}
@@ -667,7 +667,6 @@ function SportSection({ sport, athletes, insights, injuryRisks, checkins, onNavi
 
 function Dashboard() {
   const [showBulkModal, setShowBulkModal] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [showBroadcast, setShowBroadcast] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [firstPassword, setFirstPassword] = useState(usesFirstPassword);
@@ -687,6 +686,7 @@ function Dashboard() {
   // Pages of one component, so the scores are only loaded once.
   const [params] = useSearchParams();
   const view = ['athletes', 'performance'].includes(params.get('view')) ? params.get('view') : 'dashboard';
+  const place = view === 'dashboard' ? 'home' : view;
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
   const navigate = useNavigate();
   const coachSport = getCoachSport();
@@ -755,18 +755,6 @@ function Dashboard() {
     return groups;
   }, {});
 
-  const handleLogout = () => {
-    Object.keys(sessionStorage).forEach(key => {
-      if (key.startsWith('unlocked_')) sessionStorage.removeItem(key);
-    });
-    localStorage.removeItem('role');
-    localStorage.removeItem('athleteName');
-    localStorage.removeItem('athleteSport');
-    localStorage.removeItem('coachSport');
-    localStorage.removeItem('coachFirstPassword');
-    localStorage.removeItem('parentChildName');
-    navigate('/login');
-  };
 
   const buildMessage = (athlete) => {
     const insight = insights[athlete.name];
@@ -873,76 +861,36 @@ function Dashboard() {
   };
 
   if (loading) return (
-    <div className="min-h-screen bg-gray-900 text-white lg:flex">
-      <CoachSidebar page={view} onPassword={() => setShowPassword(true)} />
-      <div className="flex-1 min-w-0 p-4 sm:p-6 md:p-10">
+    <CoachShell current={place} onPassword={() => setShowPassword(true)}>
         <TopLoader loading />
         <div className="fade-in max-w-6xl mx-auto"><LoadingSkeleton type="dashboard" /></div>
-      </div>
-    </div>
+    </CoachShell>
   );
 
   const attention = visibleAthletes.filter(a => today(a, checkins, insights[a.name], injuryRisks[a.name]).look).length;
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white lg:flex">
-      <CoachSidebar page={view} attention={attention} total={visibleAthletes.length} onPassword={() => setShowPassword(true)} />
-      <div className="flex-1 min-w-0 p-4 sm:p-6 md:p-10">
+    <CoachShell current={place} attention={attention} onPassword={() => setShowPassword(true)}>
       <TopLoader loading={loading} />
       <div className="page-enter max-w-6xl mx-auto" key={view}>
 
         {/* ── Header ── */}
-        <div className="mb-8">
-          <div className="flex items-start justify-between gap-3 mb-3">
-            <div>
-              <div className="flex items-center gap-3 flex-wrap mb-1">
-                <Title className="text-2xl sm:text-4xl font-black tracking-tight">AthleteIQ</Title>
-                <LiveIndicator lastUpdated={lastUpdated} />
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                {coachSport ? (
-                  <span className="bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full">
-                    {coachSport} Coach
-                  </span>
-                ) : (
-                  <span className="bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full">
-                    Admin
-                  </span>
-                )}
-                <span className="bg-gray-800 border border-gray-700 text-gray-400 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">
-                  {localStorage.getItem('academyName') || 'Academy'}
-                </span>
-              </div>
-              <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mt-1">
-                {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
-              </p>
+        <div className="flex items-end justify-between flex-wrap gap-4 mb-8">
+          <div>
+            <div className="flex items-center gap-3 flex-wrap mb-1">
+              <Title className="text-3xl sm:text-4xl font-black tracking-tight">{view === 'athletes' ? 'Athletes' : view === 'performance' ? 'Performance' : 'Today'}</Title>
+              <LiveIndicator lastUpdated={lastUpdated} />
+              {coachSport && <span className="bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 text-xs font-bold px-3 py-1 rounded-full">{coachSport} coach</span>}
             </div>
-
-            <button
-              onClick={() => setMenuOpen(o => !o)}
-              className="sm:hidden flex flex-col gap-1.5 p-2 rounded-xl bg-gray-800 border border-gray-700 shrink-0 mt-1">
-              <span className={`block w-5 h-0.5 bg-gray-400 transition-transform ${menuOpen ? 'rotate-45 translate-y-2' : ''}`} />
-              <span className={`block w-5 h-0.5 bg-gray-400 transition-opacity ${menuOpen ? 'opacity-0' : ''}`} />
-              <span className={`block w-5 h-0.5 bg-gray-400 transition-transform ${menuOpen ? '-rotate-45 -translate-y-2' : ''}`} />
-            </button>
+            <p className="text-gray-400 text-sm">
+              {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}, {localStorage.getItem('academyName') || 'Academy'}
+            </p>
           </div>
 
-          <div className="hidden sm:flex gap-2 flex-wrap">
-            <Link to="/athletes" className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
-              {isGym ? 'Manage Members' : 'Manage Athletes'}
-            </Link>
-            <Link to="/session-planner" className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
-              📋 Session Planner
-            </Link>
-            <Link to="/meditation" className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
-              🧘 Meditate
-            </Link>
-            <Link to="/messages" className="bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
-              💬 Messages
-            </Link>
+          <div className="flex gap-2 flex-wrap">
             <button onClick={() => setShowBroadcast(true)}
-              className="bg-green-700 hover:bg-green-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold transition-all">
-              📲 Broadcast
+              className="bg-gray-800 border border-gray-600 hover:border-gray-400 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition-all">
+              Broadcast
             </button>
             <button
               onClick={() => {
@@ -954,61 +902,10 @@ function Dashboard() {
                 setShowBulkModal(true);
               }}
               disabled={visibleAthletes.length === 0}
-              className="bg-emerald-600 text-white px-6 py-2.5 rounded-xl text-xs font-bold hover:bg-emerald-500 disabled:bg-gray-700 disabled:text-gray-500 transition-all">
+              className="bg-indigo-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 transition-all">
               + Log Session
             </button>
-            <button onClick={() => setShowPassword(true)}
-              className="lg:hidden bg-gray-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-gray-700 transition-all">
-              🔒 Password
-            </button>
-            <button onClick={handleLogout}
-              className="text-rose-500 font-bold px-4 py-2.5 rounded-xl text-xs hover:bg-rose-500/10 transition-all">
-              Logout
-            </button>
           </div>
-
-          {menuOpen && (
-            <div className="drop-in sm:hidden mt-3 flex flex-col gap-2">
-              <Link to="/athletes" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>
-                {isGym ? 'Manage Members' : 'Manage Athletes'}
-              </Link>
-              <Link to="/session-planner" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>
-                📋 Session Planner
-              </Link>
-              <Link to="/meditation" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>
-                🧘 Meditate
-              </Link>
-              <Link to="/messages" className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center" onClick={() => setMenuOpen(false)}>
-                💬 Messages
-              </Link>
-              <button onClick={() => { setShowBroadcast(true); setMenuOpen(false); }}
-                className="bg-green-700 text-white px-5 py-3 rounded-xl text-sm font-bold text-center">
-                📲 Broadcast
-              </button>
-              <button
-                onClick={() => {
-                  const present = visibleAthletes.filter(a => attendance[a.name.toLowerCase().trim()] === 'present');
-                  if (present.length === 0) {
-                    alert('Mark at least one athlete as Present before logging a session.');
-                    return;
-                  }
-                  setMenuOpen(false);
-                  setShowBulkModal(true);
-                }}
-                disabled={visibleAthletes.length === 0}
-                className="bg-emerald-600 text-white px-5 py-3 rounded-xl text-sm font-bold disabled:bg-gray-700 disabled:text-gray-500">
-                + Log Today's Session
-              </button>
-              <button onClick={() => { setShowPassword(true); setMenuOpen(false); }}
-                className="bg-gray-800 text-white px-5 py-3 rounded-xl text-sm font-bold text-center">
-                🔒 Password
-              </button>
-              <button onClick={handleLogout}
-                className="text-rose-500 font-bold px-5 py-3 rounded-xl text-sm border border-rose-500/20 hover:bg-rose-500/10">
-                Logout
-              </button>
-            </div>
-          )}
         </div>
 
         {/* ── Stat Cards ── */}
@@ -1050,7 +947,7 @@ function Dashboard() {
                     ? "Today's session not logged"
                     : "Log today's session"}
                 </p>
-                <p className="text-gray-500 text-xs">
+                <p className="text-gray-400 text-xs">
                   Session was {sessionStatus.session_time?.start}–{sessionStatus.session_time?.end}
                   {sessionStatus.sessions_not_logged > 0 && (
                     <span className="text-rose-400 font-bold ml-2">
@@ -1069,11 +966,7 @@ function Dashboard() {
                 }
                 setShowBulkModal(true);
               }}
-              className={`px-5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
-                sessionStatus.reminder_level === 'urgent'
-                  ? 'bg-rose-500 hover:bg-rose-400 text-white'
-                  : 'bg-amber-500 hover:bg-amber-400 text-gray-900'
-              }`}>
+              className="px-5 py-2 rounded-xl text-xs font-black transition-all shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white">
               Log Session Now
             </button>
           </div>
@@ -1087,9 +980,9 @@ function Dashboard() {
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
                 <h2 className="text-xl sm:text-2xl font-black text-white">Reconnecting…</h2>
               </div>
-              <p className="text-gray-500 mb-6 font-medium text-sm">Couldn't reach the server. Retrying automatically.</p>
+              <p className="text-gray-400 mb-6 font-medium text-sm">Couldn't reach the server. Retrying automatically.</p>
               <button onClick={fetchData}
-                className="inline-block bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-xl font-bold transition-all">
+                className="inline-block bg-indigo-600 hover:bg-indigo-500 text-white px-8 py-3 rounded-xl font-bold transition-all">
                 Retry now
               </button>
             </div>
@@ -1098,7 +991,7 @@ function Dashboard() {
               <h2 className="text-xl sm:text-2xl font-black text-white mb-2">
                 {isGym ? 'No members found' : coachSport ? `No ${coachSport} athletes found` : 'No athletes found'}
               </h2>
-              <p className="text-gray-500 mb-6 font-medium text-sm">
+              <p className="text-gray-400 mb-6 font-medium text-sm">
                 {isGym
                   ? 'Add your gym members to get started.'
                   : coachSport
@@ -1107,7 +1000,7 @@ function Dashboard() {
               </p>
               {!coachSport && (
                 <Link to="/athletes"
-                  className="inline-block bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-xl font-bold transition-all">
+                  className="inline-block bg-indigo-600 hover:bg-indigo-500 text-white px-8 py-3 rounded-xl font-bold transition-all">
                   Add Athletes
                 </Link>
               )}
@@ -1147,7 +1040,6 @@ function Dashboard() {
           </div>
         )}
       </div>
-      </div>
 
       {showBulkModal && (
         <BulkLogModal
@@ -1171,11 +1063,11 @@ function Dashboard() {
             <div className="flex justify-between items-center p-6 border-b border-gray-700 shrink-0">
               <div>
                 <h2 className="text-lg font-black text-white">📲 Parent Broadcast</h2>
-                <p className="text-gray-500 text-xs mt-0.5">
+                <p className="text-gray-400 text-xs mt-0.5">
                   {visibleAthletes.filter(a => checkins.find(c => norm(c.athlete_name) === norm(a.name))).length} athletes checked in today
                 </p>
               </div>
-              <button onClick={() => setShowBroadcast(false)} className="text-gray-500 hover:text-white text-xl">✕</button>
+              <button onClick={() => setShowBroadcast(false)} className="text-gray-400 hover:text-white text-xl">✕</button>
             </div>
 
             <div className="overflow-y-auto flex-1 p-4 space-y-3">
@@ -1191,7 +1083,7 @@ function Dashboard() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-white font-black text-sm truncate">{athlete.name}</p>
-                        <p className={`text-xs font-bold mt-0.5 ${!checkedIn ? 'text-gray-600'
+                        <p className={`text-xs font-bold mt-0.5 ${!checkedIn ? 'text-gray-400'
                             : risk === 'red' ? 'text-rose-400'
                               : risk === 'yellow' ? 'text-amber-400'
                                 : 'text-emerald-400'
@@ -1206,24 +1098,24 @@ function Dashboard() {
                       {alreadySent ? (
                         <span className="text-emerald-400 text-xs font-black shrink-0">✅ Sent</span>
                       ) : !hasPhone ? (
-                        <span className="text-gray-600 text-xs font-bold shrink-0">No phone</span>
+                        <span className="text-gray-400 text-xs font-bold shrink-0">No phone</span>
                       ) : !checkedIn ? (
-                        <span className="text-gray-600 text-xs font-bold shrink-0">Skipped</span>
+                        <span className="text-gray-400 text-xs font-bold shrink-0">Skipped</span>
                       ) : risk === 'red' ? (
                         <div className="flex flex-col gap-1.5 shrink-0">
                           <button onClick={() => handleBroadcastSend(athlete)}
-                            className="bg-green-600 hover:bg-green-500 text-white text-xs font-black px-3 py-1.5 rounded-xl transition">
+                            className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black px-3 py-1.5 rounded-xl transition">
                             Send update →
                           </button>
                           <button onClick={() => handleSendRecovery(athlete)}
                             disabled={loadingRecovery[athlete.name]}
-                            className="bg-rose-600 hover:bg-rose-500 disabled:bg-gray-700 disabled:text-gray-500 text-white text-xs font-black px-3 py-1.5 rounded-xl transition">
+                            className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white text-xs font-black px-3 py-1.5 rounded-xl transition">
                             {loadingRecovery[athlete.name] ? 'Loading...' : '🚨 Send recovery'}
                           </button>
                         </div>
                       ) : (
                         <button onClick={() => handleBroadcastSend(athlete)}
-                          className="bg-green-600 hover:bg-green-500 text-white text-xs font-black px-4 py-2 rounded-xl transition shrink-0">
+                          className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black px-4 py-2 rounded-xl transition shrink-0">
                           Send →
                         </button>
                       )}
@@ -1234,7 +1126,7 @@ function Dashboard() {
             </div>
 
             <div className="p-4 border-t border-gray-700 shrink-0">
-              <p className="text-gray-600 text-[10px] text-center">
+              <p className="text-gray-400 text-xs text-center">
                 Only athletes who checked in today are included · Sent status resets daily
               </p>
             </div>
@@ -1248,12 +1140,12 @@ function Dashboard() {
           <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm p-6"
             onClick={e => e.stopPropagation()}>
             <h2 className="text-lg font-black text-white mb-1">Set Session Timing</h2>
-            <p className="text-gray-500 text-xs mb-5">
+            <p className="text-gray-400 text-xs mb-5">
               We'll remind you to log sessions if you forget. You can change this anytime.
             </p>
             <div className="grid grid-cols-2 gap-4 mb-5">
               <div>
-                <label className="text-gray-500 text-[10px] uppercase tracking-widest font-bold block mb-2">Start Time</label>
+                <label className="text-gray-400 text-xs font-bold block mb-2">Start Time</label>
                 <input
                   type="time"
                   value={sessionStart}
@@ -1262,7 +1154,7 @@ function Dashboard() {
                 />
               </div>
               <div>
-                <label className="text-gray-500 text-[10px] uppercase tracking-widest font-bold block mb-2">End Time</label>
+                <label className="text-gray-400 text-xs font-bold block mb-2">End Time</label>
                 <input
                   type="time"
                   value={sessionEnd}
@@ -1274,18 +1166,18 @@ function Dashboard() {
             <button
               onClick={handleSaveSessionTime}
               disabled={savingSessionTime}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 text-white font-black py-3 rounded-xl text-sm uppercase tracking-wider transition-all">
+              className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 text-white font-black py-3 rounded-xl text-sm transition-all">
               {savingSessionTime ? 'Saving...' : 'Save Session Time'}
             </button>
             <button
               onClick={() => { setShowSessionSetup(false); sessionStorage.setItem('session_setup_dismissed', 'true'); }}
-              className="w-full text-gray-600 hover:text-gray-400 text-xs font-bold mt-3 py-2 transition-all">
+              className="w-full text-gray-400 hover:text-white text-xs font-bold mt-3 py-2 transition-all">
               Skip for now
             </button>
           </div>
         </div>
       )}
-    </div>
+    </CoachShell>
   );
 }
 

@@ -158,7 +158,7 @@ function AthleteCheckIn() {
                 <Chips options={gym ? REASONS.filter((r) => r !== 'Competition soon') : REASONS} picked={reasons} onToggle={(o) => setReasons((l) => toggled(l, o))} label="Anything else today?" />
                 <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows="3" maxLength={500} aria-label="Your note"
                   placeholder="Add a note in your own words..."
-                  className="w-full mt-3 bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition resize-none text-base sm:text-sm" />
+                  className="w-full mt-3 bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition resize-none text-base sm:text-sm" />
                 <p className="text-gray-300 text-sm font-bold mt-6 mb-2">Your answers</p>
                 <div className="grid grid-cols-2 gap-2">
                   {METRICS.map((m, i) => (
@@ -183,7 +183,7 @@ function AthleteCheckIn() {
                 className="border border-gray-600 text-gray-200 hover:border-gray-400 px-5 py-3.5 rounded-xl font-bold transition disabled:opacity-50">Back</button>
             )}
             <button type="submit" disabled={!given || sending}
-              className="flex-1 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-400 text-white py-3.5 rounded-xl font-black transition flex items-center justify-center gap-2">
+              className="flex-1 bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-400 text-white py-3.5 rounded-xl font-black transition flex items-center justify-center gap-2">
               {sending
                 ? <><span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />Sending...</>
                 : at === LAST ? 'Send my check-in' : seenLast && left === 0 ? 'Done' : 'Next'}

@@ -36,7 +36,7 @@ export default function SkatingWeek({ week, onChange, onReset }) {
             <p className="text-gray-400 mt-1 max-w-3xl">{LEVEL_NAMES[week.level]}. {week.note}</p>
           </div>
           <div className="flex gap-2 flex-wrap">
-            <button onClick={pdf} disabled={busy} className="bg-purple-600 hover:bg-purple-500 text-white px-5 py-2.5 rounded-xl font-bold transition disabled:opacity-50">
+            <button onClick={pdf} disabled={busy} className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold transition disabled:opacity-50">
               {busy ? 'Making the PDF' : 'Download week PDF'}
             </button>
             <button onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(weekText(week))}`)} className="border border-gray-600 text-gray-200 px-5 py-2.5 rounded-xl font-bold hover:border-white transition">
@@ -49,7 +49,7 @@ export default function SkatingWeek({ week, onChange, onReset }) {
         <div className="stagger grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 mt-6">
           {week.days.map((d, i) => (
             <button key={d.day} onClick={() => setDay(i)} aria-pressed={i === day}
-              className={`lift rounded-2xl border p-4 text-left min-h-[176px] flex flex-col gap-3 transition ${i === day ? 'border-purple-500 bg-purple-600/20' : 'border-gray-700 bg-gray-900/60 hover:border-gray-500'}`}>
+              className={`lift rounded-2xl border p-4 text-left min-h-[176px] flex flex-col gap-3 transition ${i === day ? 'border-indigo-500 bg-indigo-600/20' : 'border-gray-700 bg-gray-900/60 hover:border-gray-500'}`}>
               <span className="font-black text-white text-lg">{d.day}</span>
               {d.race && <span className="text-red-400 font-bold">Race</span>}
               {d.sessions.map(s => (

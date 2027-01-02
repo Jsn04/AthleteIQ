@@ -123,7 +123,7 @@ export default function UpgradeModal({ onClose }) {
         <div className="text-center">
           <p className="text-4xl mb-2">🏆</p>
           <h2 className="text-white font-black text-2xl">Choose Your Plan</h2>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-gray-400 text-sm mt-1">
             Every feature on both plans. Pick the one that fits your size.
           </p>
         </div>
@@ -135,9 +135,9 @@ export default function UpgradeModal({ onClose }) {
             { key: 'annual', label: 'Annual · 2 months free' },
           ].map(c => (
             <button key={c.key} onClick={() => setCycle(c.key)}
-              className={`py-2 rounded-lg text-[11px] font-black transition ${cycle === c.key
+              className={`py-2 rounded-lg text-xs font-black transition ${cycle === c.key
                 ? 'bg-indigo-600 text-white'
-                : 'text-gray-500 hover:text-gray-300'
+                : 'text-gray-400 hover:text-white'
                 }`}>
               {c.label}
             </button>
@@ -150,7 +150,7 @@ export default function UpgradeModal({ onClose }) {
             <button key={key} onClick={() => setSelected(key)}
               className={`py-2 rounded-lg text-xs font-black transition ${selected === key
                 ? 'bg-indigo-600 text-white'
-                : 'text-gray-500 hover:text-gray-300'
+                : 'text-gray-400 hover:text-white'
                 }`}>
               {p.label}
             </button>
@@ -163,14 +163,14 @@ export default function UpgradeModal({ onClose }) {
             <div>
               <h3 className="text-white font-black text-xl mb-1">{plan.label}</h3>
               <p className="text-gray-400 text-xs font-bold">{plan.cap}</p>
-              <p className="text-gray-500 text-xs mt-0.5">{plan.note}</p>
+              <p className="text-gray-400 text-xs mt-0.5">{plan.note}</p>
             </div>
             <div className="text-right shrink-0">
               <p className="text-white font-black text-3xl">
                 {price.price}
-                <span className="text-gray-500 text-sm font-bold">{period}</span>
+                <span className="text-gray-400 text-sm font-bold">{period}</span>
               </p>
-              <p className="text-gray-600 text-[10px] mt-0.5">
+              <p className="text-gray-400 text-xs mt-0.5">
                 {cycle === 'annual' ? 'billed once a year' : 'billed monthly'}
               </p>
             </div>
@@ -192,15 +192,15 @@ export default function UpgradeModal({ onClose }) {
 
         {/* CTA */}
         <button onClick={handlePay} disabled={loading}
-          className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-4 rounded-xl text-sm font-black uppercase tracking-widest transition">
+          className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-4 rounded-xl text-sm font-black transition">
           {loading ? 'Opening payment...' : `Get ${plan.label} — ${price.price}${period} →`}
         </button>
 
-        <p className="text-center text-gray-600 text-[10px]">
+        <p className="text-center text-gray-400 text-xs">
           Secured by Razorpay · UPI, Cards, Netbanking, EMI
         </p>
 
-        <p className="text-center text-gray-600 text-[11px]">
+        <p className="text-center text-gray-400 text-xs">
           More than 250 athletes?{' '}
           <a href="mailto:jineshnanal04@gmail.com?subject=AthleteIQ%20Institution%20plan"
             className="text-indigo-400 hover:text-indigo-300 font-bold">
@@ -210,7 +210,7 @@ export default function UpgradeModal({ onClose }) {
 
         {onClose && (
           <button onClick={onClose}
-            className="w-full text-gray-600 hover:text-gray-400 text-xs transition text-center">
+            className="w-full text-gray-400 hover:text-white text-xs transition text-center">
             Maybe later
           </button>
         )}

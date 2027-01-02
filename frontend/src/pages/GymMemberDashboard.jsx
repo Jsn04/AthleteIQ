@@ -93,7 +93,7 @@ export default function GymMemberDashboard() {
               <Title className="text-3xl md:text-5xl font-black tracking-tight">
                 Hey {memberName.split(' ')[0]}
               </Title>
-              <p className="text-gray-500 font-bold uppercase text-[10px] md:text-xs mt-1 tracking-widest">
+              <p className="text-gray-400 font-bold text-xs mt-1">
                 {memberGoal || 'General Fitness'} · My Training Portal
               </p>
             </div>
@@ -118,7 +118,7 @@ export default function GymMemberDashboard() {
           <StatCard
             label="This Week"
             value={weeklyMinutes ? `${weeklyMinutes} min` : '—'}
-            color="text-blue-400"
+            color="text-indigo-400"
             sub={`${trainerLogs.length} session${trainerLogs.length === 1 ? '' : 's'} logged`}
             info="Total minutes your trainer has logged for you in the last 7 days."
           />
@@ -133,7 +133,7 @@ export default function GymMemberDashboard() {
         {profile && !profile.phone && !profile.parent_phone && (
           <div className="bg-gray-800 rounded-2xl p-6 border border-indigo-500/30 mb-8 flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-1">Complete Your Profile</p>
+              <p className="text-indigo-400 text-xs font-black mb-1">Complete Your Profile</p>
               <p className="text-gray-400 text-sm">Add a contact number so your trainer can reach you.</p>
             </div>
             <button
@@ -185,10 +185,10 @@ export default function GymMemberDashboard() {
                         </div>
                       </div>
                       <div>
-                        <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">Ready to train</p>
+                        <p className="text-gray-400 text-xs font-black mb-2">Ready to train</p>
                         <RiskBadge risk={insight.risk} />
                         {lastLog && (
-                          <p className="text-gray-500 text-xs mt-2">
+                          <p className="text-gray-400 text-xs mt-2">
                             Last session: {lastLog.workout_type || '—'} · {lastLog.intensity || '—'}
                           </p>
                         )}
@@ -196,7 +196,7 @@ export default function GymMemberDashboard() {
                     </div>
                     {insight?.athlete_message && insight.athlete_message !== 'No data yet' && (
                       <div className="w-full md:flex-1 md:min-w-0 md:max-w-md bg-gray-900/50 rounded-xl px-4 py-3 border border-gray-700">
-                        <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-1">🤖 Trainer Says</p>
+                        <p className="text-indigo-400 text-xs font-black mb-1">🤖 Trainer Says</p>
                         <p className="text-gray-300 text-sm leading-relaxed italic">"{insight.athlete_message}"</p>
                       </div>
                     )}
@@ -209,15 +209,15 @@ export default function GymMemberDashboard() {
               {/* Recovery Insight + Recovery Risk */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                  <p className="text-blue-400 text-[10px] font-black uppercase mb-3 tracking-widest">🤖 Recovery Insight</p>
+                  <p className="text-indigo-400 text-xs font-black mb-3">🤖 Recovery Insight</p>
                   {insight?.insight && insight.insight !== 'No data yet' ? (
                     <p className="text-gray-200 text-sm leading-relaxed italic">"{insight.insight}"</p>
                   ) : (
-                    <p className="text-gray-500 text-sm italic">Gathering wellness patterns...</p>
+                    <p className="text-gray-400 text-sm italic">Gathering wellness patterns...</p>
                   )}
                 </div>
                 <div className={`bg-gray-800 rounded-2xl p-6 border ${injuryRiskLevel === 'red' ? 'border-rose-500/30' : 'border-gray-700'}`}>
-                  <p className="text-gray-500 text-[10px] font-black uppercase mb-3 tracking-widest">🛡️ Recovery Risk</p>
+                  <p className="text-gray-400 text-xs font-black mb-3">🛡️ Recovery Risk</p>
                   {injuryRisk ? (
                     <div>
                       <div className="flex justify-between items-end mb-2">
@@ -225,7 +225,7 @@ export default function GymMemberDashboard() {
                           {injuryRiskLevel ? injuryRiskLevel.toUpperCase() : '—'}
                         </p>
                         {injuryRiskScore != null && (
-                          <p className="text-gray-500 text-[10px] font-bold">SCORE: {injuryRiskScore}/100</p>
+                          <p className="text-gray-400 text-xs font-bold">SCORE: {injuryRiskScore}/100</p>
                         )}
                       </div>
                       {injuryRiskScore != null && (
@@ -240,13 +240,13 @@ export default function GymMemberDashboard() {
                         <p className="text-gray-400 text-xs mt-4 leading-relaxed">{injuryRisk.verdict}</p>
                       )}
                       {injuryRisk.deception_flag && (
-                        <span className="inline-block mt-3 text-orange-400 font-bold text-[10px] bg-orange-400/10 px-2 py-0.5 rounded border border-orange-400/20">
+                        <span className="inline-block mt-3 text-orange-400 font-bold text-xs bg-orange-400/10 px-2 py-0.5 rounded border border-orange-400/20">
                           ⚠️ Deception Warning
                         </span>
                       )}
                     </div>
                   ) : (
-                    <p className="text-gray-500 text-sm italic">Analyzing training load...</p>
+                    <p className="text-gray-400 text-sm italic">Analyzing training load...</p>
                   )}
                 </div>
               </div>
@@ -254,7 +254,7 @@ export default function GymMemberDashboard() {
               {/* Last session logged by the trainer */}
               {lastLog && (
                 <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                  <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-6">
+                  <h2 className="text-xs font-black text-gray-400 mb-6">
                     Last Session · {new Date(lastLog.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                   </h2>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
@@ -265,7 +265,7 @@ export default function GymMemberDashboard() {
                       { label: 'Weight', value: lastLog.progression || '—' },
                     ].map(item => (
                       <div key={item.label} className="bg-gray-900/50 rounded-xl p-3 border border-gray-700/50">
-                        <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-1">{item.label}</p>
+                        <p className="text-gray-400 text-xs font-black mb-1">{item.label}</p>
                         <p className={`text-sm font-black ${item.valueClass || 'text-white'}`}>{item.value}</p>
                       </div>
                     ))}
@@ -275,7 +275,7 @@ export default function GymMemberDashboard() {
                     const gc = GOAL_COLORS[lastLog.goal_progress] || {};
                     return (
                       <div className={`${gc.bg} border ${gc.border} rounded-xl px-4 py-3 mb-4`}>
-                        <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-1">Goal Progress</p>
+                        <p className="text-gray-400 text-xs font-black mb-1">Goal Progress</p>
                         <p className={`text-sm font-black ${gc.text}`}>{lastLog.goal_progress}</p>
                       </div>
                     );
@@ -283,12 +283,12 @@ export default function GymMemberDashboard() {
 
                   {lastLog.muscle_groups?.length > 0 && (
                     <div className="mb-4">
-                      <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">Body Parts Trained</p>
+                      <p className="text-gray-400 text-xs font-black mb-2">Body Parts Trained</p>
                       <div className="flex flex-wrap gap-2">
                         {lastLog.muscle_groups.map(mg => (
                           <span
                             key={mg}
-                            className="text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2.5 py-1 rounded-lg"
+                            className="text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-1 rounded-lg"
                           >
                             {mg}
                           </span>
@@ -299,7 +299,7 @@ export default function GymMemberDashboard() {
 
                   {lastLog.notes && (
                     <div className="bg-gray-900/50 rounded-xl px-4 py-3 border border-gray-700/50">
-                      <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-1">Trainer Notes</p>
+                      <p className="text-gray-400 text-xs font-black mb-1">Trainer Notes</p>
                       <p className="text-gray-300 text-sm leading-relaxed italic">"{lastLog.notes}"</p>
                     </div>
                   )}
@@ -309,15 +309,15 @@ export default function GymMemberDashboard() {
               {/* Weekly Trend chart */}
               {chartData.length > 0 && (
                 <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                  <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-6">Weekly Trend</h2>
+                  <h2 className="text-xs font-black text-gray-400 mb-6">Weekly Trend</h2>
                   <WhenSeen height={260}>
                   <ResponsiveContainer width="100%" height={260}>
                     <LineChart data={chartData.slice(-7)}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
-                      <XAxis dataKey="date" tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
-                      <YAxis domain={[0, 10]} tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
+                      <YAxis domain={[0, 10]} tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
                       <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '12px' }} />
-                      <Legend wrapperStyle={{ fontSize: '10px', textTransform: 'uppercase', fontWeight: 900, paddingTop: '10px' }} />
+                      <Legend wrapperStyle={{ fontSize: '10px', textTransform: '', fontWeight: 900, paddingTop: '10px' }} />
                       <Line type="monotone" dataKey="energy" stroke="#3b82f6" strokeWidth={2} dot={{ r: 2 }} name="Energy" />
                       <Line type="monotone" dataKey="sleep" stroke="#6366f1" strokeWidth={2} dot={{ r: 2 }} name="Sleep" />
                       <Line type="monotone" dataKey="soreness" stroke="#f43f5e" strokeWidth={2} dot={{ r: 2 }} name="Soreness" />
@@ -334,7 +334,7 @@ export default function GymMemberDashboard() {
 
               {/* Avg metric cards */}
               <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-4">7-Day Averages</h2>
+                <h2 className="text-xs font-black text-gray-400 mb-4">7-Day Averages</h2>
                 <div className="grid grid-cols-2 gap-3">
                   {[
                     { label: 'Energy', val: avgOf('energy'), color: 'text-blue-400' },
@@ -343,7 +343,7 @@ export default function GymMemberDashboard() {
                     { label: 'Mood', val: avgOf('mood'), color: 'text-amber-400' },
                   ].map(m => (
                     <div key={m.label} className="bg-gray-900/50 rounded-xl p-3 border border-gray-700/50">
-                      <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-1">{m.label}</p>
+                      <p className="text-gray-400 text-xs font-black mb-1">{m.label}</p>
                       <p className={`text-2xl font-black ${m.color}`}><Figure value={m.val} /></p>
                     </div>
                   ))}
@@ -353,11 +353,11 @@ export default function GymMemberDashboard() {
               {/* Recent check-ins */}
               {history.length > 0 && (
                 <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                  <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-4">Recent Check-ins</h2>
+                  <h2 className="text-xs font-black text-gray-400 mb-4">Recent Check-ins</h2>
                   <div className="space-y-3">
                     {[...history].reverse().slice(0, 5).map((entry, i) => (
                       <div key={i} className="bg-gray-900/50 rounded-xl p-3 border border-gray-700/50">
-                        <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">{entry.date}</p>
+                        <p className="text-gray-400 text-xs font-black mb-2">{entry.date}</p>
                         <div className="grid grid-cols-4 gap-2 text-center">
                           {[
                             { v: entry.energy, c: 'text-blue-400', l: 'EN' },
@@ -367,7 +367,7 @@ export default function GymMemberDashboard() {
                           ].map(x => (
                             <div key={x.l}>
                               <p className={`font-black text-base ${x.c}`}>{x.v}</p>
-                              <p className="text-[9px] text-gray-600 font-bold">{x.l}</p>
+                              <p className="text-xs text-gray-400 font-bold">{x.l}</p>
                             </div>
                           ))}
                         </div>
@@ -380,20 +380,20 @@ export default function GymMemberDashboard() {
               {/* Session history */}
               {trainerLogs.length > 0 && (
                 <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                  <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-4">🏋️ Session History</h2>
+                  <h2 className="text-xs font-black text-gray-400 mb-4">🏋️ Session History</h2>
                   <div className="space-y-3">
                     {trainerLogs.slice(0, 6).map((log, i) => (
                       <div key={i} className="bg-gray-900/50 border border-gray-700/50 rounded-xl p-3">
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <div>
                             <p className="text-white font-black text-sm">{log.workout_type || 'Session'}</p>
-                            <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">
+                            <p className="text-gray-400 text-xs font-bold">
                               {new Date(log.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                               {log.session_duration ? ` · ${log.session_duration} min` : ''}
                             </p>
                           </div>
                           {log.intensity && (
-                            <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                            <span className={`text-xs font-black px-2 py-0.5 rounded-full border ${
                               log.intensity === 'Intense' ? 'bg-rose-500/10 border-rose-500/30 text-rose-400'
                               : log.intensity === 'Moderate' ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
                               : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
@@ -401,7 +401,7 @@ export default function GymMemberDashboard() {
                           )}
                         </div>
                         {log.muscle_groups?.length > 0 && (
-                          <p className="text-gray-500 text-[10px] font-bold">{log.muscle_groups.join(' · ')}</p>
+                          <p className="text-gray-400 text-xs font-bold">{log.muscle_groups.join(' · ')}</p>
                         )}
                         {log.notes && <p className="text-gray-400 text-xs mt-1 italic">"{log.notes}"</p>}
                       </div>
@@ -413,25 +413,25 @@ export default function GymMemberDashboard() {
               {/* Injuries */}
               {injuries.length > 0 && (
                 <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                  <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-4">🩹 Injury History</h2>
+                  <h2 className="text-xs font-black text-gray-400 mb-4">🩹 Injury History</h2>
                   <div className="space-y-3">
                     {injuries.map(inj => (
                       <div key={inj.id} className="bg-gray-900/50 border border-gray-700/50 rounded-xl p-3">
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <div>
                             <p className="text-white font-black text-sm">{inj.body_part}</p>
-                            <p className="text-gray-500 text-[10px] font-bold uppercase tracking-wider">{inj.injury_type}</p>
+                            <p className="text-gray-400 text-xs font-bold">{inj.injury_type}</p>
                           </div>
-                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                          <span className={`text-xs font-black px-2 py-0.5 rounded-full border ${
                             inj.severity === 'severe' ? 'bg-rose-500/10 border-rose-500/30 text-rose-400'
                             : inj.severity === 'moderate' ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
                             : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
                           }`}>{inj.severity.toUpperCase()}</span>
                         </div>
-                        <p className="text-gray-600 text-[10px] font-bold">{inj.date_occurred}</p>
+                        <p className="text-gray-400 text-xs font-bold">{inj.date_occurred}</p>
                         {inj.notes && <p className="text-gray-400 text-xs mt-1 italic">"{inj.notes}"</p>}
                         <div className="mt-2">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg ${
+                          <span className={`text-xs font-bold px-2 py-0.5 rounded-lg ${
                             inj.status === 'active' ? 'text-rose-400 bg-rose-500/10'
                             : inj.status === 'recovering' ? 'text-amber-400 bg-amber-500/10'
                             : 'text-emerald-400 bg-emerald-500/10'

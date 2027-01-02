@@ -13,9 +13,9 @@ const EDITABLE = STEPS.filter((s) => s.key !== 'password');
 
 const Section = ({ title, note, children }) => (
     <section className="bg-gray-800 rounded-2xl p-5 border border-gray-700 mb-4">
-        <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-3">{title}</h2>
+        <h2 className="text-xs font-black text-gray-400 mb-3">{title}</h2>
         {children}
-        {note && <p className="text-gray-500 text-xs mt-3">{note}</p>}
+        {note && <p className="text-gray-400 text-xs mt-3">{note}</p>}
     </section>
 );
 
@@ -110,7 +110,7 @@ export default function MyProfile() {
             {action}
         </div>
     );
-    const quiet = 'border border-gray-600 text-gray-400 px-4 py-2 rounded-xl text-sm hover:border-blue-500 hover:text-blue-400 transition';
+    const quiet = 'border border-gray-600 text-gray-400 px-4 py-2 rounded-xl text-sm hover:border-indigo-500 hover:text-indigo-400 transition';
 
     if (!row) return (
         <AthleteShell current="profile" problem={{ what: 'Your profile', retry: () => { setRow(undefined); load(); } }} />
@@ -167,12 +167,12 @@ export default function MyProfile() {
                     {photoError && <p role="alert" className="text-rose-400 text-xs font-bold mt-1">{photoError}</p>}
                     <p className="text-2xl font-black tracking-tight mt-3 break-words">{row.name}</p>
                     <p className="text-gray-400 text-sm mt-1">{pair(row.sport, !gym && row.position)}</p>
-                    <p className="text-gray-500 text-xs mt-0.5">{academy}</p>
+                    <p className="text-gray-400 text-xs mt-0.5">{academy}</p>
                     <div className="grid grid-cols-3 gap-3 mt-5">
                         {[['Age', yearsOf(row), ''], ['Height', row.height_cm, 'cm'], ['Weight', row.weight_kg, 'kg']].map(([label, value, unit]) => (
                             <div key={label} className="bg-gray-900/50 rounded-xl px-1 py-3 border border-gray-700/50">
                                 <p className="text-xl sm:text-2xl font-black whitespace-nowrap">{value ?? '–'}{value != null && unit && <span className="text-gray-400 text-xs font-bold"> {unit}</span>}</p>
-                                <p className="text-gray-500 text-xs mt-0.5">{label}</p>
+                                <p className="text-gray-400 text-xs mt-0.5">{label}</p>
                             </div>
                         ))}
                     </div>

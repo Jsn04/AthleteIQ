@@ -33,7 +33,7 @@ export function FirstPasswordNotice({ onChange }) {
                 <p className="text-amber-400 text-sm font-black">Choose your own {staff} password</p>
                 <p className="text-gray-300 text-sm mt-0.5">You're still using the first one, which is the same for every new academy.</p>
             </div>
-            <button type="button" onClick={onChange} className="bg-amber-500 hover:bg-amber-400 text-gray-950 px-5 py-2.5 rounded-xl text-sm font-black transition">Change password</button>
+            <button type="button" onClick={onChange} className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-sm font-black transition">Change password</button>
         </div>
     );
 }

@@ -8,7 +8,7 @@ import {
 } from 'recharts';
 
 const TAG_STYLES = {
-  coach: { bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-400', label: 'Coach to action' },
+  coach: { bg: 'bg-indigo-500/10', border: 'border-indigo-500/20', text: 'text-indigo-400', label: 'Coach to action' },
   home: { bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', text: 'text-emerald-400', label: 'Parent to do at home' },
   both: { bg: 'bg-amber-500/10', border: 'border-amber-500/20', text: 'text-amber-400', label: 'Coach + Parent' },
 };
@@ -245,11 +245,11 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
     return (
       <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div className="text-center space-y-4">
-          <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-white font-black text-lg">
             {generating ? `Building ${athleteName}'s report...` : 'Loading report...'}
           </p>
-          <p className="text-gray-500 text-xs">
+          <p className="text-gray-400 text-xs">
             {generating ? 'Reading the check-ins and sessions — this takes about 10 seconds' : ''}
           </p>
         </div>
@@ -299,7 +299,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
           </div>
 
           <div>
-            <p className="text-gray-500 text-[11px] uppercase tracking-widest font-bold mb-2">
+            <p className="text-gray-400 text-xs font-bold mb-2">
               Week of {weekStartReadable}
             </p>
             <h3 className="text-white font-black text-xl mb-1">Week in Progress</h3>
@@ -311,15 +311,15 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
 
           <div className="bg-gray-800/60 border border-gray-700 rounded-2xl p-4 space-y-2 text-left">
             <div className="flex items-center justify-between">
-              <span className="text-gray-500 text-xs">Check-ins logged</span>
+              <span className="text-gray-400 text-xs">Check-ins logged</span>
               <span className="text-white font-black text-sm">{report.checkins_so_far}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-gray-500 text-xs">Sessions logged</span>
+              <span className="text-gray-400 text-xs">Sessions logged</span>
               <span className="text-white font-black text-sm">{report.sessions_so_far}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-gray-500 text-xs">Days remaining</span>
+              <span className="text-gray-400 text-xs">Days remaining</span>
               <span className="text-indigo-400 font-black text-sm">{report.days_remaining}</span>
             </div>
           </div>
@@ -352,7 +352,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
       <div className="sticky top-0 z-10 bg-gray-950/95 border-b border-gray-800 px-4 py-3 flex items-center justify-between gap-3">
         <div>
           <p className="text-white font-black text-sm">{athleteName} — Weekly Report</p>
-          <p className="text-gray-500 text-[10px]">
+          <p className="text-gray-400 text-xs">
             {report.so_far ? `The week so far, day ${report.so_far.day} of ${report.so_far.of}` : report.already_existed
               ? `Generated on ${new Date(report.generated_at).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}`
               : 'Just generated'}
@@ -362,14 +362,14 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
           {!isParentView && parentPhone && (
             <button
               onClick={handleSendWhatsApp}
-              className="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-xl text-xs font-black transition">
+              className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-black transition">
               📲 Send to Parent
             </button>
           )}
           <button
             onClick={handleDownloadPDF}
             disabled={downloading}
-            className="bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500 text-white px-4 py-2 rounded-xl text-xs font-black transition">
+            className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white px-4 py-2 rounded-xl text-xs font-black transition">
             {downloading ? '⏳ Generating...' : '⬇ PDF'}
           </button>
           {pdfUrl && (
@@ -394,12 +394,12 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
         {/* header */}
         <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700 flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-black text-sm">
+            <div className="w-12 h-12 rounded-full bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-black text-sm">
               {athleteName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
             </div>
             <div>
               <p className="text-white font-black text-lg leading-tight">{athleteName}</p>
-              <p className="text-gray-500 text-xs mt-0.5">
+              <p className="text-gray-400 text-xs mt-0.5">
                 {new Date(report.week_start).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} –{' '}
                 {new Date(report.week_end).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
               </p>
@@ -421,28 +421,28 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
         {/* 4 metric cards */}
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <p className="text-gray-500 text-[10px] uppercase font-bold mb-2">Average energy this week</p>
+            <p className="text-gray-400 text-xs font-bold mb-2">Average energy this week</p>
             <p className={`text-3xl font-black ${report.avg_readiness >= 6 ? 'text-emerald-400' : report.avg_readiness >= 4.5 ? 'text-amber-400' : 'text-rose-400'}`}>
-              {Math.round(report.avg_readiness * 10)}<span className="text-sm text-gray-500 font-bold">/100</span>
+              {Math.round(report.avg_readiness * 10)}<span className="text-sm text-gray-400 font-bold">/100</span>
             </p>
             <p className={`text-xs mt-1 font-bold ${deltaColor}`}>
               {deltaSign}{Math.round((report.delta || 0) * 10)} points vs last week
             </p>
           </div>
           <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <p className="text-gray-500 text-[10px] uppercase font-bold mb-2">Sessions attended</p>
+            <p className="text-gray-400 text-xs font-bold mb-2">Sessions attended</p>
             <p className="text-3xl font-black text-white">
-              {report.sessions_present}<span className="text-sm text-gray-500 font-bold">/{report.sessions_total}</span>
+              {report.sessions_present}<span className="text-sm text-gray-400 font-bold">/{report.sessions_total}</span>
             </p>
             <p className="text-xs mt-1 font-bold text-gray-400">{report.attendance_pct}% attendance rate</p>
           </div>
           <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <p className="text-gray-500 text-[10px] uppercase font-bold mb-2">Training load</p>
+            <p className="text-gray-400 text-xs font-bold mb-2">Training load</p>
             <p className={`text-lg font-black mt-1 ${acwrColor}`}>{acwrLabel}</p>
-            <p className="text-gray-600 text-[10px] mt-1">ACWR: {report.acwr}</p>
+            <p className="text-gray-400 text-xs mt-1">ACWR: {report.acwr}</p>
           </div>
           <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <p className="text-gray-500 text-[10px] uppercase font-bold mb-2">Alerts this week</p>
+            <p className="text-gray-400 text-xs font-bold mb-2">Alerts this week</p>
             <p className={`text-3xl font-black ${(report.flags?.length + report.injuries?.length) > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
               {(report.flags?.length || 0) + (report.injuries?.length || 0)}
             </p>
@@ -454,21 +454,21 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
 
         {report.performance && (
           <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-            <p className="text-gray-500 text-[10px] uppercase font-bold mb-2">Performance over time</p>
+            <p className="text-gray-400 text-xs font-bold mb-2">Performance over time</p>
             <p className="text-gray-100 text-sm font-bold leading-relaxed">{report.performance}</p>
           </div>
         )}
 
         {/* trend graph */}
         <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-          <p className="text-gray-500 text-[10px] uppercase font-bold mb-1">How energy changed this week</p>
+          <p className="text-gray-400 text-xs font-bold mb-1">How energy changed this week</p>
           {chartData.length > 0 ? (
             <>
               <ResponsiveContainer width="100%" height={140}>
                 <LineChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
-                  <XAxis dataKey="day" tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false}
+                  <XAxis dataKey="day" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis domain={[0, 100]} tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false}
                     tickFormatter={v => v === 0 ? 'Low' : v === 50 ? 'Mid' : v === 100 ? 'High' : ''}
                     ticks={[0, 50, 100]} />
                   <Tooltip
@@ -485,14 +485,14 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
               <p className="text-gray-400 text-xs mt-3 leading-relaxed">{report.trend_summary}</p>
             </>
           ) : (
-            <p className="text-gray-600 text-xs py-6 text-center">No check-in data for this week yet.</p>
+            <p className="text-gray-400 text-xs py-6 text-center">No check-in data for this week yet.</p>
           )}
         </div>
 
         {/* attendance + ACWR */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-            <p className="text-gray-500 text-[10px] uppercase font-bold mb-3">Attendance this week</p>
+            <p className="text-gray-400 text-xs font-bold mb-3">Attendance this week</p>
             <div className="flex gap-2 flex-wrap">
               {weekDays.map((dayStr, i) => {
                 const status = attendanceByDay[dayStr];
@@ -500,22 +500,22 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
                   <div key={i} className="flex flex-col items-center gap-1">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black ${status === 'present' ? 'bg-emerald-500/20 text-emerald-400' :
                         status === 'absent' ? 'bg-rose-500/20 text-rose-400' :
-                          'bg-gray-700 text-gray-600'
+                          'bg-gray-700 text-gray-400'
                       }`}>
                       {status === 'present' ? '✓' : status === 'absent' ? '✗' : '—'}
                     </div>
-                    <span className="text-[9px] text-gray-600">{DAYS[i]}</span>
+                    <span className="text-xs text-gray-400">{DAYS[i]}</span>
                   </div>
                 );
               })}
             </div>
-            <p className="text-gray-500 text-xs mt-3">
+            <p className="text-gray-400 text-xs mt-3">
               {report.sessions_present} out of {report.sessions_total} sessions attended
             </p>
           </div>
 
           <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-            <p className="text-gray-500 text-[10px] uppercase font-bold mb-3">Training load check</p>
+            <p className="text-gray-400 text-xs font-bold mb-3">Training load check</p>
             <div className="flex justify-between text-xs text-gray-400 mb-2">
               <span>This week's effort</span>
               <span className="text-white font-bold">{report.acute_load} units</span>
@@ -531,14 +531,14 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
               </div>
               <span className={`text-xs font-black ${acwrColor}`}>{acwrLabel}</span>
             </div>
-            <p className="text-gray-600 text-[10px] mt-2">Safe zone: 0.8 – 1.3 ratio</p>
+            <p className="text-gray-400 text-xs mt-2">Safe zone: 0.8 – 1.3 ratio</p>
           </div>
         </div>
 
         {/* alerts */}
         {((report.flags?.length || 0) + (report.injuries?.length || 0)) > 0 && (
           <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700 space-y-3">
-            <p className="text-gray-500 text-[10px] uppercase font-bold">Things to watch</p>
+            <p className="text-gray-400 text-xs font-bold">Things to watch</p>
             {report.flags?.map((f, i) => (
               <div key={i} className="flex items-start gap-3">
                 <div className="w-2 h-2 rounded-full bg-amber-400 mt-1.5 flex-shrink-0" />
@@ -567,20 +567,20 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
 
         {/* next week steps */}
         <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-          <p className="text-gray-500 text-[10px] uppercase font-bold mb-1">What to focus on next week</p>
-          <p className="text-gray-500 text-xs mb-4">3 steps to help {athleteName.split(' ')[0]} improve next week</p>
+          <p className="text-gray-400 text-xs font-bold mb-1">What to focus on next week</p>
+          <p className="text-gray-400 text-xs mb-4">3 steps to help {athleteName.split(' ')[0]} improve next week</p>
           <div className="space-y-0">
             {(report.next_steps || []).map((step, i) => {
               const tag = TAG_STYLES[step.tag] || TAG_STYLES.both;
               return (
                 <div key={i} className={`flex items-start gap-3 py-4 ${i < (report.next_steps.length - 1) ? 'border-b border-gray-700' : ''}`}>
-                  <div className="w-7 h-7 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 text-xs font-black flex-shrink-0 mt-0.5">
+                  <div className="w-7 h-7 rounded-full bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-xs font-black flex-shrink-0 mt-0.5">
                     {i + 1}
                   </div>
                   <div className="flex-1">
                     <p className="text-white font-black text-sm mb-1">{step.title}</p>
                     <p className="text-gray-400 text-xs leading-relaxed">{step.description}</p>
-                    <span className={`inline-block mt-2 text-[10px] font-black px-3 py-1 rounded-full border ${tag.bg} ${tag.border} ${tag.text}`}>
+                    <span className={`inline-block mt-2 text-xs font-black px-3 py-1 rounded-full border ${tag.bg} ${tag.border} ${tag.text}`}>
                       {tag.label}
                     </span>
                   </div>
@@ -594,26 +594,26 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
         {isParentView ? (
           coachNote && (
             <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-              <p className="text-gray-500 text-[10px] uppercase font-bold mb-3">{isGymAcademy() ? "Trainer's" : "Coach's"} Note</p>
+              <p className="text-gray-400 text-xs font-bold mb-3">{isGymAcademy() ? "Trainer's" : "Coach's"} Note</p>
               <p className="text-gray-200 text-sm leading-relaxed">{coachNote}</p>
             </div>
           )
         ) : (
           <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-            <p className="text-gray-500 text-[10px] uppercase font-bold mb-3">{isGymAcademy() ? "Trainer's" : "Coach's"} personal note (optional)</p>
+            <p className="text-gray-400 text-xs font-bold mb-3">{isGymAcademy() ? "Trainer's" : "Coach's"} personal note (optional)</p>
             <textarea
               rows={3}
               value={coachNote}
               onChange={e => setCoachNote(e.target.value)}
               placeholder={`Add a personal note for ${athleteName.split(' ')[0]}'s parent...`}
-              className="w-full bg-gray-900 border border-gray-700 text-white text-sm px-4 py-3 rounded-xl focus:outline-none focus:border-blue-500 resize-none placeholder-gray-600 leading-relaxed"
+              className="w-full bg-gray-900 border border-gray-700 text-white text-sm px-4 py-3 rounded-xl focus:outline-none focus:border-indigo-500 resize-none placeholder-gray-400 leading-relaxed"
             />
             <div className="flex items-center justify-between mt-3">
-              <p className="text-gray-600 text-[10px]">This note will appear at the bottom of the PDF</p>
+              <p className="text-gray-400 text-xs">This note will appear at the bottom of the PDF</p>
               {report.report_id && <button
                 onClick={handleSaveNote}
                 disabled={savingNote}
-                className="bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 text-white px-4 py-2 rounded-xl text-xs font-black transition">
+                className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 text-white px-4 py-2 rounded-xl text-xs font-black transition">
                 {noteSaved ? '✓ Saved' : savingNote ? 'Saving...' : 'Save Note'}
               </button>}
             </div>
@@ -621,7 +621,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
         )}
 
         {/* footer */}
-        <div className="text-center text-gray-600 text-[10px] pt-2 pb-4 leading-relaxed">
+        <div className="text-center text-gray-400 text-xs pt-2 pb-4 leading-relaxed">
           Generated by AthleteIQ · {new Date(report.generated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}<br />
           This report is shared with {athleteName}'s parent/guardian.
         </div>

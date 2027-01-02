@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import WhenSeen from '../components/motion/WhenSeen';
 import { useParams, useNavigate } from 'react-router-dom';
+import CoachShell from '../components/common/CoachShell';
+import { comparedToUsual } from '../components/common/risk';
 import Title from '../components/motion/Title';
 import { coachHome, isGymAcademy } from '../homeRoutes';
 import { GymLogModal } from './GymTrainerDashboard';
@@ -135,17 +137,17 @@ function AthleteProfile() {
     : 0;
 
   if (loading || past.failed) return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
+    <CoachShell current="athletes">
       <div className="fade-in max-w-6xl mx-auto">
-        <button onClick={() => navigate(coachHome())} className="text-gray-500 hover:text-white font-bold text-sm uppercase mb-6 transition">← Back</button>
+        <button onClick={() => navigate(coachHome())} className="text-gray-400 hover:text-white font-bold text-sm mb-6 transition">← Back</button>
         <h1 className="text-3xl md:text-5xl font-black tracking-tight mb-8">{name}</h1>
         {past.failed ? <DidntLoad what={name} onRetry={() => fetchData()} /> : <LoadingSkeleton type="profile" />}
       </div>
-    </div>
+    </CoachShell>
   );
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
+    <CoachShell current="athletes">
       <TopLoader loading={loading} />
       <div className="page-enter max-w-6xl mx-auto">
 
@@ -153,13 +155,13 @@ function AthleteProfile() {
         <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
           <div className="flex items-center gap-6">
             <button onClick={() => navigate(coachHome())}
-              className="text-gray-500 hover:text-white transition group flex items-center gap-2">
+              className="text-gray-400 hover:text-white transition group flex items-center gap-2">
               <span className="text-xl group-hover:-translate-x-1 transition-transform">←</span>
-              <span className="font-bold text-sm uppercase">Back</span>
+              <span className="font-bold text-sm">Back</span>
             </button>
             <div>
               <Title className="text-3xl md:text-5xl font-black tracking-tight">{name}</Title>
-              <p className="text-gray-500 font-bold uppercase text-[10px] md:text-xs mt-1">
+              <p className="text-gray-400 font-bold text-xs mt-1">
                 {isGym ? 'Member Training Profile' : 'Athlete Performance Profile'} · {history.length} Entries
               </p>
             </div>
@@ -172,19 +174,19 @@ function AthleteProfile() {
               </span>
             )}
             <button onClick={() => setShowWeeklyReport(true)}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
+              className="bg-gray-800 border border-gray-600 hover:border-gray-400 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
               📊 Weekly Report
             </button>
             <button onClick={() => setShowInjuryModal(true)}
-              className="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
+              className="bg-gray-800 border border-gray-600 hover:border-gray-400 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
               🩹 Injury Log
             </button>
             <button onClick={() => setShowBulkModal(true)}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
+              className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
               {isGym ? '+ Log Gym Session' : '+ Log Session'}
             </button>
             <button onClick={() => fetchData(false, true)}
-              className="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
+              className="bg-gray-800 border border-gray-600 hover:border-gray-400 text-white px-4 py-2 rounded-xl text-xs font-bold transition">
               Refresh Data
             </button>
           </div>
@@ -212,7 +214,7 @@ function AthleteProfile() {
             <StatCard
               label="This Week"
               value={weeklyGymMinutes ? `${weeklyGymMinutes} min` : '—'}
-              color="text-blue-400"
+              color="text-indigo-400"
               sub={`${trainingLogs.length} session${trainingLogs.length === 1 ? '' : 's'} logged`}
               info="Total minutes logged for this member in the last 7 days."
             />
@@ -250,7 +252,7 @@ function AthleteProfile() {
           <div className="mb-8">
             <button
               onClick={() => setShowMlRisk(v => !v)}
-              className="text-gray-500 hover:text-gray-300 text-xs font-bold flex items-center gap-1.5 transition"
+              className="text-gray-400 hover:text-white text-xs font-bold flex items-center gap-1.5 transition"
             >
               <span className={`transition-transform ${showMlRisk ? 'rotate-90' : ''}`}>›</span>
               {showMlRisk ? 'Hide' : 'Show'} experimental ML model
@@ -258,11 +260,11 @@ function AthleteProfile() {
             {showMlRisk && (
               <div className="drop-in mt-3 bg-gray-800/50 rounded-2xl p-5 border border-dashed border-gray-700 max-w-sm">
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-gray-500 text-[10px] uppercase tracking-widest font-black">AI Model Risk</p>
-                  <span className="text-gray-500 text-[9px] font-bold uppercase border border-gray-600 rounded px-1.5 py-0.5">Experimental</span>
+                  <p className="text-gray-400 text-xs font-black">AI Model Risk</p>
+                  <span className="text-gray-400 text-xs font-bold border border-gray-600 rounded px-1.5 py-0.5">Experimental</span>
                 </div>
                 <p className="text-3xl font-black text-gray-300">{injuryRisk.ml_risk_score}/100</p>
-                <p className="text-gray-500 text-xs leading-relaxed mt-2">
+                <p className="text-gray-400 text-xs leading-relaxed mt-2">
                   Probability of injury within 7 days, from a machine-learning model trained on
                   workload patterns (ACWR, monotony, load spikes, wellness). Trained on
                   simulated data only, not yet validated on real outcomes. Not a substitute
@@ -298,13 +300,13 @@ function AthleteProfile() {
           <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 mb-8">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
-                <h2 className="text-sm font-black uppercase tracking-tight text-white">Baseline Intelligence</h2>
+                <h2 className="text-sm font-black tracking-tight text-white">Baseline Intelligence</h2>
                 {insight.baseline_active ? (
-                  <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+                  <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
                     Active
                   </span>
                 ) : (
-                  <span className="text-[10px] font-bold text-gray-400 bg-gray-700/50 border border-gray-600 px-2.5 py-1 rounded-lg">
+                  <span className="text-xs font-bold text-gray-400 bg-gray-700/50 border border-gray-600 px-2.5 py-1 rounded-lg">
                     Building
                   </span>
                 )}
@@ -324,7 +326,7 @@ function AthleteProfile() {
                   </div>
                   <span className="text-gray-400 text-xs font-bold">{insight.baseline_days || 0}/14 days</span>
                 </div>
-                <p className="text-gray-600 text-[10px] mt-2">
+                <p className="text-gray-400 text-xs mt-2">
                   Using generic thresholds until baseline is ready. Scores will become more personalized after {Math.max(0, 14 - (insight.baseline_days || 0))} more days.
                 </p>
               </div>
@@ -351,24 +353,11 @@ function AthleteProfile() {
                         : dev.status === 'above'
                           ? 'text-blue-400'
                           : 'text-emerald-400';
-                      const statusIcon = dev.status === 'below'
-                        ? '↓'
-                        : dev.status === 'low'
-                          ? '↘'
-                          : dev.status === 'above'
-                            ? '↑'
-                            : '↔';
-                      const statusLabel = dev.status === 'normal'
-                        ? 'normal'
-                        : dev.status === 'below'
-                          ? 'below normal'
-                          : dev.status === 'low'
-                            ? 'slightly low'
-                            : 'above normal';
+                      const [statusIcon, statusLabel] = comparedToUsual(key, dev.status);
                       return (
                         <div key={key} className="bg-gray-900/50 rounded-xl p-3 border border-gray-700/50">
                           <div className="flex justify-between items-center mb-1.5">
-                            <span className="text-[10px] text-gray-500 font-bold uppercase">{label}</span>
+                            <span className="text-xs text-gray-400 font-bold">{label}</span>
                             <span className={`text-xs font-black ${statusColor}`}>{dev.value}/10</span>
                           </div>
                           <div className="w-full bg-gray-700/50 rounded-full h-1.5 overflow-hidden">
@@ -376,8 +365,8 @@ function AthleteProfile() {
                               style={{ width: `${dev.value * 10}%` }} />
                           </div>
                           <div className="flex items-center gap-1 mt-1.5">
-                            <span className={`text-[10px] font-bold ${statusColor}`}>{statusIcon} {statusLabel}</span>
-                            <span className="text-gray-600 text-[9px]">(avg {dev.mean})</span>
+                            <span className={`text-xs font-bold ${statusColor}`}>{statusIcon} {statusLabel}</span>
+                            <span className="text-gray-400 text-xs">(avg {dev.mean})</span>
                           </div>
                         </div>
                       );
@@ -413,14 +402,14 @@ function AthleteProfile() {
                       }`} style={{ width: `${insight.confidence.score}%` }} />
                     </div>
                     {/* Check-in consistency */}
-                    <div className="flex items-center justify-between text-[10px] text-gray-500">
+                    <div className="flex items-center justify-between text-xs text-gray-400">
                       <span>Check-in consistency: {insight.baseline_days}/14 days</span>
                     </div>
                     {/* Flags */}
                     {insight.confidence.flags?.length > 0 && (
                       <div className="mt-3 space-y-1">
                         {insight.confidence.flags.map((flag, i) => (
-                          <p key={i} className="text-amber-400/80 text-[10px] flex items-start gap-1.5">
+                          <p key={i} className="text-amber-400/80 text-xs flex items-start gap-1.5">
                             <span className="shrink-0 mt-0.5">⚠</span>
                             <span>{flag}</span>
                           </p>
@@ -440,11 +429,11 @@ function AthleteProfile() {
             {/* Wellness Trends chart */}
             <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-lg font-black uppercase tracking-tight">Wellness Trends</h2>
+                <h2 className="text-lg font-black tracking-tight">Wellness Trends</h2>
                 <div className="flex bg-gray-900 rounded-lg p-1">
                   {['7D', '14D', '30D', 'All'].map(range => (
                     <button key={range} onClick={() => setTimeRange(range)}
-                      className={`px-3 py-1 rounded text-[10px] font-black transition ${timeRange === range ? 'bg-blue-600 text-white' : 'text-gray-500 hover:text-gray-300'}`}>
+                      className={`px-3 py-1 rounded text-xs font-black transition ${timeRange === range ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-white'}`}>
                       {range}
                     </button>
                   ))}
@@ -452,7 +441,7 @@ function AthleteProfile() {
               </div>
               {filteredHistory.length === 0 ? (
                 <div className="h-[300px] flex items-center justify-center">
-                  <p className="text-gray-600 text-sm italic">No wellness data yet for this range.</p>
+                  <p className="text-gray-400 text-sm italic">No wellness data yet for this range.</p>
                 </div>
               ) : (
                 <WhenSeen height={300}>
@@ -465,8 +454,8 @@ function AthleteProfile() {
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[0, 10]} tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[0, 10]} tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '12px' }} />
                     <Area type="monotone" dataKey="readiness" stroke="#3b82f6" strokeWidth={3}
                       fillOpacity={1} fill="url(#colorRead)" name="Wellness" />
@@ -480,24 +469,24 @@ function AthleteProfile() {
             {/* Recovery Insight + Injury Prediction */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-                <p className="text-blue-400 text-[10px] font-black uppercase mb-3 px-1">🤖 Recovery Insight</p>
+                <p className="text-indigo-400 text-xs font-black mb-3 px-1">🤖 Recovery Insight</p>
                 {insight?.insight || insight?.athlete_message ? (
                   <p className="text-gray-200 text-sm leading-relaxed italic px-1">
                     "{insight.insight || insight.athlete_message}"
                   </p>
                 ) : (
-                  <p className="text-gray-500 text-sm italic">Gathering wellness patterns...</p>
+                  <p className="text-gray-400 text-sm italic">Gathering wellness patterns...</p>
                 )}
               </div>
               <div className={`bg-gray-800 rounded-2xl p-6 border ${injuryRisk?.risk_level === 'red' ? 'border-rose-500/30' : 'border-gray-700'}`}>
-                <p className="text-gray-500 text-[10px] font-black uppercase mb-3 px-1">🛡️ Injury Prediction</p>
+                <p className="text-gray-400 text-xs font-black mb-3 px-1">🛡️ Injury Prediction</p>
                 {injuryRisk ? (
                   <div>
                     <div className="flex justify-between items-end mb-2">
                       <p className={`text-2xl font-black ${injuryRisk.risk_level === 'red' ? 'text-rose-400' : injuryRisk.risk_level === 'yellow' ? 'text-amber-400' : 'text-emerald-400'}`}>
                         {injuryRisk.risk_level?.toUpperCase()}
                       </p>
-                      <p className="text-gray-500 text-[10px] font-bold">SCORE: {injuryRisk.injury_risk_score}/100</p>
+                      <p className="text-gray-400 text-xs font-bold">SCORE: {injuryRisk.injury_risk_score}/100</p>
                     </div>
                     <div className="w-full bg-gray-900 rounded-full h-1.5 overflow-hidden">
                       <div className={`bar-grow h-full transition-all duration-1000 ${injuryRisk.risk_level === 'red' ? 'bg-rose-500' : injuryRisk.risk_level === 'yellow' ? 'bg-amber-500' : 'bg-emerald-500'}`}
@@ -505,13 +494,13 @@ function AthleteProfile() {
                     </div>
                     {injuryRisk.verdict && <p className="text-gray-400 text-xs mt-4 leading-relaxed">{injuryRisk.verdict}</p>}
                     {injuryRisk.deception_flag && (
-                      <span className="inline-block mt-3 text-orange-400 font-bold text-[10px] bg-orange-400/10 px-2 py-0.5 rounded border border-orange-400/20">
+                      <span className="inline-block mt-3 text-orange-400 font-bold text-xs bg-orange-400/10 px-2 py-0.5 rounded border border-orange-400/20">
                         ⚠️ Deception Warning
                       </span>
                     )}
                     {injuryRisk.signals?.length > 0 && (
                       <div className="mt-4 space-y-1.5">
-                        <p className="text-[10px] font-black text-gray-500 uppercase">Risk Signals</p>
+                        <p className="text-xs font-black text-gray-400">Risk Signals</p>
                         {injuryRisk.signals.map((sig, i) => (
                           <div key={i} className={`text-xs px-2.5 py-1.5 rounded-lg border ${
                             sig.startsWith('Baseline alert')
@@ -525,27 +514,27 @@ function AthleteProfile() {
                     )}
                   </div>
                 ) : (
-                  <p className="text-gray-500 text-sm italic">Analyzing training load...</p>
+                  <p className="text-gray-400 text-sm italic">Analyzing training load...</p>
                 )}
               </div>
             </div>
 
             {/* Wellness metrics chart */}
             <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-              <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-6">Recent Wellness Metrics</h2>
+              <h2 className="text-xs font-black text-gray-400 mb-6">Recent Wellness Metrics</h2>
               {filteredHistory.length === 0 ? (
                 <div className="h-[240px] flex items-center justify-center">
-                  <p className="text-gray-600 text-sm italic">No data to display.</p>
+                  <p className="text-gray-400 text-sm italic">No data to display.</p>
                 </div>
               ) : (
                 <WhenSeen height={240}>
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={filteredHistory}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis domain={[0, 10]} tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="date" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[0, 10]} tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '12px' }} />
-                    <Legend wrapperStyle={{ fontSize: '10px', textTransform: 'uppercase', fontWeight: 900, paddingTop: '10px' }} />
+                    <Legend wrapperStyle={{ fontSize: '10px', textTransform: '', fontWeight: 900, paddingTop: '10px' }} />
                     <Line type="monotone" dataKey="energy" stroke="#3b82f6" strokeWidth={2} dot={{ r: 2 }} name="Energy" />
                     <Line type="monotone" dataKey="sleep" stroke="#6366f1" strokeWidth={2} dot={{ r: 2 }} name="Sleep" />
                     <Line type="monotone" dataKey="soreness" stroke="#f43f5e" strokeWidth={2} dot={{ r: 2 }} name="Soreness" />
@@ -560,18 +549,18 @@ function AthleteProfile() {
           {/* Sidebar */}
           <div className="space-y-6">
             <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700">
-              <h2 className="text-sm font-black uppercase tracking-tight mb-6">
+              <h2 className="text-sm font-black tracking-tight mb-6">
                 {isGym ? 'Recent Gym Sessions' : 'Recent Training Sessions'}
               </h2>
               {trainingLogs.length === 0 ? (
-                <p className="text-gray-600 text-xs text-center py-10 italic">No logs on record.</p>
+                <p className="text-gray-400 text-xs text-center py-10 italic">No logs on record.</p>
               ) : (
                 <div className="space-y-4">
                   {trainingLogs.slice(0, 10).map((log, i) => (
                     <div key={i} className="bg-gray-900/50 rounded-xl p-4 border border-gray-700 hover:border-gray-500 transition">
                       <div className="flex justify-between items-center mb-2">
-                        <span className="text-[10px] font-black text-blue-400 uppercase">{log.intensity} Intensity</span>
-                        <span className="text-[10px] font-bold text-gray-600 uppercase">{new Date(log.created_at).toLocaleDateString()}</span>
+                        <span className="text-xs font-black text-blue-400">{log.intensity} Intensity</span>
+                        <span className="text-xs font-bold text-gray-400">{new Date(log.created_at).toLocaleDateString()}</span>
                       </div>
                       {isGym ? (
                         <div>
@@ -584,14 +573,14 @@ function AthleteProfile() {
                             <div className="flex flex-wrap gap-1.5 mt-2">
                               {log.muscle_groups.map(mg => (
                                 <span key={mg}
-                                  className="text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-lg">
+                                  className="text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded-lg">
                                   {mg}
                                 </span>
                               ))}
                             </div>
                           )}
                           {log.goal_progress && (
-                            <p className={`text-[10px] font-black uppercase tracking-widest mt-2 ${
+                            <p className={`text-xs font-black mt-2 ${
                               log.goal_progress === 'On Track' ? 'text-emerald-400'
                               : log.goal_progress === 'Progressing' ? 'text-blue-400'
                               : 'text-amber-400'
@@ -607,7 +596,7 @@ function AthleteProfile() {
                         </div>
                       )}
                       {(isGym ? log.notes : log.coach_notes) && (
-                        <p className="text-[11px] text-gray-500 mt-2 italic leading-relaxed pt-2 border-t border-gray-700">
+                        <p className="text-xs text-gray-400 mt-2 italic leading-relaxed pt-2 border-t border-gray-700">
                           "{isGym ? log.notes : log.coach_notes}"
                         </p>
                       )}
@@ -621,14 +610,14 @@ function AthleteProfile() {
 
         {/* All Wellness Logs */}
         <div className="mt-10 bg-gray-800 rounded-2xl p-6 border border-gray-700">
-          <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-8">All Wellness Logs</h2>
+          <h2 className="text-xs font-black text-gray-400 mb-8">All Wellness Logs</h2>
           {history.length === 0 ? (
-            <p className="text-gray-600 text-sm italic text-center py-8">No check-ins recorded yet.</p>
+            <p className="text-gray-400 text-sm italic text-center py-8">No check-ins recorded yet.</p>
           ) : (
             <div className="flex flex-col gap-4">
               {[...history].reverse().map((entry, i) => (
                 <div key={i} className="flex gap-4 items-start">
-                  <div className="text-gray-500 text-[10px] font-bold w-12 pt-2 uppercase">{entry.date}</div>
+                  <div className="text-gray-400 text-xs font-bold w-12 pt-2">{entry.date}</div>
                   <div className="flex-1 bg-gray-900 border border-gray-700 rounded-xl p-4">
                     <div className="grid grid-cols-4 gap-4 text-center">
                       {[
@@ -639,7 +628,7 @@ function AthleteProfile() {
                       ].map(m => (
                         <div key={m.key}>
                           <p className={`${m.color} font-black`}>{entry[m.key]}</p>
-                          <p className="text-gray-600 text-[8px] uppercase font-bold">{m.label}</p>
+                          <p className="text-gray-400 text-xs font-bold">{m.label}</p>
                         </div>
                       ))}
                     </div>
@@ -656,7 +645,7 @@ function AthleteProfile() {
         {/* Attendance */}
         <div className="mt-10 bg-gray-800 rounded-2xl p-6 border border-gray-700">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xs font-black uppercase tracking-widest text-gray-500">📅 Attendance (Last 30 Days)</h2>
+            <h2 className="text-xs font-black text-gray-400">📅 Attendance (Last 30 Days)</h2>
             {attendanceLog.length > 0 && (
               <span className="text-xs font-black text-emerald-400">
                 {Math.round((attendanceLog.filter(a => a.status === 'present').length / attendanceLog.length) * 100)}% attendance rate
@@ -664,7 +653,7 @@ function AthleteProfile() {
             )}
           </div>
           {attendanceLog.length === 0 ? (
-            <p className="text-gray-600 text-xs text-center py-4">No attendance logged yet.</p>
+            <p className="text-gray-400 text-xs text-center py-4">No attendance logged yet.</p>
           ) : (
             <div className="flex flex-wrap gap-2">
               {attendanceLog.map((a, i) => (
@@ -673,7 +662,7 @@ function AthleteProfile() {
                   <span className={`text-xs font-black ${a.status === 'present' ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {a.status === 'present' ? '✓' : '✗'}
                   </span>
-                  <span className="text-gray-500 text-[9px] mt-0.5">
+                  <span className="text-gray-400 text-xs mt-0.5">
                     {new Date(a.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                   </span>
                 </div>
@@ -685,14 +674,14 @@ function AthleteProfile() {
         {/* Injury History */}
         <div className="mt-10 bg-gray-800 rounded-2xl p-6 border border-gray-700 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-black uppercase tracking-widest text-gray-500">🩹 Injury History</h2>
+            <h2 className="text-xs font-black text-gray-400">🩹 Injury History</h2>
             <button onClick={() => setShowInjuryModal(true)}
-              className="bg-rose-600 hover:bg-rose-500 text-white text-xs font-black px-4 py-2 rounded-xl transition">
+              className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black px-4 py-2 rounded-xl transition">
               + Log Injury
             </button>
           </div>
           {injuries.length === 0 ? (
-            <p className="text-gray-600 text-xs text-center py-4">No injuries logged yet.</p>
+            <p className="text-gray-400 text-xs text-center py-4">No injuries logged yet.</p>
           ) : (
             <div className="space-y-3">
               {injuries.map(inj => (
@@ -700,7 +689,7 @@ function AthleteProfile() {
                   <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div>
                       <p className="text-white font-black text-sm">{inj.body_part} — {inj.injury_type}</p>
-                      <p className="text-gray-500 text-xs mt-0.5">{inj.date_occurred}</p>
+                      <p className="text-gray-400 text-xs mt-0.5">{inj.date_occurred}</p>
                       {inj.notes && <p className="text-gray-400 text-xs mt-1 italic">"{inj.notes}"</p>}
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -733,11 +722,11 @@ function AthleteProfile() {
             onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center">
               <h2 className="text-white font-black text-lg">Log Injury</h2>
-              <button onClick={() => setShowInjuryModal(false)} className="text-gray-500 hover:text-white text-xl">✕</button>
+              <button onClick={() => setShowInjuryModal(false)} className="text-gray-400 hover:text-white text-xl">✕</button>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="text-gray-500 text-[10px] uppercase font-bold mb-1">Body Part</p>
+                <p className="text-gray-400 text-xs font-bold mb-1">Body Part</p>
                 <select value={injuryForm.body_part}
                   onChange={e => setInjuryForm(f => ({ ...f, body_part: e.target.value }))}
                   className="w-full bg-gray-800 border border-gray-700 text-white text-sm px-3 py-2.5 rounded-xl focus:outline-none focus:border-rose-500">
@@ -747,7 +736,7 @@ function AthleteProfile() {
                 </select>
               </div>
               <div>
-                <p className="text-gray-500 text-[10px] uppercase font-bold mb-1">Injury Type</p>
+                <p className="text-gray-400 text-xs font-bold mb-1">Injury Type</p>
                 <select value={injuryForm.injury_type}
                   onChange={e => setInjuryForm(f => ({ ...f, injury_type: e.target.value }))}
                   className="w-full bg-gray-800 border border-gray-700 text-white text-sm px-3 py-2.5 rounded-xl focus:outline-none focus:border-rose-500">
@@ -758,34 +747,34 @@ function AthleteProfile() {
               </div>
             </div>
             <div>
-              <p className="text-gray-500 text-[10px] uppercase font-bold mb-2">Severity</p>
+              <p className="text-gray-400 text-xs font-bold mb-2">Severity</p>
               <div className="flex gap-2">
                 {['mild', 'moderate', 'severe'].map(s => (
                   <button key={s} onClick={() => setInjuryForm(f => ({ ...f, severity: s }))}
-                    className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition border ${injuryForm.severity === s
+                    className={`flex-1 py-2.5 rounded-xl text-xs font-black transition border ${injuryForm.severity === s
                       ? s === 'severe' ? 'bg-rose-600 border-rose-500 text-white'
                         : s === 'moderate' ? 'bg-amber-600 border-amber-500 text-white'
                           : 'bg-emerald-600 border-emerald-500 text-white'
-                      : 'border-gray-700 text-gray-500 hover:border-gray-500'
+                      : 'border-gray-700 text-gray-400 hover:border-gray-500'
                       }`}>{s}</button>
                 ))}
               </div>
             </div>
             <div>
-              <p className="text-gray-500 text-[10px] uppercase font-bold mb-1">Date Occurred</p>
+              <p className="text-gray-400 text-xs font-bold mb-1">Date Occurred</p>
               <input type="date" value={injuryForm.date_occurred}
                 onChange={e => setInjuryForm(f => ({ ...f, date_occurred: e.target.value }))}
                 className="w-full bg-gray-800 border border-gray-700 text-white text-sm px-3 py-2.5 rounded-xl focus:outline-none focus:border-rose-500" />
             </div>
             <div>
-              <p className="text-gray-500 text-[10px] uppercase font-bold mb-1">Notes (optional)</p>
+              <p className="text-gray-400 text-xs font-bold mb-1">Notes (optional)</p>
               <textarea rows={2} value={injuryForm.notes}
                 onChange={e => setInjuryForm(f => ({ ...f, notes: e.target.value }))}
                 placeholder="Happened during sprint drill..."
-                className="w-full bg-gray-800 border border-gray-700 text-white text-sm px-3 py-2.5 rounded-xl focus:outline-none focus:border-rose-500 resize-none placeholder-gray-600" />
+                className="w-full bg-gray-800 border border-gray-700 text-white text-sm px-3 py-2.5 rounded-xl focus:outline-none focus:border-rose-500 resize-none placeholder-gray-400" />
             </div>
             <button onClick={handleLogInjury} disabled={savingInjury}
-              className="w-full bg-rose-600 hover:bg-rose-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-3 rounded-xl text-xs font-black uppercase tracking-widest transition">
+              className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-3 rounded-xl text-xs font-black transition">
               {savingInjury ? 'Saving...' : 'Log Injury →'}
             </button>
           </div>
@@ -805,7 +794,7 @@ function AthleteProfile() {
       {showWeeklyReport && (
         <WeeklyReport athleteName={name} academyId={academyId} onClose={() => setShowWeeklyReport(false)} />
       )}
-    </div>
+    </CoachShell>
   );
 }
 

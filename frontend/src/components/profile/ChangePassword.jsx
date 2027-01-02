@@ -64,7 +64,7 @@ export default function ChangePassword({ academyId, name, coach }) {
     return (
         <form ref={form} onSubmit={save} noValidate className="drop-in space-y-5">
             {box('current', 'Current password', { autoComplete: 'current-password', autoFocus: true })}
-            <p className="text-gray-500 text-xs !mt-2">Never changed it? It's the one your {coach} gave you.</p>
+            <p className="text-gray-400 text-xs !mt-2">Never changed it? It's the one your {coach} gave you.</p>
             {box('password', 'New password', { autoComplete: 'new-password', placeholder: 'At least 8 characters' })}
             {box('again', 'Type the new one again', { autoComplete: 'new-password' })}
             {error && <p role="alert" className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm rounded-xl px-4 py-3">{error}</p>}

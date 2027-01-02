@@ -169,7 +169,7 @@ export default function PacerChat({ me, about, open, onClose }) {
                             <Avatar />
                             <div className="max-w-[82%] bg-gray-800 border border-gray-700 px-3.5 py-2.5 rounded-2xl rounded-bl-md">
                                 <p className="text-gray-100 text-sm leading-relaxed break-words"><Spoken text={line.text} /></p>
-                                {line.note && <p className="text-gray-400 text-[11px] leading-snug mt-1.5">{line.note}</p>}
+                                {line.note && <p className="text-gray-400 text-xs leading-snug mt-1.5">{line.note}</p>}
                                 {!line.hello && person(line, i)}
                             </div>
                         </div>
@@ -199,7 +199,7 @@ export default function PacerChat({ me, about, open, onClose }) {
                 <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
                     <input ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={500}
                         placeholder="Ask Pacer..." aria-label="Your question"
-                        className="flex-1 min-w-0 bg-gray-800 border border-gray-700 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-500 text-base sm:text-sm focus:outline-none focus:border-indigo-500" />
+                        className="flex-1 min-w-0 bg-gray-800 border border-gray-700 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-400 text-base sm:text-sm focus:outline-none focus:border-indigo-500" />
                     <button type="submit" disabled={!text.trim() || thinking}
                         className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white px-4 rounded-xl text-sm font-bold transition">Ask</button>
                 </form>

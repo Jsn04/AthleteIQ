@@ -62,7 +62,7 @@ export default function Performance({ academyId, name, coach = false, className 
             <div className="flex justify-between items-start gap-4 flex-wrap mb-5">
                 <div>
                     <h2 className="text-lg font-black text-white tracking-tight">Performance management</h2>
-                    <p className="text-gray-500 text-xs mt-0.5">{coach ? 'From your session notes, results and their check-ins' : 'Your results and check-ins together'}</p>
+                    <p className="text-gray-400 text-xs mt-0.5">{coach ? 'From your session notes, results and their check-ins' : 'Your results and check-ins together'}</p>
                 </div>
             </div>
 
@@ -83,7 +83,7 @@ export default function Performance({ academyId, name, coach = false, className 
                                 {r.direction === 'better' && <span aria-hidden="true">↑ </span>}{r.direction === 'worse' && <span aria-hidden="true">↓ </span>}{headline(r)}
                             </p>
                             <p className="text-gray-300 text-sm mt-1.5">{from(r)}</p>
-                            {r.points.length > 1 && <p className="text-gray-500 text-xs mt-1">Since {day(r.points[0].date)}, over {r.points.length} {r.metric === RATING ? 'sessions' : 'results'}</p>}
+                            {r.points.length > 1 && <p className="text-gray-400 text-xs mt-1">Since {day(r.points[0].date)}, over {r.points.length} {r.metric === RATING ? 'sessions' : 'results'}</p>}
                             <p className="text-gray-400 text-sm mt-4">Best <span className="text-white font-bold">{shown(r.best, r.unit)}</span></p>
                         </div>
                         <div className="lg:col-span-2">
@@ -98,11 +98,11 @@ export default function Performance({ academyId, name, coach = false, className 
                                                 </linearGradient>
                                             </defs>
                                             <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
-                                            <XAxis dataKey="date" tickFormatter={(d) => day(d)} tick={{ fill: '#9ca3af', fontSize: 10 }} axisLine={false} tickLine={false} minTickGap={28} />
+                                            <XAxis dataKey="date" tickFormatter={(d) => day(d)} tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} minTickGap={28} />
                                             {/* Up is always better, so a time counts down. */}
                                             <YAxis reversed={r.lower_is_better} domain={r.unit === '/5' ? [1, 5] : [(low) => Math.floor(low - Math.abs(low) * 0.02), (high) => Math.ceil(high + Math.abs(high) * 0.02)]}
                                                 ticks={r.unit === '/5' ? [1, 2, 3, 4, 5] : undefined} tickFormatter={(v) => (r.unit === 'sec' ? shown(v, 'sec').replace(' sec', '') : Number(v.toFixed(1)))}
-                                                tick={{ fill: '#9ca3af', fontSize: 10 }} axisLine={false} tickLine={false} width={44} />
+                                                tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} width={44} />
                                             <Tooltip labelFormatter={(d) => day(d, { weekday: 'short' })} formatter={(v) => [shown(v, r.unit), r.metric]}
                                                 contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '12px' }} />
                                             <Area type="monotone" dataKey="value" baseValue={r.lower_is_better ? 'dataMax' : 'dataMin'} stroke={colour} strokeWidth={3} fill="url(#perf)" dot={r.points.length <= 16 ? { r: 3, fill: colour, strokeWidth: 0 } : false} />
@@ -126,7 +126,7 @@ export default function Performance({ academyId, name, coach = false, className 
                             </div>
                         ))}
                     </div>
-                    <div className="flex justify-between text-gray-500 text-[11px] mt-1.5"><span>{day(weeks[0].week)}</span><span>This week</span></div>
+                    <div className="flex justify-between text-gray-400 text-xs mt-1.5"><span>{day(weeks[0].week)}</span><span>This week</span></div>
                 </div>
             )}
         </section>

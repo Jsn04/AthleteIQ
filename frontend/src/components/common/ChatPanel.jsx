@@ -56,21 +56,21 @@ export default function ChatPanel({ academyId, athleteName, sender, onClose }) {
             <p className="text-white font-black text-sm">
               {sender === 'coach' ? athleteName : 'Coach'}
             </p>
-            <p className="text-gray-500 text-[10px] uppercase tracking-widest font-bold">Messages</p>
+            <p className="text-gray-400 text-xs font-bold">Messages</p>
           </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-white text-xl leading-none">✕</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-white text-xl leading-none">✕</button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
           {messages.length === 0 ? (
-            <p className="text-gray-600 text-xs text-center mt-8">No messages yet. Say hello.</p>
+            <p className="text-gray-400 text-xs text-center mt-8">No messages yet. Say hello.</p>
           ) : (
             messages.map(m => {
               const mine = m.sender === sender;
               return (
                 <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[75%] px-3.5 py-2 rounded-2xl text-sm ${
-                    mine ? 'bg-purple-600 text-white rounded-br-sm' : 'bg-gray-800 text-gray-200 rounded-bl-sm'
+                    mine ? 'bg-indigo-600 text-white rounded-br-sm' : 'bg-gray-800 text-gray-200 rounded-bl-sm'
                   }`}>
                     {m.text}
                   </div>
@@ -90,10 +90,10 @@ export default function ChatPanel({ academyId, athleteName, sender, onClose }) {
             onChange={e => setText(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleSend()}
             placeholder="Type a message..."
-            className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-600 text-sm focus:outline-none focus:border-purple-500/50"
+            className="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3.5 py-2.5 text-white placeholder-gray-400 text-sm focus:outline-none focus:border-indigo-500/50"
           />
           <button onClick={handleSend} disabled={!text.trim() || sending}
-            className="bg-purple-600 hover:bg-purple-500 disabled:bg-gray-700 disabled:text-gray-500 text-white px-4 rounded-xl text-sm font-bold transition">
+            className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white px-4 rounded-xl text-sm font-bold transition">
             Send
           </button>
         </div>

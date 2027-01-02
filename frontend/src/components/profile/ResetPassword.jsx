@@ -46,7 +46,7 @@ export default function ResetPassword({ academyId, athlete }) {
 
     return (
         <section className="mt-10 bg-gray-800 rounded-2xl p-6 border border-gray-700">
-            <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-4">Sign-in</h2>
+            <h2 className="text-xs font-black text-gray-400 mb-4">Sign-in</h2>
             {given ? (
                 <div className="drop-in max-w-md" role="status">
                     <p className="text-gray-300 text-sm mb-3">{first}'s temporary password:</p>

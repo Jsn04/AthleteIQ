@@ -3,7 +3,7 @@ import Chips from '../checkin/Chips';
 import PhotoCircle from './PhotoCircle';
 import { SPORTS, GYM_GOALS, GENDERS, LEVELS, birthRange, isMinor, yearsOf } from './profile';
 
-const BOX = 'w-full bg-gray-900 border rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none transition text-sm';
+const BOX = 'w-full bg-gray-900 border rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none transition text-sm';
 
 export function Field({ label, optional, error, lines, end, ...input }) {
     const id = useId();
@@ -11,7 +11,7 @@ export function Field({ label, optional, error, lines, end, ...input }) {
     return (
         <div>
             <label htmlFor={id} className="flex justify-between text-gray-300 text-sm font-bold mb-2">
-                <span>{label}{optional && <span className="text-gray-500 font-normal"> (optional)</span>}</span>
+                <span>{label}{optional && <span className="text-gray-400 font-normal"> (optional)</span>}</span>
                 {end && <span className="text-gray-400 font-normal">{end}</span>}
             </label>
             <Tag id={id} rows={lines} aria-invalid={!!error} aria-describedby={error ? `${id}-e` : undefined} {...input}
@@ -23,7 +23,7 @@ export function Field({ label, optional, error, lines, end, ...input }) {
 
 const Pick = ({ label, optional, error, children }) => (
     <div>
-        <p className="text-gray-300 text-sm font-bold mb-2">{label}{optional && <span className="text-gray-500 font-normal"> (optional)</span>}</p>
+        <p className="text-gray-300 text-sm font-bold mb-2">{label}{optional && <span className="text-gray-400 font-normal"> (optional)</span>}</p>
         {children}
         {error && <p className="text-rose-400 text-xs font-bold mt-1.5" role="alert">{error}</p>}
     </div>
@@ -47,7 +47,7 @@ export default function ProfileFields({ step, draft: d, set, errors = {}, gym, j
             <div className="space-y-5">
                 {joining && <div className="flex justify-center"><PhotoCircle name={d.name} photo={photo} onPick={onPhoto} /></div>}
                 {text('name', 'Full name', { placeholder: 'First and last name', autoComplete: 'name', maxLength: 80 })}
-                {!joining && <p className="text-gray-500 text-xs !mt-2">You log in with this name. Your check-ins and messages move with it.</p>}
+                {!joining && <p className="text-gray-400 text-xs !mt-2">You log in with this name. Your check-ins and messages move with it.</p>}
                 {text('date_of_birth', 'Date of birth', { type: 'date', ...birthRange(), end: years > 0 && years < 100 ? `${years} years` : '', style: { colorScheme: 'dark' } })}
                 <Pick label="Gender" optional><Chips label="Gender" options={GENDERS} picked={[d.gender]} onToggle={one('gender')} /></Pick>
             </div>

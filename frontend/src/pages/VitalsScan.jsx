@@ -674,7 +674,7 @@ export default function VitalsScan() {
   // Athletes: 40-60 BPM is common due to cardiovascular conditioning
   // Tachycardia: >100 BPM at rest
   const getHRZone = (hr) => {
-    if (!hr) return { label: '—', color: 'text-gray-500' };
+    if (!hr) return { label: '—', color: 'text-gray-400' };
     if (hr < 50) return { label: 'Athletic', color: 'text-blue-400' };
     if (hr < 60) return { label: 'Low Normal', color: 'text-cyan-400' };
     if (hr <= 100) return { label: 'Normal', color: 'text-emerald-400' };
@@ -683,7 +683,7 @@ export default function VitalsScan() {
   };
 
   const getHRVStatus = (hrv) => {
-    if (hrv == null || hrv === '—') return { label: '—', color: 'text-gray-500' };
+    if (hrv == null || hrv === '—') return { label: '—', color: 'text-gray-400' };
     if (hrv >= 50) return { label: 'Excellent Recovery', color: 'text-emerald-400' };
     if (hrv >= 30) return { label: 'Good Recovery', color: 'text-blue-400' };
     if (hrv >= 20) return { label: 'Moderate', color: 'text-amber-400' };
@@ -713,12 +713,12 @@ export default function VitalsScan() {
               <span className="text-4xl">❤️</span>
             </div>
             <h1 className="text-2xl font-black mb-2">Vitals Scan</h1>
-            <p className="text-gray-500 text-sm mb-8">
+            <p className="text-gray-400 text-sm mb-8">
               Measure your heart rate & recovery in just {SCAN_DURATION} seconds
             </p>
 
             <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700 mb-6 text-left">
-              <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-4">How it works</p>
+              <p className="text-xs font-black text-gray-400 mb-4">How it works</p>
               <div className="space-y-4">
                 {[
                   { step: '1', text: 'Place your fingertip gently over the rear camera and flash', icon: '👆' },
@@ -736,17 +736,17 @@ export default function VitalsScan() {
             </div>
 
             <button onClick={startScan}
-              className="w-full bg-rose-600 hover:bg-rose-500 text-white py-4 rounded-xl font-black text-lg transition-all active:scale-95 shadow-lg shadow-rose-600/20">
+              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-xl font-black text-lg transition-all active:scale-95 shadow-lg shadow-indigo-600/20">
               Start Scan
             </button>
 
             <div className="flex gap-2 mt-4">
               <button onClick={() => navigate('/checkin')}
-                className="flex-1 border border-gray-700 text-gray-500 py-2.5 rounded-xl text-xs font-bold hover:border-gray-600 transition">
+                className="flex-1 border border-gray-700 text-gray-400 py-2.5 rounded-xl text-xs font-bold hover:border-gray-600 transition">
                 ← Check-in
               </button>
               <button onClick={() => navigate(athleteHome())}
-                className="flex-1 border border-gray-700 text-gray-500 py-2.5 rounded-xl text-xs font-bold hover:border-gray-600 transition">
+                className="flex-1 border border-gray-700 text-gray-400 py-2.5 rounded-xl text-xs font-bold hover:border-gray-600 transition">
                 Dashboard
               </button>
             </div>
@@ -768,10 +768,10 @@ export default function VitalsScan() {
                 {fingerDetected && liveHR ? (
                   <>
                     <span className="text-4xl font-black text-rose-400">{liveHR}</span>
-                    <span className="text-[10px] font-bold text-rose-400/60 uppercase">BPM</span>
+                    <span className="text-xs font-bold text-rose-400/60">BPM</span>
                   </>
                 ) : (
-                  <span className="text-gray-600 text-xs font-bold text-center px-2">
+                  <span className="text-gray-400 text-xs font-bold text-center px-2">
                     {fingerDetected ? 'Detecting...' : 'Place finger'}
                   </span>
                 )}
@@ -785,14 +785,14 @@ export default function VitalsScan() {
                 : 'bg-amber-500/10 border border-amber-500/20 text-amber-400 animate-pulse'
             }`}>
               <span className={`w-2 h-2 rounded-full ${fingerDetected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-              <span className="text-xs font-black uppercase tracking-wider">
+              <span className="text-xs font-black">
                 {fingerDetected ? 'Finger detected — scanning' : 'Place finger on camera'}
               </span>
             </div>
 
             {/* Countdown */}
             <div className="mb-4">
-              <p className="text-5xl font-black text-white mb-1">{countdown}<span className="text-lg text-gray-600">s</span></p>
+              <p className="text-5xl font-black text-white mb-1">{countdown}<span className="text-lg text-gray-400">s</span></p>
               <div className="w-full bg-gray-800 rounded-full h-2 overflow-hidden">
                 <div className="h-full bg-rose-500 rounded-full transition-all duration-1000 ease-linear"
                   style={{ width: `${((SCAN_DURATION - countdown) / SCAN_DURATION) * 100}%` }} />
@@ -802,7 +802,7 @@ export default function VitalsScan() {
             {/* Signal strength */}
             {fingerDetected && (
               <div className="flex items-center justify-center gap-2">
-                <span className="text-[10px] font-bold text-gray-600 uppercase">Signal</span>
+                <span className="text-xs font-bold text-gray-400">Signal</span>
                 <div className="flex gap-0.5">
                   {[0.2, 0.4, 0.6, 0.8, 1.0].map((threshold, i) => (
                     <div key={i} className={`w-2 rounded-sm transition-all ${
@@ -813,7 +813,7 @@ export default function VitalsScan() {
               </div>
             )}
 
-            <p className="text-gray-600 text-xs mt-6">Keep your finger still and press gently</p>
+            <p className="text-gray-400 text-xs mt-6">Keep your finger still and press gently</p>
           </div>
         )}
 
@@ -822,7 +822,7 @@ export default function VitalsScan() {
           <div className="text-center">
             <div className="w-16 h-16 border-4 border-rose-500/30 border-t-rose-500 rounded-full animate-spin mx-auto mb-6" />
             <h2 className="text-xl font-black mb-2">Analyzing Signal</h2>
-            <p className="text-gray-500 text-sm">Processing {samplesRef.current.length} data points...</p>
+            <p className="text-gray-400 text-sm">Processing {samplesRef.current.length} data points...</p>
           </div>
         )}
 
@@ -834,7 +834,7 @@ export default function VitalsScan() {
               <h2 className="text-2xl font-black">
                 {alreadyDone ? "Today's Vitals" : 'Scan Complete'}
               </h2>
-              <p className="text-gray-500 text-xs mt-1">
+              <p className="text-gray-400 text-xs mt-1">
                 {alreadyDone ? 'Already submitted today' : 'Your vitals have been recorded'}
               </p>
             </div>
@@ -842,8 +842,8 @@ export default function VitalsScan() {
             {/* Heart Rate Card */}
             <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 mb-3">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Heart Rate</p>
-                <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border ${
+                <p className="text-xs font-black text-gray-400">Heart Rate</p>
+                <span className={`text-xs font-black px-2 py-0.5 rounded-lg border ${
                   getHRZone(results.heartRate).color
                 } bg-gray-900 border-gray-700`}>
                   {getHRZone(results.heartRate).label}
@@ -851,7 +851,7 @@ export default function VitalsScan() {
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="text-5xl font-black text-rose-400">{results.heartRate}</span>
-                <span className="text-gray-500 font-bold text-sm">BPM</span>
+                <span className="text-gray-400 font-bold text-sm">BPM</span>
               </div>
             </div>
 
@@ -859,10 +859,10 @@ export default function VitalsScan() {
             <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 mb-3">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-1.5">
-                  <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">HRV</p>
-                  <span className="text-[9px] text-gray-600 font-bold">(Recovery Index)</span>
+                  <p className="text-xs font-black text-gray-400">HRV</p>
+                  <span className="text-xs text-gray-400 font-bold">(Recovery Index)</span>
                 </div>
-                <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg border ${
+                <span className={`text-xs font-black px-2 py-0.5 rounded-lg border ${
                   getHRVStatus(results.hrv).color
                 } bg-gray-900 border-gray-700`}>
                   {getHRVStatus(results.hrv).label}
@@ -870,9 +870,9 @@ export default function VitalsScan() {
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="text-5xl font-black text-indigo-400">{results.hrv != null ? results.hrv : '—'}</span>
-                <span className="text-gray-500 font-bold text-sm">{results.hrv != null ? 'ms' : ''}</span>
+                <span className="text-gray-400 font-bold text-sm">{results.hrv != null ? 'ms' : ''}</span>
               </div>
-              <p className="text-gray-600 text-[10px] mt-2">
+              <p className="text-gray-400 text-xs mt-2">
                 {results.hrv != null
                   ? 'Higher HRV = better recovery. Tracks how ready your body is for training.'
                   : 'HRV could not be measured this scan. Try holding steadier next time.'}
@@ -882,7 +882,7 @@ export default function VitalsScan() {
             {/* Accuracy + Signal Quality */}
             <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700 mb-3">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Estimated Accuracy</p>
+                <p className="text-xs font-black text-gray-400">Estimated Accuracy</p>
                 <span className={`text-sm font-black ${
                   results.accuracy >= 80 ? 'text-emerald-400' : results.accuracy >= 60 ? 'text-blue-400' : results.accuracy >= 45 ? 'text-amber-400' : 'text-rose-400'
                 }`}>
@@ -893,14 +893,14 @@ export default function VitalsScan() {
                 <span className={`text-4xl font-black ${
                   results.accuracy >= 80 ? 'text-emerald-400' : results.accuracy >= 60 ? 'text-blue-400' : results.accuracy >= 45 ? 'text-amber-400' : 'text-rose-400'
                 }`}>{results.accuracy}</span>
-                <span className="text-gray-500 font-bold text-sm">%</span>
+                <span className="text-gray-400 font-bold text-sm">%</span>
               </div>
               <div className="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
                 <div className={`h-full rounded-full transition-all duration-700 ${
                   results.accuracy >= 80 ? 'bg-emerald-500' : results.accuracy >= 60 ? 'bg-blue-500' : results.accuracy >= 45 ? 'bg-amber-500' : 'bg-rose-500'
                 }`} style={{ width: `${results.accuracy}%` }} />
               </div>
-              <p className="text-gray-600 text-[10px] mt-2">
+              <p className="text-gray-400 text-xs mt-2">
                 Based on signal strength, data quality, and scan completeness.
                 {results.accuracy < 60 ? ' Try again in a darker environment with steady finger pressure.' : ''}
               </p>
@@ -909,7 +909,7 @@ export default function VitalsScan() {
             {/* Signal Quality (smaller, below accuracy) */}
             <div className="bg-gray-800 rounded-2xl p-4 border border-gray-700 mb-6">
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Signal Quality</p>
+                <p className="text-xs font-black text-gray-400">Signal Quality</p>
                 <span className={`text-sm font-black ${getQualityLabel(results.quality).color}`}>
                   {getQualityLabel(results.quality).label} ({Math.round(results.quality * 100)}%)
                 </span>
@@ -922,12 +922,12 @@ export default function VitalsScan() {
             </div>
 
             {saving && (
-              <p className="text-gray-600 text-xs text-center mb-4 animate-pulse">Saving to your profile...</p>
+              <p className="text-gray-400 text-xs text-center mb-4 animate-pulse">Saving to your profile...</p>
             )}
 
             <div className="flex gap-2">
               <button onClick={() => navigate('/checkin')}
-                className="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-xl font-black text-sm transition-all">
+                className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl font-black text-sm transition-all">
                 Continue to Check-in →
               </button>
               <button onClick={() => navigate(athleteHome())}
@@ -946,7 +946,7 @@ export default function VitalsScan() {
             <p className="text-gray-400 text-sm mb-6 leading-relaxed">{error}</p>
 
             <div className="bg-gray-800 rounded-2xl p-4 border border-gray-700 mb-6 text-left">
-              <p className="text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Tips for a good scan</p>
+              <p className="text-xs font-black text-gray-400 mb-3">Tips for a good scan</p>
               <ul className="space-y-2 text-gray-400 text-xs">
                 <li className="flex items-start gap-2"><span className="text-emerald-400 shrink-0">✓</span> Cover both the camera lens AND flash completely</li>
                 <li className="flex items-start gap-2"><span className="text-emerald-400 shrink-0">✓</span> Press gently — too hard blocks blood flow</li>
@@ -956,11 +956,11 @@ export default function VitalsScan() {
             </div>
 
             <button onClick={handleRetry}
-              className="w-full bg-rose-600 hover:bg-rose-500 text-white py-4 rounded-xl font-black text-sm transition-all">
+              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-xl font-black text-sm transition-all">
               Try Again
             </button>
             <button onClick={() => navigate('/checkin')}
-              className="w-full text-gray-600 hover:text-gray-400 text-xs font-bold mt-3 py-2 transition">
+              className="w-full text-gray-400 hover:text-white text-xs font-bold mt-3 py-2 transition">
               Skip and go to Check-in
             </button>
           </div>

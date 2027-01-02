@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import Title from '../components/motion/Title';
-import { coachHome, isGymAcademy } from '../homeRoutes';
+import CoachShell from '../components/common/CoachShell';
+import { isGymAcademy } from '../homeRoutes';
 import { useLive } from '../data';
 import DidntLoad from '../components/common/DidntLoad';
 import ChatPanel from '../components/common/ChatPanel';
@@ -47,30 +48,26 @@ export default function MessagesInbox() {
   useEffect(() => { if (!academyId) navigate('/'); }, [academyId, navigate]);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
+    <CoachShell current="messages">
       <div className="page-enter max-w-6xl mx-auto">
 
         <div className="flex justify-between items-start mb-8 flex-wrap gap-4">
           <div>
             <Title className="text-2xl sm:text-3xl font-black tracking-tight">Messages</Title>
-            <p className="text-gray-500 text-sm mt-1">Direct messages with your {isGymAcademy() ? 'members' : 'athletes'}</p>
+            <p className="text-gray-400 text-sm mt-1">Direct messages with your {isGymAcademy() ? 'members' : 'athletes'}</p>
           </div>
-          <Link to={coachHome()}
-            className="border border-gray-600 text-gray-400 px-4 py-2 rounded-xl text-sm hover:border-purple-500 hover:text-purple-400 transition">
-            ← Dashboard
-          </Link>
         </div>
 
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 border-2 border-purple-500/30 border-t-purple-500 rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
           </div>
         ) : failed ? (
           <DidntLoad what="Your messages" onRetry={() => { people.reload(); talks.reload(); }} />
         ) : threads.length === 0 ? (
           <div className="bg-gray-800 border border-gray-700 rounded-2xl p-12 text-center">
             <p className="text-gray-400 font-bold mb-1">No conversations yet</p>
-            <p className="text-gray-600 text-sm">Messages from {isGymAcademy() ? 'members' : 'athletes'} will show up here.</p>
+            <p className="text-gray-400 text-sm">Messages from {isGymAcademy() ? 'members' : 'athletes'} will show up here.</p>
           </div>
         ) : (
           <div className="stagger grid md:grid-cols-2 gap-3">
@@ -81,19 +78,19 @@ export default function MessagesInbox() {
                   <div className="flex items-center gap-2">
                     <p className="text-white font-black text-sm truncate">{t.athlete_name}</p>
                     {t.unread_count > 0 && (
-                      <span className="bg-purple-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full shrink-0">
+                      <span className="bg-indigo-600 text-white text-xs font-black px-1.5 py-0.5 rounded-full shrink-0">
                         {t.unread_count}
                       </span>
                     )}
                   </div>
-                  <p className="text-gray-500 text-xs truncate mt-0.5">
+                  <p className="text-gray-400 text-xs truncate mt-0.5">
                     {t.last_text
                       ? `${t.last_sender === 'coach' ? 'You: ' : ''}${t.last_text}`
-                      : <span className="text-gray-600 italic">No messages yet · tap to start</span>}
+                      : <span className="text-gray-400 italic">No messages yet · tap to start</span>}
                   </p>
                 </div>
                 {t.last_at && (
-                  <span className="text-gray-600 text-[10px] font-bold uppercase shrink-0">{timeAgo(t.last_at)}</span>
+                  <span className="text-gray-400 text-xs font-bold shrink-0">{timeAgo(t.last_at)}</span>
                 )}
               </button>
             ))}
@@ -109,6 +106,6 @@ export default function MessagesInbox() {
           onClose={() => { setOpenAthlete(null); talks.reload(); }}
         />
       )}
-    </div>
+    </CoachShell>
   );
 }

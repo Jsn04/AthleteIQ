@@ -35,8 +35,7 @@ export default function TeamPerformance({ academyId, sport }) {
         <div>
             <div className="flex justify-between items-start gap-4 flex-wrap mb-6">
                 <div>
-                    <h2 className="text-2xl sm:text-3xl font-black tracking-tight">Performance Management</h2>
-                    <p className="text-gray-400 text-sm mt-1">Is the training working? From the notes you write when you log a session, plus results and check-ins.</p>
+                    <p className="text-gray-300">Is the training working? From the notes you write when you log a session, plus results and check-ins.</p>
                 </div>
             </div>
             {data === undefined && <p className="text-gray-400 text-sm bg-gray-800 border border-gray-700 rounded-2xl p-8">Reading the team's notes and results.</p>}
@@ -78,7 +77,7 @@ export default function TeamPerformance({ academyId, sport }) {
                                                 <span className="block text-gray-400 text-sm mt-0.5 leading-relaxed">{t.text}</span>
                                             </span>
                                             <Line points={t.points} colour={colour} />
-                                            <span className="text-gray-500 text-lg" aria-hidden="true">›</span>
+                                            <span className="text-gray-400 text-lg" aria-hidden="true">›</span>
                                         </Link>
                                     </li>
                                 ))}

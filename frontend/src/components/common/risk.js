@@ -9,3 +9,15 @@ export const LEVEL_FILL = { green: '#10b981', yellow: '#f59e0b', red: '#f43f5e',
 export const readyText = (score) => LEVEL_TEXT[readyLevel(score)];
 export const readyFill = (score) => LEVEL_FILL[readyLevel(score)];
 export const levelText = (level) => LEVEL_TEXT[level] || LEVEL_TEXT.unknown;
+
+/**
+ * One answer next to the athlete's own average, as [arrow, words]. The server's
+ * "low" and "below" mean worse than usual, and for soreness worse is higher.
+ */
+export function comparedToUsual(metric, status) {
+    const sore = metric === 'soreness';
+    if (status === 'below') return sore ? ['↑', 'much sorer than usual'] : ['↓', 'well below usual'];
+    if (status === 'low') return sore ? ['↗', 'a bit sorer than usual'] : ['↘', 'a bit below usual'];
+    if (status === 'above') return sore ? ['↓', 'less sore than usual'] : ['↑', 'above usual'];
+    return ['↔', 'as usual'];
+}

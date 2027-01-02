@@ -9,7 +9,7 @@ export default function Chips({ options, picked, onToggle, label }) {
                 return (
                     <button key={o} type="button" aria-pressed={on} onClick={() => onToggle(o)}
                         className={`px-3 py-2 rounded-full text-xs font-bold border transition ${on
-                            ? 'bg-blue-600 border-blue-500 text-white'
+                            ? 'bg-indigo-600 border-indigo-500 text-white'
                             : 'bg-gray-900/60 border-gray-700 text-gray-300 hover:border-gray-500'}`}>
                         {o}
                     </button>

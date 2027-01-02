@@ -2,7 +2,7 @@ import React from 'react';
 
 const RiskBadge = ({ risk, checkedIn = true }) => {
   if (!checkedIn) return (
-    <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-gray-800 text-gray-500 border border-gray-700 uppercase tracking-widest">
+    <span className="px-3 py-1 rounded-full text-xs font-bold bg-gray-800 text-gray-400 border border-gray-700">
       No Check-in
     </span>
   );
@@ -21,7 +21,7 @@ const RiskBadge = ({ risk, checkedIn = true }) => {
       label: '🚨 High Risk',
     },
     unknown: {
-      style: 'bg-gray-800 text-gray-500 border-gray-700',
+      style: 'bg-gray-800 text-gray-400 border-gray-700',
       label: '—',
     },
   };
@@ -30,7 +30,7 @@ const RiskBadge = ({ risk, checkedIn = true }) => {
   const { style, label } = config[key] || config.unknown;
 
   return (
-    <span className={`px-3 py-1 rounded-full text-[10px] font-bold border uppercase tracking-widest ${style}`}>
+    <span className={`px-3 py-1 rounded-full text-xs font-bold border ${style}`}>
       {label}
     </span>
   );
