@@ -54,7 +54,9 @@
 .front .btn-indigo:hover:not(:disabled) { background: color-mix(in srgb, rgb(var(--accent)) 86%, #000); box-shadow: none; }
 .front :focus-visible { outline-color: rgb(var(--ink)); }
 .front { font-family: var(--font); font-size: var(--t-body); line-height: 1.5; }
-.t-headline, .t-figure, .t-title, .t-sub { font-stretch: 62%; font-weight: 800; letter-spacing: -.01em; word-spacing: .08em; text-transform: uppercase; }
+/* Stands in for the narrow width until Archivo is here, so lines break the same. */
+@font-face { font-family: 'Archivo Stand-in'; src: local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'); font-weight: 800; size-adjust: 69%; }
+.t-headline, .t-figure, .t-title, .t-sub { font-family: 'Archivo', 'Archivo Stand-in', sans-serif; font-stretch: 62%; font-weight: 800; letter-spacing: -.01em; word-spacing: .08em; text-transform: uppercase; }
 .t-headline { font-size: var(--t-headline); line-height: .9; margin-left: -.043em; }
 .t-figure { font-size: var(--t-figure); line-height: .9; }
 .t-title { font-size: var(--t-title); line-height: .95; }
@@ -63,6 +65,17 @@
 .t-label { font-size: var(--t-label); line-height: 1.5; }
 .hero-fit { container-type: inline-size; }
 @media (min-width: 768px) and (max-width: 1023px) { .hero-fit .t-headline { white-space: nowrap; } }
+/* The page opens: the letters, then the sentence, then the button, all in place
+   after 1.2 seconds. 30 letters, 24 ms apart. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hold { from, to { visibility: hidden; } }
+  .first-screen:has(.waiting) > :is(.hero-fit, p, button) { animation: hold 1.2s; }
+  @keyframes letter-in { from { opacity: 0; transform: translateY(.22em); filter: blur(8px); } }
+  @keyframes after-in { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } }
+  .letters .word > span { animation: letter-in .36s cubic-bezier(.16,1,.3,1) calc(var(--n) * 24ms) backwards; }
+  .first-screen:has(.letters) > p { animation: after-in .36s cubic-bezier(.16,1,.3,1) .7s backwards; }
+  .first-screen:has(.letters) > button { animation: after-in .36s cubic-bezier(.16,1,.3,1) .84s backwards; }
+}
 /* The fan: under the words on a phone, right of them from a laptop up. */
 .hero-fan { height: clamp(300px, 44svh, 480px); margin-top: 24px; margin-inline: calc(var(--side) * -1); }
 .hero-canvas { transition: opacity .6s ease-out; }

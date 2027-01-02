@@ -28,7 +28,8 @@ export default function HeroFan({ className = '' }) {
         let gone = false;
         let clear = null;
         const words = document.fonts?.ready || Promise.resolve();
-        words.then(() => new Promise(idle)).then(() => (gone ? null : import('./fan')))
+        words.then(() => new Promise((go) => setTimeout(go, 1250))).then(() => new Promise(idle)) // the headline has arrived
+            .then(() => (gone ? null : import('./fan')))
             .then((m) => (m && !gone ? m.default(box.current, { onReady: () => !gone && setReady(true), onLost: () => !gone && setFlat(true) }) : null))
             .then((end) => { if (gone) end?.(); else clear = end; })
             .catch(() => { if (!gone) setFlat(true); });

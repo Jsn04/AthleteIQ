@@ -32,7 +32,27 @@
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
+    <!-- The front page's words, for when the script does not run or fails. They
+         stay hidden while it loads; the app replaces them. -->
+    <style>
+      .plain { box-sizing: border-box; min-height: 100vh; margin: 0; padding: 120px 20px 48px; background: #070815; color: #eeeefa; font: 400 1.125rem/1.5 Archivo, "Arial Narrow", sans-serif; }
+      .plain h1 { margin: 0; margin-left: -.043em; font-size: 15.7vw; line-height: .9; font-weight: 800; font-stretch: 62%; letter-spacing: -.01em; word-spacing: .08em; }
+      .plain p { max-width: 26rem; margin: 48px 0; color: #a3a5c2; }
+      .plain a { display: inline-block; padding: 16px 48px; border-radius: 12px; background: #4f46e5; color: #eeeefa; font-weight: 600; text-decoration: none; }
+      .scripted .plain { visibility: hidden; }
+      @media (min-width: 768px) { .plain h1 { font-size: min(9vw, 8.2rem); } }
+      @media (min-width: 1024px) { .plain { padding-inline: 72px; } }
+      noscript { display: block; padding: 16px 20px; background: #070815; color: #a3a5c2; font: 400 .875rem/1.5 sans-serif; }
+    </style>
+    <script>
+      (function (page) {
+        var show = function () { page.classList.remove('scripted'); };
+        page.classList.add('scripted');
+        window.addEventListener('error', function (e) { if (!e.target || e.target === window || /\/static\/js\/main/.test(e.target.src || '')) show(); }, true);
+        setTimeout(show, 8000);
+      })(document.documentElement);
+    </script>
+    <div id="root"><main class="plain"><h1>KNOW EVERY<br>ATHLETE.<br>EVERY SESSION.</h1><p>See who is ready to train, who should go easier, and who to talk to first.</p><a href="/">Start free</a></main></div>
     <!--
       This HTML file is a template.
       If you open it directly in the browser, you will see an empty page.
