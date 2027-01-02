@@ -11,6 +11,7 @@ import Close from '../components/common/Close';
 import RiskBadge from '../components/common/RiskBadge';
 import DidntLoad from '../components/common/DidntLoad';
 import LoadingSkeleton from '../components/common/LoadingSkeleton';
+import AnswerBars from '../components/checkin/AnswerBars';
 import CheckinSignals from '../components/common/CheckinSignals';
 import CoachShell from '../components/common/CoachShell';
 import CoachPassword, { FirstPasswordNotice, usesFirstPassword } from '../components/squad/CoachPassword';
@@ -60,14 +61,7 @@ function AthleteCard({ athlete, checkin, insight, injury, level, status, saving,
       </div>
 
       {checkin ? (
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 mt-6">
-          {[['Energy', checkin.energy], ['Sleep', checkin.sleep], ['Soreness', checkin.soreness], ['Mood', checkin.mood]].map(([label, value]) => (
-            <div key={label} className="t-label">
-              <div className="flex justify-between"><dt className="text-soft">{label}</dt><dd className="font-semibold tabular-nums">{value}/10</dd></div>
-              <div className="h-2 rounded-full bg-line mt-2 overflow-hidden"><div className="bar-grow h-full rounded-full bg-soft" style={{ width: `${value * 10}%` }} /></div>
-            </div>
-          ))}
-        </dl>
+        <AnswerBars checkin={checkin} />
       ) : <p className="text-soft t-body mt-4">No check-in today — remind {athlete.name.split(' ')[0]}.</p>}
 
       {said && <p className="t-body mt-6 max-w-[60ch]">{said}</p>}

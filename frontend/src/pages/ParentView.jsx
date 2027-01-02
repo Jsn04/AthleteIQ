@@ -13,7 +13,7 @@ import { aiPath, useLive } from '../data';
 import { leave, outside } from '../passes';
 import WeeklyReport from './WeeklyReport';
 
-const H2 = 'text-xl font-bold tracking-tight text-white';
+const H2 = 't-sub';
 const SAYS = { green: 'can train as planned', yellow: 'should go easier today', red: 'should rest today' };
 const real = (text) => (text && !['No data yet', 'Insight temporarily unavailable'].includes(text) ? text : '');
 const ago = (iso) => {
@@ -29,27 +29,28 @@ function Tonight({ child, name, params, calm }) {
   return (
     <section aria-labelledby="tonight">
       <h2 id="tonight" className={H2}>Tonight at home</h2>
-      <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-x-16 gap-y-10 mt-4">
+      <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-x-12 gap-y-12 mt-4">
         <div aria-live="polite">
           {!plan && (
             <>
-              <p className="text-gray-300 leading-relaxed max-w-[56ch]">Small things that help {child} recover, chosen from the last answers. It takes a few seconds to write.</p>
+              <p className="text-soft max-w-[36rem]">Small things that help {child} recover, chosen from the last answers. It takes a few seconds to write.</p>
               <button type="button" disabled={advice.loading} onClick={() => (advice.failed ? advice.reload() : setAsked(true))}
-                className="mt-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-300 px-6 py-3 font-bold text-white transition-colors">
+                className="btn-line mt-6">
+                {advice.loading && <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
                 {advice.loading ? 'Writing it' : advice.failed ? 'Try again' : 'Get advice for tonight'}
               </button>
-              {advice.failed && <p role="alert" className="text-rose-300 mt-4">The advice didn't come through. Try again in a moment.</p>}
+              {advice.failed && <p role="alert" className="text-rest t-label mt-4">The advice didn't come through. Try again in a moment.</p>}
             </>
           )}
           {plan && (
             <div className="drop-in">
-              {plan.coach_message && <p className="text-gray-100 leading-relaxed max-w-[62ch]">{plan.coach_message}</p>}
+              {plan.coach_message && <p className="max-w-[40rem]">{plan.coach_message}</p>}
               <ol className="mt-4">
                 {(plan.exercises || []).map((ex, i) => (
-                  <li key={i} className="grid grid-cols-[1fr_auto] gap-x-6 py-4 border-b border-gray-700/70">
-                    <span className="font-semibold text-gray-100">{ex.name}</span>
-                    <span className="text-gray-300 tabular-nums">{ex.duration}</span>
-                    <span className="col-span-2 text-gray-400 leading-relaxed mt-1">{[ex.how, ex.why].filter(Boolean).join(' ')}</span>
+                  <li key={i} className="grid grid-cols-[1fr_auto] gap-x-6 py-4 border-b border-line">
+                    <span className="font-semibold">{ex.name}</span>
+                    <span className="tabular-nums">{ex.duration}</span>
+                    <span className="col-span-2 text-soft t-label mt-1 max-w-[40rem]">{[ex.how, ex.why].filter(Boolean).join(' ')}</span>
                   </li>
                 ))}
               </ol>
@@ -57,11 +58,11 @@ function Tonight({ child, name, params, calm }) {
           )}
         </div>
         <div>
-          <h3 className="font-semibold text-gray-100">Calm down together</h3>
+          <h3 className="font-semibold">Calm down together</h3>
           <ul className="mt-2">
-            {calm.map((e) => <li key={e.id} className="py-3 border-b border-gray-700/70"><span className="font-semibold text-gray-100">{e.name}</span><span className="text-gray-400">, {lengthOf(e)}</span><span className="block text-gray-400 text-sm mt-0.5">{e.when}</span></li>)}
+            {calm.map((e) => <li key={e.id} className="py-4 border-b border-line"><span className="font-semibold">{e.name}</span><span className="text-soft">, {lengthOf(e)}</span><span className="block text-soft t-label mt-1">{e.when}</span></li>)}
           </ul>
-          <Link to="/meditation" className="inline-block mt-4 font-semibold text-indigo-300 hover:text-white underline underline-offset-4">Start one</Link>
+          <Link to="/meditation" className="inline-block mt-4 font-semibold text-ink hover:text-soft underline underline-offset-4">Start one</Link>
         </div>
       </div>
     </section>
@@ -104,32 +105,32 @@ export default function ParentView() {
 
   return (
     <ParentShell current="home" wait={past.loading} problem={past.failed && { what: 'This page', retry: past.reload }} onReport={() => setReport(true)}>
-      <header className="flex flex-wrap items-end justify-between gap-5 mb-7">
+      <header className="flex flex-wrap items-end justify-between gap-6 mb-6">
         <div>
-          <Title className="text-3xl sm:text-5xl font-bold tracking-tight text-white">{latest && SAYS[me.plan] ? `${child} ${SAYS[me.plan]}` : name}</Title>
-          <p className="text-gray-400 mt-2">{[latest && SAYS[me.plan] && name, localStorage.getItem('academyName'), latest ? `last check-in ${ago(latest.created_at)}` : 'no check-in yet', streak > 1 && `${streak} days in a row`].filter(Boolean).join(', ')}</p>
+          <Title>{latest && SAYS[me.plan] ? `${child} ${SAYS[me.plan]}` : name}</Title>
+          <p className="text-soft mt-2">{[latest && SAYS[me.plan] && name, localStorage.getItem('academyName'), latest ? `last check-in ${ago(latest.created_at)}` : 'no check-in yet', streak > 1 && `${streak} days in a row`].filter(Boolean).join(', ')}</p>
         </div>
-        {latest && <button type="button" onClick={() => setReport(true)} className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-7 py-3.5 font-bold text-white transition-colors">Weekly report</button>}
+        {latest && <button type="button" onClick={() => setReport(true)} className="btn">Weekly report</button>}
       </header>
 
       {!latest ? (
-        <section className="rounded-2xl bg-paper border border-gray-700/70 p-7 sm:p-10">
+        <section className="rounded-2xl border border-line p-6 sm:p-12">
           <Lane parts={READY} value={null} big label="Ready to train" />
-          <p className="text-lg text-gray-100 mt-8 max-w-prose">This page fills in after {child}'s first check-in. It takes 30 seconds, before training.</p>
-          <button type="button" onClick={() => { leave(); navigate(outside()); }} className="mt-6 rounded-xl border border-gray-600 hover:border-gray-300 px-6 py-3 font-bold text-white transition-colors">Open another child</button>
+          <p className="mt-6 max-w-[36rem]">This page fills in after {child}'s first check-in. It takes 30 seconds, before training.</p>
+          <button type="button" onClick={() => { leave(); navigate(outside()); }} className="btn-line mt-6">Open another child</button>
         </section>
       ) : (
         <div className="space-y-12">
-          <section aria-label="Today" className="rounded-2xl bg-paper border border-gray-700/70 p-5 sm:p-8">
+          <section aria-label="Today" className="rounded-2xl border border-line p-4 sm:p-6">
             <Lane parts={READY} value={me.ready} part={me.plan} big tag={me.ready != null && `${child} ${me.ready}`} label="Ready to train" />
-            <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-x-14 gap-y-9 mt-7">
+            <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-x-12 gap-y-6 mt-6">
               <div>
-                <h2 className="font-semibold text-gray-100">{told ? `What we told ${child}` : 'Where this comes from'}</h2>
-                <p className="text-lg leading-relaxed text-gray-100 mt-2 max-w-[60ch]">{score.loading ? 'Working out the score.' : told || `The score goes from 0 to 100. It comes from ${child}'s own answers and recent training.`}</p>
-                {!todays && me.ready != null && <p className="text-gray-400 mt-2">No check-in today, so this is from earlier answers.</p>}
+                <h2 className="font-semibold">{told ? `What we told ${child}` : 'Where this comes from'}</h2>
+                <p className="mt-2 max-w-[36rem]">{score.loading ? 'Working out the score.' : told || `The score goes from 0 to 100. It comes from ${child}'s own answers and recent training.`}</p>
+                {!todays && me.ready != null && <p className="text-soft mt-2">No check-in today, so this is from earlier answers.</p>}
               </div>
               <div>
-                <h2 className="font-semibold text-gray-100">Injury risk</h2>
+                <h2 className="font-semibold">Injury risk</h2>
                 <Lane parts={INJURY} value={me.danger} part={me.injury} label="Injury risk" />
               </div>
             </div>

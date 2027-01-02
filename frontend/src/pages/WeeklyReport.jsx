@@ -2,27 +2,35 @@ import React, { useState, useEffect, useRef } from 'react';
 import { whatsappNumber } from '../components/profile/profile';
 import { isGymAcademy } from '../homeRoutes';
 import api from '../api';
+import Title from '../components/motion/Title';
+import Close from '../components/common/Close';
+import Stats from '../components/common/Stats';
+import { Go, Problem, success } from './landing/Form';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer,
 } from 'recharts';
 
-const TAG_STYLES = {
-  coach: { bg: 'bg-indigo-500/10', border: 'border-indigo-500/20', text: 'text-indigo-400', label: 'Coach to action' },
-  home: { bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', text: 'text-emerald-400', label: 'Parent to do at home' },
-  both: { bg: 'bg-amber-500/10', border: 'border-amber-500/20', text: 'text-amber-400', label: 'Coach + Parent' },
-};
+const WHO = { coach: 'Coach to action', home: 'Parent to do at home', both: 'Coach + Parent' };
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** One part of the report. */
+const Part = ({ title, note, children, ...rest }) => (
+  <section className="pt-6 border-t border-line" {...rest}>
+    <h2 className="t-sub">{title}</h2>
+    {note && <p className="text-soft t-label mt-1">{note}</p>}
+    <div className="mt-4">{children}</div>
+  </section>
+);
 
 function WeeklyReport({ athleteName, academyId, onClose, isParentView = false }) {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [coachNote, setCoachNote] = useState('');
-  const [savingNote, setSavingNote] = useState(false);
-  const [noteSaved, setNoteSaved] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const [noteGo, setNoteGo] = useState('idle'); // what each button says: idle, busy, done or failed
+  const [pdfGo, setPdfGo] = useState('idle');
   const [pdfUrl, setPdfUrl] = useState(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [parentPhone, setParentPhone] = useState(null);
@@ -63,20 +71,20 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
     }
   };
 
-  const handleSaveNote = async () => {
-    if (!report?.report_id) return;
-    setSavingNote(true);
+  const handleSaveNote = async (e) => {
+    e.preventDefault();
+    if (!report?.report_id || noteGo === 'busy') return;
+    setNoteGo('busy');
     try {
       await api.patch(
         `/reports/weekly/${report.report_id}/note`,
         { coach_note: coachNote }
       );
-      setNoteSaved(true);
-      setTimeout(() => setNoteSaved(false), 2000);
+      await success(setNoteGo);
+      setTimeout(() => setNoteGo((now) => (now === 'done' ? 'idle' : now)), 1500);
     } catch (err) {
       console.error('Note save failed:', err);
-    } finally {
-      setSavingNote(false);
+      setNoteGo('failed');
     }
   };
 
@@ -144,8 +152,8 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
   };
 
   const handleDownloadPDF = async () => {
-    if (!reportRef.current) return;
-    setDownloading(true);
+    if (!reportRef.current || pdfGo === 'busy') return;
+    setPdfGo('busy');
     try {
       const html2pdf = (await import('html2pdf.js')).default;
       const weekLabel = report?.week_start
@@ -158,6 +166,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: '#070815' },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'], avoid: ['section', 'li'] },
       };
 
       // Generate blob once — use it for both local download and S3 upload
@@ -170,6 +179,8 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
       a.download = filename;
       a.click();
       URL.revokeObjectURL(localUrl);
+      setPdfGo('done');
+      setTimeout(() => setPdfGo('idle'), 2000);
 
       // Upload to S3 in the background — silently skip if endpoint returns error
       if (report?.report_id) {
@@ -186,8 +197,7 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
       }
     } catch (err) {
       console.error('PDF failed:', err);
-    } finally {
-      setDownloading(false);
+      setPdfGo('failed');
     }
   };
 
@@ -211,47 +221,25 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
   // attendance dots — build from week days
   const attendanceByDay = report?.attendance_by_day || {};
   const weekDays = report?.week_start
-    ? Array.from({ length: 6 }, (_, i) => {
+    ? Array.from({ length: 7 }, (_, i) => {
       const d = new Date(report.week_start);
       d.setDate(d.getDate() + i);
       return d.toISOString().split('T')[0];
     })
     : [];
 
-  const acwrColor =
-    report?.acwr > 1.5 ? 'text-rose-400' :
-      report?.acwr > 1.3 ? 'text-amber-400' :
-        report?.acwr < 0.8 ? 'text-amber-400' : 'text-emerald-400';
-
-  const acwrLabel =
-    report?.acwr > 1.5 ? 'Too much — rest needed' :
-      report?.acwr > 1.3 ? 'Getting high — ease off' :
-        report?.acwr < 0.8 ? 'Too little — increase load' :
-          report?.acwr === 0 ? 'Not enough data yet' : 'Just right';
-
-  const acwrBarWidth = report?.acwr
-    ? Math.min(Math.round((report.acwr / 2) * 100), 100)
-    : 0;
-
-  const acwrBarColor =
-    report?.acwr > 1.5 ? '#E24B4A' :
-      report?.acwr > 1.3 ? '#EF9F27' :
-        report?.acwr < 0.8 ? '#EF9F27' : '#1D9E75';
-
-  const deltaColor = (report?.delta || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400';
-  const deltaSign = (report?.delta || 0) >= 0 ? '+' : '';
+  const load = report?.acwr || 0;
+  const [loadSays, loadTone, loadFill] = !load ? ['Not enough data yet', '', '']
+    : load > 1.5 ? ['Too much, rest needed', 'text-rest', 'bg-rest']
+      : load > 1.3 ? ['Getting high, ease off', 'text-easy', 'bg-easy']
+        : load < 0.8 ? ['Too little, increase load', 'text-easy', 'bg-easy'] : ['Just right', 'text-go', 'bg-go'];
 
   if (loading || generating) {
     return (
-      <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="text-center space-y-4">
-          <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-white font-black text-lg">
-            {generating ? `Building ${athleteName}'s report...` : 'Loading report...'}
-          </p>
-          <p className="text-gray-400 text-xs">
-            {generating ? 'Reading the check-ins and sessions — this takes about 10 seconds' : ''}
-          </p>
+      <div className="pop">
+        <div className="max-w-md p-6 waiting" role="status">
+          <p className="t-sub">{generating ? `Building ${athleteName}'s report...` : 'Loading report...'}</p>
+          {generating && <p className="text-soft mt-2">Reading the check-ins and sessions. This takes about 10 seconds</p>}
         </div>
       </div>
     );
@@ -259,10 +247,14 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
 
   if (!report) {
     return (
-      <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="text-center space-y-4">
-          <p className="text-rose-400 font-black">Could not load report. Please try again.</p>
-          <button onClick={onClose} className="text-gray-400 text-sm hover:text-white transition">Close</button>
+      <div className="pop">
+        <div className="max-w-md p-6" role="alertdialog" aria-label="Weekly report">
+          <p className="t-sub">Could not load report.</p>
+          <p className="text-soft mt-2 mb-6">Please try again.</p>
+          <div className="flex gap-4">
+            <button type="button" onClick={() => fetchReport()} className="btn">Try again</button>
+            <button type="button" onClick={onClose} className="btn-line">Close</button>
+          </div>
         </div>
       </div>
     );
@@ -270,361 +262,204 @@ function WeeklyReport({ athleteName, academyId, onClose, isParentView = false })
 
   // Mid-week: week not yet complete — show waiting screen
   if (report.week_in_progress) {
-    const weekEndDate = new Date(report.week_end);
-    // Adjust for timezone offset so date displays correctly
-    weekEndDate.setMinutes(weekEndDate.getMinutes() + weekEndDate.getTimezoneOffset());
-    const readableDate = weekEndDate.toLocaleDateString('en-IN', {
-      weekday: 'long', day: 'numeric', month: 'long',
-    });
-    const weekStartDate = new Date(report.week_start);
-    weekStartDate.setMinutes(weekStartDate.getMinutes() + weekStartDate.getTimezoneOffset());
-    const weekStartReadable = weekStartDate.toLocaleDateString('en-IN', {
-      day: 'numeric', month: 'short',
-    });
+    // The server's dates have no time zone, so read them as they are written.
+    const day = (iso, how) => { const d = new Date(iso); d.setMinutes(d.getMinutes() + d.getTimezoneOffset()); return d.toLocaleDateString('en-IN', how); };
+    const gone = 7 - report.days_remaining;
     return (
-      <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="bg-gray-900 border border-gray-800 rounded-3xl max-w-sm w-full p-8 text-center space-y-6">
-          {/* progress ring */}
-          <div className="relative w-20 h-20 mx-auto">
-            <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
-              <circle cx="40" cy="40" r="34" fill="none" stroke="#2a2c48" strokeWidth="6" />
-              <circle cx="40" cy="40" r="34" fill="none" stroke="#4f46e5" strokeWidth="6"
-                strokeLinecap="round"
-                strokeDasharray={`${2 * Math.PI * 34}`}
-                strokeDashoffset={`${2 * Math.PI * 34 * (1 - (7 - report.days_remaining) / 7)}`} />
-            </svg>
-            <span className="absolute inset-0 flex items-center justify-center text-white font-black text-sm">
-              {7 - report.days_remaining}/7
-            </span>
-          </div>
-
-          <div>
-            <p className="text-gray-400 text-xs font-bold mb-2">
-              Week of {weekStartReadable}
-            </p>
-            <h3 className="text-white font-black text-xl mb-1">Week in Progress</h3>
-            <p className="text-gray-400 text-sm leading-relaxed">
-              The full report for <span className="text-white font-bold">{athleteName}</span> will
-              be generated once the week is complete.
-            </p>
-          </div>
-
-          <div className="bg-gray-800/60 border border-gray-700 rounded-2xl p-4 space-y-2 text-left">
-            <div className="flex items-center justify-between">
-              <span className="text-gray-400 text-xs">Check-ins logged</span>
-              <span className="text-white font-black text-sm">{report.checkins_so_far}</span>
+      <div className="pop">
+        <div className="max-w-md p-6" role="dialog" aria-modal="true" aria-label="Weekly report">
+          <div className="flex justify-between items-start gap-4">
+            <div>
+              <h2 className="t-sub">Week in progress</h2>
+              <p className="text-soft t-label mt-1">Week of {day(report.week_start, { day: 'numeric', month: 'short' })}</p>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-gray-400 text-xs">Sessions logged</span>
-              <span className="text-white font-black text-sm">{report.sessions_so_far}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-gray-400 text-xs">Days remaining</span>
-              <span className="text-indigo-400 font-black text-sm">{report.days_remaining}</span>
-            </div>
+            <Close onClick={onClose} />
           </div>
-
-          <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-2xl px-4 py-3">
-            <p className="text-indigo-300 text-xs font-semibold leading-relaxed">
-              Come back on <span className="text-indigo-200 font-black">{readableDate}</span> for
-              the full report — attendance, training load, injury signals, and next-week plan.
-            </p>
+          <div className="flex gap-1 mt-6" role="img" aria-label={`Day ${gone} of 7`}>
+            {DAYS.map((d, i) => <span key={d} className="flex-1"><span className={`block h-2 rounded-full ${i < gone ? 'bg-accent' : 'bg-line'}`} /><span className={`block t-label mt-1 ${i < gone ? '' : 'text-soft'}`}>{d}</span></span>)}
           </div>
-
-          {report.checkins_so_far + report.sessions_so_far > 0 && (
-            <button onClick={() => fetchReport(true)}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl text-sm font-black transition">
-              See the week so far
-            </button>
-          )}
-          <button onClick={onClose}
-            className="w-full bg-gray-800 hover:bg-gray-700 text-white py-3 rounded-xl text-sm font-black transition">
-            Got it
-          </button>
+          <dl className="mt-6">
+            {[['Check-ins logged', report.checkins_so_far], ['Sessions logged', report.sessions_so_far], ['Days remaining', report.days_remaining]].map(([label, n]) => (
+              <div key={label} className="flex justify-between py-2 border-b border-line"><dt className="text-soft">{label}</dt><dd className="font-semibold tabular-nums">{n}</dd></div>
+            ))}
+          </dl>
+          <p className="t-label mt-4 mb-6">
+            The full report for {athleteName} will be generated once the week is complete. Come back on <span className="font-semibold">{day(report.week_end, { weekday: 'long', day: 'numeric', month: 'long' })}</span> for attendance, training load, injury signals, and next-week plan.
+          </p>
+          {report.checkins_so_far + report.sessions_so_far > 0 && <button type="button" onClick={() => fetchReport(true)} className="btn w-full mb-4">See the week so far</button>}
+          <button type="button" onClick={onClose} className="btn-line w-full">Got it</button>
         </div>
       </div>
     );
   }
 
+  const first = athleteName.split(' ')[0];
+  const trainer = isGymAcademy() ? "Trainer's" : "Coach's";
+  const alerts = (report.flags?.length || 0) + (report.injuries?.length || 0);
+  const change = Math.round((report.delta || 0) * 10);
+  const day = (iso, how) => new Date(iso).toLocaleDateString('en-IN', how);
+  const energyChart = (size) => (
+    <LineChart {...size} data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
+      <CartesianGrid stroke="#2a2c48" vertical={false} />
+      <XAxis dataKey="day" tick={{ fill: '#a3a5c2', fontSize: 14 }} axisLine={false} tickLine={false} padding={{ left: 16, right: 16 }} />
+      <YAxis domain={[0, 100]} tick={{ fill: '#a3a5c2', fontSize: 14 }} axisLine={false} tickLine={false}
+        tickFormatter={v => v === 0 ? 'Low' : v === 50 ? 'Mid' : v === 100 ? 'High' : ''}
+        ticks={[0, 50, 100]} />
+      <Tooltip
+        contentStyle={{ backgroundColor: '#070815', border: '1px solid #555770', borderRadius: 12, fontSize: 14 }}
+        itemStyle={{ color: '#eeeefa' }} formatter={v => [`${v}/100`, 'Energy']} />
+      <Line type="monotone" dataKey="score" isAnimationActive={!size} stroke="#a3a5c2" strokeWidth={2}
+        dot={({ cx, cy, payload }) => (
+          <circle key={cx} cx={cx} cy={cy} r={6}
+            fill={payload.score < 45 ? '#f43f5e' : payload.score < 60 ? '#f59e0b' : '#10b981'}
+            stroke="#070815" strokeWidth={2} />
+        )} />
+    </LineChart>
+  );
+  const canSend = !isParentView && parentPhone;
+
   return (
-    <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-paper overflow-y-auto" role="dialog" aria-modal="true" aria-label={`${athleteName}, weekly report`}>
       {/* top action bar */}
-      <div className="sticky top-0 z-10 bg-gray-950/95 border-b border-gray-800 px-4 py-3 flex items-center justify-between gap-3">
+      <div className="sticky top-0 z-10 bg-paper border-b border-line px-5 py-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-white font-black text-sm">{athleteName} — Weekly Report</p>
-          <p className="text-gray-400 text-xs">
-            {report.so_far ? `The week so far, day ${report.so_far.day} of ${report.so_far.of}` : report.already_existed
-              ? `Generated on ${new Date(report.generated_at).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}`
+          <p className="font-semibold">{athleteName}, weekly report</p>
+          <p className="text-soft t-label" role="status">
+            {pdfGo === 'failed' ? <span className="text-rest">The PDF didn't come through. Try again.</span> : report.so_far ? `The week so far, day ${report.so_far.day} of ${report.so_far.of}` : report.already_existed
+              ? `Generated on ${day(report.generated_at, { weekday: 'long', day: 'numeric', month: 'short' })}`
               : 'Just generated'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          {!isParentView && parentPhone && (
-            <button
-              onClick={handleSendWhatsApp}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-black transition">
-              📲 Send to Parent
-            </button>
-          )}
-          <button
-            onClick={handleDownloadPDF}
-            disabled={downloading}
-            className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white px-4 py-2 rounded-xl text-xs font-black transition">
-            {downloading ? '⏳ Generating...' : '⬇ PDF'}
+        <div className="flex flex-wrap items-center gap-2">
+          {canSend && <button type="button" onClick={handleSendWhatsApp} className="btn">Send to parent</button>}
+          <button type="button" onClick={handleDownloadPDF} disabled={pdfGo === 'busy'} className={canSend ? 'btn-line' : 'btn'}>
+            {pdfGo === 'busy' && <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
+            {{ idle: 'PDF', busy: 'Making the PDF', done: 'PDF downloaded', failed: 'PDF, try again' }[pdfGo]}
           </button>
-          {pdfUrl && (
-            <button
-              onClick={handleCopyLink}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-black transition">
-              {linkCopied ? '✓ Copied!' : '🔗 Copy Link'}
-            </button>
-          )}
-          <button
-            onClick={onClose}
-            className="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-xl text-xs font-black transition">
-            ✕ Close
-          </button>
+          {pdfUrl && <button type="button" onClick={handleCopyLink} className="btn-line">{linkCopied ? 'Copied' : 'Copy link'}</button>}
+          <Close onClick={onClose} className="!m-0" />
         </div>
       </div>
 
       {/* report content — this div gets converted to PDF */}
-      <div ref={reportRef} className="max-w-2xl mx-auto p-4 md:p-6 space-y-4 pb-16"
-        style={{ backgroundColor: '#070815', minHeight: '100vh' }}>
+      <div ref={reportRef} className="max-w-4xl mx-auto px-5 py-6 md:py-12 space-y-12" style={{ backgroundColor: '#070815', color: '#eeeefa', minHeight: '100vh' }}>
 
-        {/* header */}
-        <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700 flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-black text-sm">
-              {athleteName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
-            </div>
-            <div>
-              <p className="text-white font-black text-lg leading-tight">{athleteName}</p>
-              <p className="text-gray-400 text-xs mt-0.5">
-                {new Date(report.week_start).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} –{' '}
-                {new Date(report.week_end).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-              </p>
-            </div>
-          </div>
-          {report.so_far && (
-            <div className="text-xs font-black px-4 py-2 rounded-full border bg-indigo-500/10 border-indigo-500/30 text-indigo-300">
-              Day {report.so_far.day} of {report.so_far.of}
-            </div>
-          )}
-          <div className={`text-xs font-black px-4 py-2 rounded-full border ${report.delta >= 1 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' :
-              report.delta <= -1 ? 'bg-rose-500/10 border-rose-500/30 text-rose-400' :
-                'bg-gray-700 border-gray-600 text-gray-300'
-            }`}>
-            {report.verdict}
-          </div>
-        </div>
+        <header>
+          <Title>{athleteName}</Title>
+          <p className="text-soft mt-2">
+            {day(report.week_start, { day: 'numeric', month: 'short' })} – {day(report.week_end, { day: 'numeric', month: 'short', year: 'numeric' })}
+            {report.so_far && `, day ${report.so_far.day} of ${report.so_far.of}`}
+          </p>
+          <p className={`t-sub mt-6 ${report.delta >= 1 ? 'text-go' : report.delta <= -1 ? 'text-rest' : ''}`}>{report.verdict}</p>
+          <Stats className="mt-6" items={[
+            { label: 'Average energy, of 100', value: Math.round(report.avg_readiness * 10), tone: report.avg_readiness >= 6 ? 'text-go' : report.avg_readiness >= 4.5 ? 'text-easy' : 'text-rest', sub: `${change >= 0 ? '+' : '−'}${Math.abs(change)} points vs last week`, subTone: 'text-soft' },
+            { label: 'Sessions attended', value: `${report.sessions_present}/${report.sessions_total}`, sub: `${report.attendance_pct}% attendance rate` },
+            { label: 'Training load (ACWR)', value: load || '–', tone: loadTone, sub: loadSays },
+            { label: 'Alerts this week', value: alerts, tone: alerts ? 'text-easy' : '', sub: alerts ? 'See things to watch' : 'All clear', subTone: 'text-soft' },
+          ]} />
+        </header>
 
-        {/* 4 metric cards */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <p className="text-gray-400 text-xs font-bold mb-2">Average energy this week</p>
-            <p className={`text-3xl font-black ${report.avg_readiness >= 6 ? 'text-emerald-400' : report.avg_readiness >= 4.5 ? 'text-amber-400' : 'text-rose-400'}`}>
-              {Math.round(report.avg_readiness * 10)}<span className="text-sm text-gray-400 font-bold">/100</span>
-            </p>
-            <p className={`text-xs mt-1 font-bold ${deltaColor}`}>
-              {deltaSign}{Math.round((report.delta || 0) * 10)} points vs last week
-            </p>
-          </div>
-          <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <p className="text-gray-400 text-xs font-bold mb-2">Sessions attended</p>
-            <p className="text-3xl font-black text-white">
-              {report.sessions_present}<span className="text-sm text-gray-400 font-bold">/{report.sessions_total}</span>
-            </p>
-            <p className="text-xs mt-1 font-bold text-gray-400">{report.attendance_pct}% attendance rate</p>
-          </div>
-          <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <p className="text-gray-400 text-xs font-bold mb-2">Training load</p>
-            <p className={`text-lg font-black mt-1 ${acwrColor}`}>{acwrLabel}</p>
-            <p className="text-gray-400 text-xs mt-1">ACWR: {report.acwr}</p>
-          </div>
-          <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-            <p className="text-gray-400 text-xs font-bold mb-2">Alerts this week</p>
-            <p className={`text-3xl font-black ${(report.flags?.length + report.injuries?.length) > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
-              {(report.flags?.length || 0) + (report.injuries?.length || 0)}
-            </p>
-            <p className="text-xs mt-1 font-bold text-gray-400">
-              {(report.flags?.length || 0) + (report.injuries?.length || 0) === 0 ? 'All clear' : 'See alerts below'}
-            </p>
-          </div>
-        </div>
-
-        {report.performance && (
-          <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-            <p className="text-gray-400 text-xs font-bold mb-2">Performance over time</p>
-            <p className="text-gray-100 text-sm font-bold leading-relaxed">{report.performance}</p>
-          </div>
-        )}
-
-        {/* trend graph */}
-        <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-          <p className="text-gray-400 text-xs font-bold mb-1">How energy changed this week</p>
-          {chartData.length > 0 ? (
-            <>
-              <ResponsiveContainer width="100%" height={140}>
-                <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2a2c48" vertical={false} />
-                  <XAxis dataKey="day" tick={{ fill: '#a3a5c2', fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fill: '#a3a5c2', fontSize: 12 }} axisLine={false} tickLine={false}
-                    tickFormatter={v => v === 0 ? 'Low' : v === 50 ? 'Mid' : v === 100 ? 'High' : ''}
-                    ticks={[0, 50, 100]} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#2a2c48', border: '1px solid #2a2c48', borderRadius: '10px', fontSize: 12 }}
-                    formatter={v => [`${v}/100`, 'Energy']} />
-                  <Line type="monotone" dataKey="score" stroke="#3b82f6" strokeWidth={2.5}
-                    dot={({ cx, cy, payload }) => (
-                      <circle key={cx} cx={cx} cy={cy} r={4}
-                        fill={payload.score < 45 ? '#E24B4A' : payload.score < 60 ? '#EF9F27' : '#1D9E75'}
-                        stroke="none" />
-                    )} />
-                </LineChart>
-              </ResponsiveContainer>
-              <p className="text-gray-400 text-xs mt-3 leading-relaxed">{report.trend_summary}</p>
-            </>
-          ) : (
-            <p className="text-gray-400 text-xs py-6 text-center">No check-in data for this week yet.</p>
-          )}
-        </div>
-
-        {/* attendance + ACWR */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-            <p className="text-gray-400 text-xs font-bold mb-3">Attendance this week</p>
-            <div className="flex gap-2 flex-wrap">
-              {weekDays.map((dayStr, i) => {
-                const status = attendanceByDay[dayStr];
-                return (
-                  <div key={i} className="flex flex-col items-center gap-1">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black ${status === 'present' ? 'bg-emerald-500/20 text-emerald-400' :
-                        status === 'absent' ? 'bg-rose-500/20 text-rose-400' :
-                          'bg-gray-700 text-gray-400'
-                      }`}>
-                      {status === 'present' ? '✓' : status === 'absent' ? '✗' : '—'}
-                    </div>
-                    <span className="text-xs text-gray-400">{DAYS[i]}</span>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="text-gray-400 text-xs mt-3">
-              {report.sessions_present} out of {report.sessions_total} sessions attended
-            </p>
-          </div>
-
-          <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-            <p className="text-gray-400 text-xs font-bold mb-3">Training load check</p>
-            <div className="flex justify-between text-xs text-gray-400 mb-2">
-              <span>This week's effort</span>
-              <span className="text-white font-bold">{report.acute_load} units</span>
-            </div>
-            <div className="flex justify-between text-xs text-gray-400 mb-3">
-              <span>Monthly average</span>
-              <span className="text-white font-bold">{report.chronic_load} units</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex-1 h-2 bg-gray-700 rounded-full overflow-hidden">
-                <div className="h-full rounded-full transition-all"
-                  style={{ width: `${acwrBarWidth}%`, backgroundColor: acwrBarColor }} />
-              </div>
-              <span className={`text-xs font-black ${acwrColor}`}>{acwrLabel}</span>
-            </div>
-            <p className="text-gray-400 text-xs mt-2">Safe zone: 0.8 – 1.3 ratio</p>
-          </div>
-        </div>
-
-        {/* alerts */}
-        {((report.flags?.length || 0) + (report.injuries?.length || 0)) > 0 && (
-          <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700 space-y-3">
-            <p className="text-gray-400 text-xs font-bold">Things to watch</p>
-            {report.flags?.map((f, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div className="w-2 h-2 rounded-full bg-amber-400 mt-1.5 flex-shrink-0" />
-                <div>
-                  <p className="text-white text-sm font-bold">Energy dropped sharply on {new Date(f.date).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</p>
-                  <p className="text-gray-400 text-xs mt-1 leading-relaxed">
-                    Score fell from {f.from} to {f.to} — a drop of {f.drop} points in one day.{' '}
+        {alerts > 0 && (
+          <Part title="Things to watch">
+            <ul>
+              {report.flags?.map((f, i) => (
+                <li key={`f${i}`} className="py-4 border-b border-line last:border-0">
+                  <p className="font-semibold">Energy dropped sharply on {day(f.date, { weekday: 'long', day: 'numeric', month: 'short' })}</p>
+                  <p className="text-soft t-label mt-1 max-w-[40rem]">
+                    Score fell from {f.from} to {f.to}, a drop of {f.drop} points in one day.{' '}
                     {report.flag_descriptions?.[0] || 'Keep an eye on energy levels next week.'}
                   </p>
-                </div>
-              </div>
-            ))}
-            {report.injuries?.map((inj, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div className="w-2 h-2 rounded-full bg-rose-400 mt-1.5 flex-shrink-0" />
-                <div>
-                  <p className="text-white text-sm font-bold">{inj.body_part} {inj.injury_type} — still {inj.status}</p>
-                  <p className="text-gray-400 text-xs mt-1 leading-relaxed">
-                    {inj.severity.charAt(0).toUpperCase() + inj.severity.slice(1)} severity. Logged on {inj.date_occurred}. Coach is monitoring during sessions.
+                </li>
+              ))}
+              {report.injuries?.map((inj, i) => (
+                <li key={`i${i}`} className="py-4 border-b border-line last:border-0">
+                  <p className="font-semibold">{inj.body_part} {inj.injury_type}, still {inj.status}</p>
+                  <p className="text-soft t-label mt-1 max-w-[40rem]">
+                    {inj.severity && `${inj.severity.charAt(0).toUpperCase()}${inj.severity.slice(1)} severity. `}Logged on {day(inj.date_occurred, { day: 'numeric', month: 'long' })}. Coach is monitoring during sessions.
                   </p>
+                </li>
+              ))}
+            </ul>
+          </Part>
+        )}
+
+        <Part title="What to focus on next week" note={`3 steps to help ${first} improve next week`}>
+          <ol>
+            {(report.next_steps || []).map((step, i) => (
+              <li key={i} className="flex items-baseline gap-6 py-4 border-b border-line last:border-0">
+                <span className="t-sub tabular-nums w-4 shrink-0">{i + 1}</span>
+                <div>
+                  <p className="font-semibold">{step.title}</p>
+                  <p className="text-soft t-label mt-1 max-w-[40rem]">{step.description}</p>
+                  <p className="t-label font-semibold mt-2">{WHO[step.tag] || WHO.both}</p>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
-        )}
+          </ol>
+        </Part>
 
-        {/* next week steps */}
-        <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-          <p className="text-gray-400 text-xs font-bold mb-1">What to focus on next week</p>
-          <p className="text-gray-400 text-xs mb-4">3 steps to help {athleteName.split(' ')[0]} improve next week</p>
-          <div className="space-y-0">
-            {(report.next_steps || []).map((step, i) => {
-              const tag = TAG_STYLES[step.tag] || TAG_STYLES.both;
-              return (
-                <div key={i} className={`flex items-start gap-3 py-4 ${i < (report.next_steps.length - 1) ? 'border-b border-gray-700' : ''}`}>
-                  <div className="w-7 h-7 rounded-full bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-xs font-black flex-shrink-0 mt-0.5">
-                    {i + 1}
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-white font-black text-sm mb-1">{step.title}</p>
-                    <p className="text-gray-400 text-xs leading-relaxed">{step.description}</p>
-                    <span className={`inline-block mt-2 text-xs font-black px-3 py-1 rounded-full border ${tag.bg} ${tag.border} ${tag.text}`}>
-                      {tag.label}
+        {report.performance && <Part title="Performance over time"><p className="max-w-[40rem]">{report.performance}</p></Part>}
+
+        <Part title="How energy changed this week">
+          {chartData.length > 0 ? (
+            <>
+              <div className="on-screen"><ResponsiveContainer width="100%" height={200}>{energyChart()}</ResponsiveContainer></div>
+              {/* The same graph, as wide as the paper. */}
+              <div className="in-pdf">{energyChart({ width: 670, height: 200 })}</div>
+              <p className="text-soft mt-4 max-w-[40rem]">{report.trend_summary}</p>
+            </>
+          ) : <p className="text-soft">No check-in data for this week yet.</p>}
+        </Part>
+
+        <div className="grid md:grid-cols-2 gap-x-12 gap-y-12">
+          <Part title="Attendance this week" note={`${report.sessions_present} out of ${report.sessions_total} sessions attended`}>
+            <ul className="grid grid-cols-7 gap-1">
+              {weekDays.map((iso, i) => {
+                const status = attendanceByDay[iso];
+                return (
+                  <li key={iso} className="text-center" aria-label={`${DAYS[i]}: ${status || 'nothing marked'}`}>
+                    <span className={`mark block h-10 leading-10 font-semibold rounded-lg ${status === 'present' ? 'bg-go text-paper' : status === 'absent' ? 'border border-rest text-rest !leading-[38px]' : 'bg-line text-soft'}`}>
+                      {status === 'present' ? '✓' : status === 'absent' ? '✗' : '–'}
                     </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                    <span className="block t-label text-soft mt-1">{DAYS[i]}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Part>
+
+          <Part title="Training load check" note="Safe zone: 0.8 – 1.3 ratio">
+            <dl className="t-label">
+              {[["This week's effort", report.acute_load], ['Monthly average', report.chronic_load]].map(([label, n]) => (
+                <div key={label} className="flex justify-between py-1"><dt className="text-soft">{label}</dt><dd className="font-semibold tabular-nums">{n} units</dd></div>
+              ))}
+            </dl>
+            <div className="h-2 bg-line rounded-full overflow-hidden mt-2"><div className={`h-full rounded-full ${loadFill}`} style={{ width: `${Math.min(Math.round((load / 2) * 100), 100)}%` }} /></div>
+            <p className={`t-label font-semibold mt-2 ${loadTone || 'text-soft'}`}>{loadSays}</p>
+          </Part>
         </div>
 
-        {/* coach note — editable for coaches, read-only for parents */}
-        {isParentView ? (
-          coachNote && (
-            <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-              <p className="text-gray-400 text-xs font-bold mb-3">{isGymAcademy() ? "Trainer's" : "Coach's"} Note</p>
-              <p className="text-gray-200 text-sm leading-relaxed">{coachNote}</p>
-            </div>
-          )
-        ) : (
-          <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700">
-            <p className="text-gray-400 text-xs font-bold mb-3">{isGymAcademy() ? "Trainer's" : "Coach's"} personal note (optional)</p>
-            <textarea
-              rows={3}
-              value={coachNote}
-              onChange={e => setCoachNote(e.target.value)}
-              placeholder={`Add a personal note for ${athleteName.split(' ')[0]}'s parent...`}
-              className="w-full bg-gray-900 border border-gray-700 text-white text-sm px-4 py-3 rounded-xl focus:outline-none focus:border-indigo-500 resize-none placeholder-gray-400 leading-relaxed"
-            />
-            <div className="flex items-center justify-between mt-3">
-              <p className="text-gray-400 text-xs">This note will appear at the bottom of the PDF</p>
-              {report.report_id && <button
-                onClick={handleSaveNote}
-                disabled={savingNote}
-                className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 text-white px-4 py-2 rounded-xl text-xs font-black transition">
-                {noteSaved ? '✓ Saved' : savingNote ? 'Saving...' : 'Save Note'}
-              </button>}
-            </div>
+        {/* coach note — editable for coaches, read-only for parents and in the PDF */}
+        {coachNote.trim() && (
+          <div className={isParentView ? '' : 'in-pdf'}><Part title={`${trainer} note`}><p className="max-w-[40rem]">{coachNote}</p></Part></div>
+        )}
+        {!isParentView && (
+          <div className="on-screen">
+            <Part title={`${trainer} personal note (optional)`} note="This note will appear at the bottom of the PDF">
+              <form onSubmit={handleSaveNote}>
+                <textarea rows={3} value={coachNote} onChange={e => { setCoachNote(e.target.value); if (noteGo === 'failed') setNoteGo('idle'); }}
+                  aria-label={`${trainer} personal note`} placeholder={`Add a personal note for ${first}'s parent...`} className="field py-4 resize-none" />
+                {noteGo === 'failed' && <div className="mt-4"><Problem>Your note didn't save. It is still here, so check your connection and try again.</Problem></div>}
+                {report.report_id && <div className="mt-4 sm:w-48"><Go state={noteGo} busy="Saving..." done="Saved">Save note</Go></div>}
+              </form>
+            </Part>
           </div>
         )}
 
-        {/* footer */}
-        <div className="text-center text-gray-400 text-xs pt-2 pb-4 leading-relaxed">
-          Generated by AthleteIQ · {new Date(report.generated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}<br />
+        <p className="text-soft t-label pt-6 border-t border-line">
+          Generated by AthleteIQ, {day(report.generated_at, { day: 'numeric', month: 'long', year: 'numeric' })}.<br />
           This report is shared with {athleteName}'s parent/guardian.
-        </div>
+        </p>
       </div>
     </div>
   );

@@ -3,26 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useLive } from '../data';
 import CoachShell from '../components/common/CoachShell';
 import Title from '../components/motion/Title';
+import DidntLoad from '../components/common/DidntLoad';
+import LoadingSkeleton from '../components/common/LoadingSkeleton';
+import Chips from '../components/checkin/Chips';
+import { shortNames } from '../components/squad/standing';
 
 const getAcademyId = () => localStorage.getItem('academyId') || '';
 
-const INTENSITY_COLORS = {
-  Light:    'bg-green-500/10 border-green-500/20 text-green-400',
-  Moderate: 'bg-amber-500/10 border-amber-500/20 text-amber-400',
-  Intense:  'bg-red-500/10 border-red-500/20 text-red-400',
-};
-
-const GOAL_COLORS = {
-  'On Track':        'bg-green-500/10 border-green-500/20 text-green-400',
-  'Progressing':     'bg-blue-500/10 border-blue-500/20 text-blue-400',
-  'Needs Attention': 'bg-amber-500/10 border-amber-500/20 text-amber-400',
-};
-
-const PROGRESSION_COLORS = {
-  Heavier: 'text-indigo-400',
-  Same:    'text-gray-400',
-  Lighter: 'text-blue-400',
-};
+const GOAL_TONE = { 'On Track': 'text-go', 'Needs Attention': 'text-easy' };
 
 function formatDate(iso) {
   return new Date(iso).toLocaleDateString('en-IN', {
@@ -50,129 +38,52 @@ export default function GymTrainingLog() {
     ? logs
     : logs.filter(l => (l.athlete_name || '').toLowerCase() === filter.toLowerCase());
 
+  const ALL = 'All members';
+  const short = shortNames(members.map(m => m.name));
+  const fullName = (label) => members.find(m => short[m.name] === label)?.name || 'all';
+
+  if (all.failed) return <CoachShell current="log"><DidntLoad what="The training log" onRetry={all.reload} /></CoachShell>;
   return (
     <CoachShell current="log">
-      <div className="page-enter max-w-5xl mx-auto">
+      <div className="page-enter max-w-[1480px] mx-auto">
+        <header className="mb-6">
+          <Title>Training log</Title>
+          <p className="text-soft mt-2">{logs.length} session{logs.length === 1 ? '' : 's'} logged</p>
+        </header>
 
-        {/* Header */}
-        <div className="mb-8">
-          <Title className="text-3xl font-black tracking-tight">Training log</Title>
-          <p className="text-gray-400 text-sm mt-1">{logs.length} session{logs.length === 1 ? '' : 's'} logged</p>
-        </div>
-
-        {/* Member filter tabs */}
         {members.length > 0 && (
-          <div className="flex gap-2 flex-wrap mb-6">
-            <button onClick={() => setFilter('all')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${filter === 'all' ? 'border-indigo-500/70 bg-indigo-500/15 text-indigo-300' : 'border-gray-700 text-gray-400 hover:border-gray-600'}`}>
-              All Members
-            </button>
-            {members.map(m => (
-              <button key={m.id} onClick={() => setFilter(m.name)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${filter === m.name ? 'border-indigo-500/70 bg-indigo-500/15 text-indigo-300' : 'border-gray-700 text-gray-400 hover:border-gray-600'}`}>
-                {m.name.split(' ')[0]}
-              </button>
-            ))}
+          <div className="mb-6">
+            <Chips label="Whose sessions" options={[ALL, ...new Set(members.map(m => short[m.name]))]} picked={[filter === 'all' ? ALL : short[filter]]} onToggle={(o) => setFilter(o === ALL ? 'all' : fullName(o))} />
           </div>
         )}
 
-        {/* Log entries */}
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl p-12 text-center">
-            <p className="text-gray-400 font-bold mb-1">No sessions logged yet</p>
-            <p className="text-gray-400 text-sm">
-              Use the "+ Log Session" button on a member card to log your first session.
-            </p>
-            <Link to="/gym-dashboard"
-              className="inline-block mt-6 bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition">
-              Go to Dashboard →
-            </Link>
+        {loading ? <LoadingSkeleton type="athlete-list" /> : filtered.length === 0 ? (
+          <div className="border border-line rounded-2xl p-6 sm:p-12">
+            <p className="font-semibold">No sessions logged yet</p>
+            <p className="text-soft mt-1 mb-6">Use the "+ Log session" button on a member card to log your first session.</p>
+            <Link to="/gym-dashboard" className="btn">Go to dashboard</Link>
           </div>
         ) : (
-          <div className="stagger space-y-4">
+          <ul className="stagger border-t border-line" key={filter}>
             {filtered.map((log, i) => (
-              <div key={i}
-                className="bg-gray-800 border border-gray-700 hover:border-gray-600 rounded-2xl p-5 transition">
-
-                {/* Top row: member + date */}
-                <div className="flex justify-between items-start mb-4 flex-wrap gap-2">
-                  <div>
-                    <h3 className="text-white font-black text-base">{log.athlete_name}</h3>
-                    <p className="text-gray-400 text-xs font-bold mt-0.5">
-                      {formatDate(log.created_at)}
-                    </p>
-                  </div>
-                  <div className="flex gap-2 flex-wrap">
-                    {log.workout_type && (
-                      <span className="text-xs font-bold bg-indigo-500/15 text-indigo-300 px-3 py-1 rounded-lg border border-indigo-500/20">
-                        {log.workout_type}
-                      </span>
-                    )}
-                    {log.session_duration && (
-                      <span className="text-xs font-bold bg-gray-700 text-gray-300 px-3 py-1 rounded-lg">
-                        {log.session_duration} min
-                      </span>
-                    )}
-                  </div>
+              <li key={log.id || i} className="grid lg:grid-cols-12 gap-x-6 gap-y-4 py-6 border-b border-line">
+                <div className="lg:col-span-3">
+                  <h2 className="font-semibold">{log.athlete_name}</h2>
+                  <p className="text-soft t-label mt-1">{formatDate(log.created_at)}</p>
                 </div>
-
-                {/* Body parts */}
-                {log.muscle_groups?.length > 0 && (
-                  <div className="mb-4">
-                    <p className="text-gray-400 text-xs font-black mb-2">Body Part Trained</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {log.muscle_groups.map(mg => (
-                        <span key={mg}
-                          className="text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2.5 py-1 rounded-lg">
-                          {mg}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Stats row */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-                  {log.intensity && (
-                    <div className="bg-gray-900/60 rounded-xl p-3 border border-gray-700/50">
-                      <p className="text-gray-400 text-xs font-black mb-1">Intensity</p>
-                      <span className={`text-xs font-black px-2 py-0.5 rounded-lg border ${INTENSITY_COLORS[log.intensity] || 'bg-gray-700 border-gray-600 text-gray-400'}`}>
-                        {log.intensity}
-                      </span>
-                    </div>
-                  )}
-                  {log.progression && (
-                    <div className="bg-gray-900/60 rounded-xl p-3 border border-gray-700/50">
-                      <p className="text-gray-400 text-xs font-black mb-1">Weight</p>
-                      <p className={`text-sm font-black ${PROGRESSION_COLORS[log.progression] || 'text-gray-400'}`}>
-                        {log.progression}
-                      </p>
-                    </div>
-                  )}
-                  {log.goal_progress && (
-                    <div className="bg-gray-900/60 rounded-xl p-3 border border-gray-700/50">
-                      <p className="text-gray-400 text-xs font-black mb-1">Goal Progress</p>
-                      <span className={`text-xs font-black px-2 py-0.5 rounded-lg border ${GOAL_COLORS[log.goal_progress] || 'bg-gray-700 border-gray-600 text-gray-400'}`}>
-                        {log.goal_progress}
-                      </span>
-                    </div>
-                  )}
+                <div className="lg:col-span-5">
+                  <p className="font-semibold">{[log.workout_type, log.session_duration && `${log.session_duration} min`].filter(Boolean).join(', ')}</p>
+                  {log.muscle_groups?.length > 0 && <p className="text-soft t-label mt-1">Body part trained: {log.muscle_groups.join(', ').toLowerCase()}</p>}
+                  {log.notes && <p className="mt-2 max-w-[36rem]">“{log.notes}”</p>}
                 </div>
-
-                {/* Trainer notes */}
-                {log.notes && (
-                  <div className="bg-gray-900/60 border border-gray-700/50 rounded-xl px-4 py-3">
-                    <p className="text-gray-400 text-xs font-black mb-1">Trainer Notes</p>
-                    <p className="text-gray-300 text-sm italic">"{log.notes}"</p>
-                  </div>
-                )}
-              </div>
+                <dl className="lg:col-span-4 grid grid-cols-3 gap-x-6 t-label">
+                  {[['Intensity', log.intensity], ['Weight', log.progression], ['Goal progress', log.goal_progress, GOAL_TONE[log.goal_progress]]].map(([label, value, tone = '']) => value && (
+                    <div key={label}><dt className="text-soft">{label}</dt><dd className={`font-semibold mt-1 ${tone}`}>{value}</dd></div>
+                  ))}
+                </dl>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
     </CoachShell>

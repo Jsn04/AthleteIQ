@@ -71,6 +71,17 @@
    in that clone would be captured half faded. */
 .html2pdf__overlay, .html2pdf__overlay * { animation: none !important; }
 
+/* The PDF cannot draw Archivo's narrow width, and leaves out what is only for the screen. */
+.html2pdf__overlay :is(.t-title, .t-sub) { font-stretch: 100%; letter-spacing: 0; word-spacing: 0; text-transform: none; }
+.html2pdf__overlay .t-title { font-size: 32px; }
+.html2pdf__overlay .t-sub { font-size: 20px; }
+.html2pdf__overlay .t-title, .html2pdf__overlay .t-title * { overflow: visible !important; line-height: 1.3; }
+.html2pdf__overlay .sheet { box-shadow: none; border: 1px solid rgb(var(--line)); }
+.html2pdf__overlay .mark { line-height: 30px !important; }
+.html2pdf__overlay .on-screen { display: none !important; }
+.in-pdf { display: none; }
+.html2pdf__overlay .in-pdf { display: block; }
+
 /* A section still waiting to be scrolled to must not print as a gap. */
 @media print { [data-mv="wait"] { opacity: 1 !important; } }
 
