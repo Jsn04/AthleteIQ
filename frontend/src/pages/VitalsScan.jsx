@@ -4,6 +4,8 @@ import { athleteHome } from '../homeRoutes';
 import axios from 'axios';
 import AthleteShell from '../components/common/AthleteShell';
 import API_BASE_URL from '../config';
+import Title from '../components/motion/Title';
+import Stats from '../components/common/Stats';
 
 const getAcademyId = () => localStorage.getItem('academyId') || '';
 
@@ -410,7 +412,7 @@ export default function VitalsScan() {
   const [liveHR, setLiveHR] = useState(null);
   const [signalStrength, setSignalStrength] = useState(0);
   const [results, setResults] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState('saving'); // saving, saved or failed
   const [alreadyDone, setAlreadyDone] = useState(false);
   const [error, setError] = useState('');
 
@@ -632,7 +634,7 @@ export default function VitalsScan() {
     }
 
     if (metrics.quality < 0.08) {
-      setError('Signal quality too low. Press your finger gently on the camera + flash, keep still for the full 12 seconds.');
+      setError(`Signal quality too low. Press your finger gently on the camera + flash, keep still for the full ${SCAN_DURATION} seconds.`);
       setPhase('error');
       return;
     }
@@ -643,7 +645,7 @@ export default function VitalsScan() {
   }, [stopCamera]);
 
   const saveVitals = async (metrics) => {
-    setSaving(true);
+    setSaved('saving');
     try {
       await axios.post(
         `${API_BASE_URL}/vitals?academy_id=${academyId}`,
@@ -654,10 +656,10 @@ export default function VitalsScan() {
           signal_quality: metrics.quality,
         }
       );
+      setSaved('saved');
     } catch (err) {
       console.error('Failed to save vitals:', err);
-    } finally {
-      setSaving(false);
+      setSaved('failed');
     }
   };
 
@@ -674,33 +676,30 @@ export default function VitalsScan() {
   // Athletes: 40-60 BPM is common due to cardiovascular conditioning
   // Tachycardia: >100 BPM at rest
   const getHRZone = (hr) => {
-    if (!hr) return { label: '—', color: 'text-gray-400' };
-    if (hr < 50) return { label: 'Athletic', color: 'text-blue-400' };
-    if (hr < 60) return { label: 'Low Normal', color: 'text-cyan-400' };
-    if (hr <= 100) return { label: 'Normal', color: 'text-emerald-400' };
-    if (hr <= 120) return { label: 'Elevated', color: 'text-amber-400' };
-    return { label: 'High', color: 'text-rose-400' };
+    if (!hr) return {};
+    if (hr < 50) return { label: 'Athletic' };
+    if (hr < 60) return { label: 'Low normal' };
+    if (hr <= 100) return { label: 'Normal' };
+    if (hr <= 120) return { label: 'Elevated', tone: 'text-easy' };
+    return { label: 'High', tone: 'text-rest' };
   };
 
   const getHRVStatus = (hrv) => {
-    if (hrv == null || hrv === '—') return { label: '—', color: 'text-gray-400' };
-    if (hrv >= 50) return { label: 'Excellent Recovery', color: 'text-emerald-400' };
-    if (hrv >= 30) return { label: 'Good Recovery', color: 'text-blue-400' };
-    if (hrv >= 20) return { label: 'Moderate', color: 'text-amber-400' };
-    return { label: 'Low — Fatigued', color: 'text-rose-400' };
+    if (hrv == null) return {};
+    if (hrv >= 50) return { label: 'Excellent recovery', tone: 'text-go' };
+    if (hrv >= 30) return { label: 'Good recovery', tone: 'text-go' };
+    if (hrv >= 20) return { label: 'Moderate', tone: 'text-easy' };
+    return { label: 'Low, fatigued', tone: 'text-rest' };
   };
 
-  const getQualityLabel = (q) => {
-    if (q >= 0.8) return { label: 'Excellent', color: 'text-emerald-400' };
-    if (q >= 0.6) return { label: 'Good', color: 'text-blue-400' };
-    if (q >= 0.4) return { label: 'Fair', color: 'text-amber-400' };
-    return { label: 'Low', color: 'text-rose-400' };
-  };
+  const getQualityLabel = (q) => (q >= 0.8 ? 'Excellent' : q >= 0.6 ? 'Good' : q >= 0.4 ? 'Fair' : 'Low');
+  const getAccuracyLabel = (a) => (a >= 80 ? 'High' : a >= 60 ? 'Moderate' : a >= 45 ? 'Fair' : 'Low');
+  const link = 'min-h-[44px] text-soft hover:text-ink underline underline-offset-4 t-label font-semibold';
 
   return (
     <AthleteShell current="vitals" bare>
-    <div className="lg:min-h-screen flex items-center justify-center p-4 sm:p-8">
-      <div className="page-enter w-full max-w-md">
+    <div className="px-5 py-6 md:px-12 lg:min-h-screen lg:flex lg:items-center">
+      <div className="page-enter w-full max-w-3xl mx-auto">
 
         {/* Hidden video + canvas for camera processing */}
         <video ref={videoRef} playsInline muted className="hidden" />
@@ -708,262 +707,142 @@ export default function VitalsScan() {
 
         {/* ── INTRO ── */}
         {phase === 'intro' && (
-          <div className="text-center">
-            <div className="w-20 h-20 bg-rose-500/10 border border-rose-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
-              <span className="text-4xl">❤️</span>
-            </div>
-            <h1 className="text-2xl font-black mb-2">Vitals Scan</h1>
-            <p className="text-gray-400 text-sm mb-8">
-              Measure your heart rate & recovery in just {SCAN_DURATION} seconds
-            </p>
+          <>
+            <Title>Vitals Scan</Title>
+            <p className="text-soft mt-2">Measure your heart rate & recovery in just {SCAN_DURATION} seconds</p>
 
-            <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700 mb-6 text-left">
-              <p className="text-xs font-black text-gray-400 mb-4">How it works</p>
-              <div className="space-y-4">
-                {[
-                  { step: '1', text: 'Place your fingertip gently over the rear camera and flash', icon: '👆' },
-                  { step: '2', text: `Hold still for ${SCAN_DURATION} seconds — the camera reads your pulse through your skin`, icon: '📷' },
-                  { step: '3', text: 'Get your Heart Rate + HRV (recovery score) instantly', icon: '📊' },
-                ].map(s => (
-                  <div key={s.step} className="flex items-start gap-3">
-                    <span className="text-lg">{s.icon}</span>
-                    <div>
-                      <p className="text-white text-sm font-bold">{s.text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <h2 className="font-semibold mt-12 mb-2">How it works</h2>
+            <ol>
+              {[
+                'Place your fingertip gently over the rear camera and flash',
+                `Hold still for ${SCAN_DURATION} seconds. The camera reads your pulse through your skin`,
+                'Get your heart rate and HRV (recovery score) instantly',
+              ].map((text, i) => (
+                <li key={text} className="flex items-baseline gap-6 py-4 border-b border-line">
+                  <span className="t-sub tabular-nums w-4 shrink-0">{i + 1}</span>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ol>
 
-            <button onClick={startScan}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-xl font-black text-lg transition-all active:scale-95 shadow-lg shadow-indigo-600/20">
-              Start Scan
-            </button>
-
-            <div className="flex gap-2 mt-4">
-              <button onClick={() => navigate('/checkin')}
-                className="flex-1 border border-gray-700 text-gray-400 py-2.5 rounded-xl text-xs font-bold hover:border-gray-600 transition">
-                ← Check-in
-              </button>
-              <button onClick={() => navigate(athleteHome())}
-                className="flex-1 border border-gray-700 text-gray-400 py-2.5 rounded-xl text-xs font-bold hover:border-gray-600 transition">
-                Dashboard
-              </button>
+            <button type="button" onClick={startScan} className="btn t-body min-h-[56px] w-full sm:w-auto sm:px-12 mt-6">Start scan</button>
+            <div className="flex gap-6 mt-6">
+              <button type="button" onClick={() => navigate('/checkin')} className={link}>Check-in</button>
+              <button type="button" onClick={() => navigate(athleteHome())} className={link}>Dashboard</button>
             </div>
-          </div>
+          </>
         )}
 
         {/* ── SCANNING ── */}
         {phase === 'scanning' && (
           <div className="text-center">
-            {/* Pulse animation ring */}
-            <div className="relative w-40 h-40 mx-auto mb-8">
-              <div className={`absolute inset-0 rounded-full border-2 ${fingerDetected ? 'border-rose-500 animate-ping' : 'border-gray-700'}`}
-                style={{ animationDuration: '1.5s' }} />
-              <div className={`absolute inset-2 rounded-full border-2 ${fingerDetected ? 'border-rose-400 animate-ping' : 'border-gray-700'}`}
-                style={{ animationDuration: '1.5s', animationDelay: '0.3s' }} />
-              <div className={`absolute inset-4 rounded-full flex flex-col items-center justify-center ${
-                fingerDetected ? 'bg-rose-500/20 border-2 border-rose-500/50' : 'bg-gray-800 border-2 border-gray-700'
-              }`}>
+            {/* Two rings leave the circle with each beat while a finger is on it. */}
+            <div className="relative w-56 h-56 mx-auto">
+              {fingerDetected && [0, 0.5].map((d) => (
+                <span key={d} className="beat absolute inset-4 rounded-full border-2 border-accent" style={{ animationDelay: `${d}s` }} />
+              ))}
+              <div className={`absolute inset-4 rounded-full border-2 bg-paper flex flex-col items-center justify-center ${fingerDetected ? 'border-accent' : 'border-edge'}`}>
                 {fingerDetected && liveHR ? (
-                  <>
-                    <span className="text-4xl font-black text-rose-400">{liveHR}</span>
-                    <span className="text-xs font-bold text-rose-400/60">BPM</span>
-                  </>
+                  <><span className="t-title tabular-nums">{liveHR}</span><span className="t-label text-soft">BPM</span></>
                 ) : (
-                  <span className="text-gray-400 text-xs font-bold text-center px-2">
-                    {fingerDetected ? 'Detecting...' : 'Place finger'}
-                  </span>
+                  <span className="t-label text-soft px-4">{fingerDetected ? 'Detecting...' : 'Place finger'}</span>
                 )}
               </div>
             </div>
 
-            {/* Finger detection status */}
-            <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full mb-4 ${
-              fingerDetected
-                ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
-                : 'bg-amber-500/10 border border-amber-500/20 text-amber-400 animate-pulse'
-            }`}>
-              <span className={`w-2 h-2 rounded-full ${fingerDetected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-              <span className="text-xs font-black">
-                {fingerDetected ? 'Finger detected — scanning' : 'Place finger on camera'}
+            <p className="font-semibold mt-6" role="status">{fingerDetected ? 'Finger detected, scanning' : 'Place finger on camera'}</p>
+            <p className="text-soft t-label mt-1">Keep your finger still and press gently</p>
+
+            <p className="t-title tabular-nums mt-12">{countdown} <span className="normal-case">s</span></p>
+            <div className="h-2 rounded-full bg-line overflow-hidden mt-4">
+              <div className="h-full bg-accent rounded-full transition-all duration-1000 ease-linear" style={{ width: `${((SCAN_DURATION - countdown) / SCAN_DURATION) * 100}%` }} />
+            </div>
+
+            <div className={`flex items-end justify-center gap-4 mt-6 t-label text-soft ${fingerDetected ? '' : 'invisible'}`}>
+              Signal
+              <span className="flex items-end gap-1 pb-1" aria-hidden="true">
+                {[0.2, 0.4, 0.6, 0.8, 1.0].map((threshold, i) => (
+                  <span key={i} className={`w-2 rounded-sm transition-colors ${signalStrength >= threshold ? 'bg-ink' : 'bg-line'}`} style={{ height: `${8 + i * 3}px` }} />
+                ))}
               </span>
             </div>
-
-            {/* Countdown */}
-            <div className="mb-4">
-              <p className="text-5xl font-black text-white mb-1">{countdown}<span className="text-lg text-gray-400">s</span></p>
-              <div className="w-full bg-gray-800 rounded-full h-2 overflow-hidden">
-                <div className="h-full bg-rose-500 rounded-full transition-all duration-1000 ease-linear"
-                  style={{ width: `${((SCAN_DURATION - countdown) / SCAN_DURATION) * 100}%` }} />
-              </div>
-            </div>
-
-            {/* Signal strength */}
-            {fingerDetected && (
-              <div className="flex items-center justify-center gap-2">
-                <span className="text-xs font-bold text-gray-400">Signal</span>
-                <div className="flex gap-0.5">
-                  {[0.2, 0.4, 0.6, 0.8, 1.0].map((threshold, i) => (
-                    <div key={i} className={`w-2 rounded-sm transition-all ${
-                      signalStrength >= threshold ? 'bg-emerald-400' : 'bg-gray-700'
-                    }`} style={{ height: `${8 + i * 3}px` }} />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <p className="text-gray-400 text-xs mt-6">Keep your finger still and press gently</p>
           </div>
         )}
 
         {/* ── PROCESSING ── */}
         {phase === 'processing' && (
-          <div className="text-center">
-            <div className="w-16 h-16 border-4 border-rose-500/30 border-t-rose-500 rounded-full animate-spin mx-auto mb-6" />
-            <h2 className="text-xl font-black mb-2">Analyzing Signal</h2>
-            <p className="text-gray-400 text-sm">Processing {samplesRef.current.length} data points...</p>
+          <div role="status">
+            <h1 className="t-title waiting">Analyzing signal</h1>
+            <p className="text-soft mt-2">Processing {samplesRef.current.length} data points...</p>
           </div>
         )}
 
         {/* ── RESULTS ── */}
         {phase === 'results' && results && (
-          <div>
-            <div className="text-center mb-6">
-              <div className="text-4xl mb-3">✅</div>
-              <h2 className="text-2xl font-black">
-                {alreadyDone ? "Today's Vitals" : 'Scan Complete'}
-              </h2>
-              <p className="text-gray-400 text-xs mt-1">
-                {alreadyDone ? 'Already submitted today' : 'Your vitals have been recorded'}
-              </p>
-            </div>
+          <>
+            <Title>{alreadyDone ? "Today's vitals" : 'Scan complete'}</Title>
+            <p className={`mt-2 ${!alreadyDone && saved === 'failed' ? 'text-rest' : 'text-soft'}`} role="status">
+              {alreadyDone ? 'Already submitted today' : { saving: 'Saving to your profile...', saved: 'Your vitals have been recorded', failed: "Your vitals didn't save. They are still here, so check your connection and try again." }[saved]}
+            </p>
+            {!alreadyDone && saved === 'failed' && <button type="button" onClick={() => saveVitals(results)} className="btn-line mt-4">Save again</button>}
 
-            {/* Heart Rate Card */}
-            <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 mb-3">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-black text-gray-400">Heart Rate</p>
-                <span className={`text-xs font-black px-2 py-0.5 rounded-lg border ${
-                  getHRZone(results.heartRate).color
-                } bg-gray-900 border-gray-700`}>
-                  {getHRZone(results.heartRate).label}
-                </span>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-5xl font-black text-rose-400">{results.heartRate}</span>
-                <span className="text-gray-400 font-bold text-sm">BPM</span>
-              </div>
-            </div>
+            <Stats className="mt-6" items={[
+              { label: 'Heart rate (BPM)', value: results.heartRate, sub: getHRZone(results.heartRate).label, tone: getHRZone(results.heartRate).tone },
+              { label: 'HRV, recovery index (ms)', value: results.hrv || '–', sub: getHRVStatus(results.hrv || null).label, tone: getHRVStatus(results.hrv || null).tone },
+            ]} />
+            <p className="text-soft t-label mt-4 max-w-[36rem]">
+              {results.hrv
+                ? 'Higher HRV = better recovery. Tracks how ready your body is for training.'
+                : 'HRV could not be measured this scan. Try holding steadier next time.'}
+            </p>
 
-            {/* HRV Card */}
-            <div className="bg-gray-800 rounded-2xl p-6 border border-gray-700 mb-3">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-1.5">
-                  <p className="text-xs font-black text-gray-400">HRV</p>
-                  <span className="text-xs text-gray-400 font-bold">(Recovery Index)</span>
+            <dl className="mt-6">
+              {[
+                results.accuracy != null && ['Estimated accuracy', getAccuracyLabel(results.accuracy), results.accuracy],
+                results.quality != null && ['Signal quality', getQualityLabel(results.quality), Math.round(results.quality * 100)],
+              ].filter(Boolean).map(([label, word, percent]) => (
+                <div key={label} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[180px_minmax(0,1fr)_140px] items-center gap-x-6 gap-y-2 py-4 border-b border-line">
+                  <dt className="font-semibold">{label}</dt>
+                  <dd className="order-last sm:order-none col-span-2 sm:col-span-1 h-2 rounded-full bg-line overflow-hidden" aria-hidden="true"><span className="bar-grow block h-full rounded-full bg-soft" style={{ width: `${percent}%` }} /></dd>
+                  <dd className="text-right tabular-nums">{word}, {percent}%</dd>
                 </div>
-                <span className={`text-xs font-black px-2 py-0.5 rounded-lg border ${
-                  getHRVStatus(results.hrv).color
-                } bg-gray-900 border-gray-700`}>
-                  {getHRVStatus(results.hrv).label}
-                </span>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-5xl font-black text-indigo-400">{results.hrv != null ? results.hrv : '—'}</span>
-                <span className="text-gray-400 font-bold text-sm">{results.hrv != null ? 'ms' : ''}</span>
-              </div>
-              <p className="text-gray-400 text-xs mt-2">
-                {results.hrv != null
-                  ? 'Higher HRV = better recovery. Tracks how ready your body is for training.'
-                  : 'HRV could not be measured this scan. Try holding steadier next time.'}
-              </p>
-            </div>
-
-            {/* Accuracy + Signal Quality */}
-            <div className="bg-gray-800 rounded-2xl p-5 border border-gray-700 mb-3">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-black text-gray-400">Estimated Accuracy</p>
-                <span className={`text-sm font-black ${
-                  results.accuracy >= 80 ? 'text-emerald-400' : results.accuracy >= 60 ? 'text-blue-400' : results.accuracy >= 45 ? 'text-amber-400' : 'text-rose-400'
-                }`}>
-                  {results.accuracy >= 80 ? 'High' : results.accuracy >= 60 ? 'Moderate' : results.accuracy >= 45 ? 'Fair' : 'Low'}
-                </span>
-              </div>
-              <div className="flex items-baseline gap-2 mb-2">
-                <span className={`text-4xl font-black ${
-                  results.accuracy >= 80 ? 'text-emerald-400' : results.accuracy >= 60 ? 'text-blue-400' : results.accuracy >= 45 ? 'text-amber-400' : 'text-rose-400'
-                }`}>{results.accuracy}</span>
-                <span className="text-gray-400 font-bold text-sm">%</span>
-              </div>
-              <div className="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
-                <div className={`h-full rounded-full transition-all duration-700 ${
-                  results.accuracy >= 80 ? 'bg-emerald-500' : results.accuracy >= 60 ? 'bg-blue-500' : results.accuracy >= 45 ? 'bg-amber-500' : 'bg-rose-500'
-                }`} style={{ width: `${results.accuracy}%` }} />
-              </div>
-              <p className="text-gray-400 text-xs mt-2">
+              ))}
+            </dl>
+            {results.accuracy != null && (
+              <p className="text-soft t-label mt-4 max-w-[36rem]">
                 Based on signal strength, data quality, and scan completeness.
                 {results.accuracy < 60 ? ' Try again in a darker environment with steady finger pressure.' : ''}
               </p>
-            </div>
-
-            {/* Signal Quality (smaller, below accuracy) */}
-            <div className="bg-gray-800 rounded-2xl p-4 border border-gray-700 mb-6">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-black text-gray-400">Signal Quality</p>
-                <span className={`text-sm font-black ${getQualityLabel(results.quality).color}`}>
-                  {getQualityLabel(results.quality).label} ({Math.round(results.quality * 100)}%)
-                </span>
-              </div>
-              <div className="w-full bg-gray-700 rounded-full h-1.5 mt-2 overflow-hidden">
-                <div className={`h-full rounded-full transition-all duration-700 ${
-                  results.quality >= 0.8 ? 'bg-emerald-500' : results.quality >= 0.6 ? 'bg-blue-500' : 'bg-amber-500'
-                }`} style={{ width: `${results.quality * 100}%` }} />
-              </div>
-            </div>
-
-            {saving && (
-              <p className="text-gray-400 text-xs text-center mb-4 animate-pulse">Saving to your profile...</p>
             )}
 
-            <div className="flex gap-2">
-              <button onClick={() => navigate('/checkin')}
-                className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl font-black text-sm transition-all">
-                Continue to Check-in →
-              </button>
-              <button onClick={() => navigate(athleteHome())}
-                className="flex-1 border border-gray-700 text-gray-400 py-3 rounded-xl font-bold text-sm hover:border-gray-600 transition">
-                Dashboard
-              </button>
+            <div className="flex flex-wrap items-center gap-6 mt-6">
+              <button type="button" onClick={() => navigate('/checkin')} className="btn min-h-[56px] t-body">Continue to check-in</button>
+              <button type="button" onClick={() => navigate(athleteHome())} className={link}>Dashboard</button>
             </div>
-          </div>
+          </>
         )}
 
         {/* ── ERROR ── */}
         {phase === 'error' && (
-          <div className="text-center">
-            <div className="text-4xl mb-4">⚠️</div>
-            <h2 className="text-xl font-black mb-2">Scan Failed</h2>
-            <p className="text-gray-400 text-sm mb-6 leading-relaxed">{error}</p>
+          <>
+            <h1 className="t-title">Scan failed</h1>
+            <p className="mt-2 max-w-[36rem]" role="alert">{error}</p>
 
-            <div className="bg-gray-800 rounded-2xl p-4 border border-gray-700 mb-6 text-left">
-              <p className="text-xs font-black text-gray-400 mb-3">Tips for a good scan</p>
-              <ul className="space-y-2 text-gray-400 text-xs">
-                <li className="flex items-start gap-2"><span className="text-emerald-400 shrink-0">✓</span> Cover both the camera lens AND flash completely</li>
-                <li className="flex items-start gap-2"><span className="text-emerald-400 shrink-0">✓</span> Press gently — too hard blocks blood flow</li>
-                <li className="flex items-start gap-2"><span className="text-emerald-400 shrink-0">✓</span> Stay completely still during the scan</li>
-                <li className="flex items-start gap-2"><span className="text-emerald-400 shrink-0">✓</span> Avoid scanning in bright sunlight</li>
-              </ul>
+            <h2 className="font-semibold mt-12 mb-2">Tips for a good scan</h2>
+            <ul>
+              {[
+                'Cover both the camera lens AND flash completely',
+                'Press gently. Too hard blocks blood flow',
+                'Stay completely still during the scan',
+                'Avoid scanning in bright sunlight',
+              ].map((tip) => <li key={tip} className="py-4 border-b border-line text-soft">{tip}</li>)}
+            </ul>
+
+            <div className="flex flex-wrap items-center gap-6 mt-6">
+              <button type="button" onClick={handleRetry} className="btn min-h-[56px] t-body">Try again</button>
+              <button type="button" onClick={() => navigate('/checkin')} className={link}>Skip and go to check-in</button>
             </div>
-
-            <button onClick={handleRetry}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-4 rounded-xl font-black text-sm transition-all">
-              Try Again
-            </button>
-            <button onClick={() => navigate('/checkin')}
-              className="w-full text-gray-400 hover:text-white text-xs font-bold mt-3 py-2 transition">
-              Skip and go to Check-in
-            </button>
-          </div>
+          </>
         )}
       </div>
     </div>

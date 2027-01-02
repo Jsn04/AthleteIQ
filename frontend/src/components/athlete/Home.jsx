@@ -14,23 +14,23 @@ import { INJURY, LOAD, READY } from './lanes';
 const SAYS = { green: 'train as planned', yellow: 'go easier today', red: 'rest today' };
 const dayOf = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 const real = (text) => (text && !['No data yet', 'Insight temporarily unavailable'].includes(text) ? text : '');
-const H2 = 'text-xl font-bold tracking-tight text-white';
+const H2 = 't-sub';
 
 /** What a trainer has logged for a gym member. */
 function Sessions({ logs }) {
     return (
         <section>
-            <h2 className={`${H2} mb-3`}>Your sessions</h2>
+            <h2 className={`${H2} mb-2`}>Your sessions</h2>
             <ul>
                 {logs.slice(0, 6).map((l) => (
-                    <li key={l.id || l.created_at} className="grid sm:grid-cols-[88px_minmax(0,1fr)_auto] gap-x-6 gap-y-1 py-4 border-b border-gray-700/70">
-                        <span className="text-gray-400">{dayOf(l.created_at)}</span>
+                    <li key={l.id || l.created_at} className="grid sm:grid-cols-[88px_minmax(0,1fr)_auto] gap-x-6 gap-y-1 py-4 border-b border-line">
+                        <span className="text-soft">{dayOf(l.created_at)}</span>
                         <span className="min-w-0">
-                            <span className="block font-semibold text-gray-100">{l.workout_type || 'Session'}{l.muscle_groups?.length > 0 && <span className="font-normal text-gray-400">, {l.muscle_groups.join(', ')}</span>}</span>
-                            {l.notes && <span className="block text-gray-300 mt-1">“{l.notes}”</span>}
-                            {l.goal_progress && <span className="block text-gray-400 mt-1">Goal: {l.goal_progress.toLowerCase()}</span>}
+                            <span className="block font-semibold">{l.workout_type || 'Session'}{l.muscle_groups?.length > 0 && <span className="font-normal text-soft">, {l.muscle_groups.join(', ')}</span>}</span>
+                            {l.notes && <span className="block text-soft mt-1">“{l.notes}”</span>}
+                            {l.goal_progress && <span className="block text-soft mt-1">Goal: {l.goal_progress.toLowerCase()}</span>}
                         </span>
-                        <span className="text-gray-300 sm:text-right">{[l.session_duration && `${l.session_duration} min`, l.intensity, l.progression && `${l.progression} weights`].filter(Boolean).join(', ')}</span>
+                        <span className="text-soft sm:text-right">{[l.session_duration && `${l.session_duration} min`, l.intensity, l.progression && `${l.progression} weights`].filter(Boolean).join(', ')}</span>
                     </li>
                 ))}
             </ul>
@@ -75,45 +75,45 @@ export default function Home({ gym = false }) {
 
     return (
         <AthleteShell current="home" wait={past.loading} problem={past.failed && { what: 'Your dashboard', retry: past.reload }}>
-            <header className="flex flex-wrap items-end justify-between gap-5 mb-7">
+            <header className="flex flex-wrap items-end justify-between gap-6 mb-6">
                 <div>
-                    <Title className="text-3xl sm:text-5xl font-bold tracking-tight text-white">{!starting && SAYS[me.plan] ? `${first}, ${SAYS[me.plan]}` : `Hey ${first}`}</Title>
-                    <p className="text-gray-400 mt-2">{[sport, streak > 1 ? `checked in ${streak} days in a row` : ''].filter(Boolean).join(', ')}</p>
+                    <Title>{!starting && SAYS[me.plan] ? `${first}, ${SAYS[me.plan]}` : `Hey ${first}`}</Title>
+                    <p className="text-soft mt-2">{[sport, streak > 1 ? `checked in ${streak} days in a row` : ''].filter(Boolean).join(', ')}</p>
                 </div>
-                {!todays && !starting && <Link to="/checkin" className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-7 py-3.5 font-bold text-white transition-colors">Check in</Link>}
+                {!todays && !starting && <Link to="/checkin" className="btn">Check in</Link>}
             </header>
 
             {starting ? (
-                <section className="rounded-2xl bg-paper border border-gray-700/70 p-7 sm:p-10">
+                <section className="rounded-2xl border border-line p-6 sm:p-12">
                     <Lane parts={READY} value={null} big label="Ready to train" />
-                    <p className="text-lg text-gray-100 mt-8 max-w-prose">Your first check-in puts you on the track. It takes 30 seconds, and your {coach} sees it before training.</p>
-                    <Link to="/checkin" className="inline-block mt-6 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-7 py-3.5 font-bold text-white transition-colors">Check in</Link>
+                    <p className="t-body mt-6 max-w-[36rem]">Your first check-in puts you on the track. It takes 30 seconds, and your {coach} sees it before training.</p>
+                    <Link to="/checkin" className="btn mt-6">Check in</Link>
                 </section>
             ) : (
                 <div className="space-y-12">
-                    <section aria-label="Today" className="rounded-2xl bg-paper border border-gray-700/70 p-5 sm:p-8">
+                    <section aria-label="Today" className="rounded-2xl border border-line p-4 sm:p-6">
                         <Lane parts={READY} value={me.ready} part={me.plan} big tag={me.ready != null && `You ${me.ready}`} label="Ready to train" />
-                        <p className="text-lg leading-relaxed text-gray-100 mt-6 max-w-[62ch]">
+                        <p className="t-body mt-6 max-w-[36rem]">
                             {score.loading ? 'Working out your score.' : words || (me.ready != null ? 'Your score comes from your answers and your recent training.' : 'No score yet. It comes with your next check-in.')}
                             {held && ` Your injury risk is high, so take a step back today.`}
                         </p>
-                        {!todays && me.ready != null && <p className="text-gray-400 mt-2">This is from your earlier answers. Check in to update it.</p>}
+                        {!todays && me.ready != null && <p className="text-soft mt-2">This is from your earlier answers. Check in to update it.</p>}
 
-                        <div className="grid md:grid-cols-2 gap-x-14 gap-y-9 mt-8 pt-7 border-t border-gray-700/70">
+                        <div className="grid md:grid-cols-2 gap-x-12 gap-y-6 mt-6 pt-6 border-t border-line">
                             <div>
-                                <h2 className="font-semibold text-gray-100">Injury risk</h2>
+                                <h2 className="font-semibold">Injury risk</h2>
                                 <Lane parts={INJURY} value={me.danger} part={me.injury} label="Injury risk" />
                             </div>
                             {gym ? (
                                 <div>
-                                    <h2 className="font-semibold text-gray-100">Trained this week</h2>
-                                    {minutes > 0 ? <p className="mt-3 text-3xl font-bold tabular-nums text-white">{minutes} min</p> : <p className="text-gray-400 mt-3">Your trainer has not logged a session yet this week.</p>}
+                                    <h2 className="font-semibold">Trained this week</h2>
+                                    {minutes > 0 ? <p className="mt-4 t-title tabular-nums">{minutes} min</p> : <p className="text-soft mt-4">Your trainer has not logged a session yet this week.</p>}
                                 </div>
                             ) : (
                                 <div>
-                                    <h2 className="font-semibold text-gray-100">Training this week</h2>
+                                    <h2 className="font-semibold">Training this week</h2>
                                     {load == null && !danger.loading
-                                        ? <p className="text-gray-400 mt-3">This shows after a few weeks of logged sessions.</p>
+                                        ? <p className="text-soft mt-4">This shows after a few weeks of logged sessions.</p>
                                         : <Lane parts={LOAD} value={load} tag={load != null && `${Math.round(load * 100)}%`} label="Training this week, next to your usual" />}
                                 </div>
                             )}
@@ -121,7 +121,7 @@ export default function Home({ gym = false }) {
                     </section>
 
                     {profile && !profile.phone && !profile.parent_phone && (
-                        <p className="text-gray-300">Your {coach} has no number for you. <Link to="/my-profile" state={{ edit: true }} className="font-semibold text-indigo-300 hover:text-white underline underline-offset-4">Add one</Link></p>
+                        <p className="text-soft">Your {coach} has no number for you. <Link to="/my-profile" state={{ edit: true }} className="font-semibold text-ink hover:text-soft underline underline-offset-4">Add one</Link></p>
                     )}
 
                     {own.length > 0 && <Answers history={own} />}

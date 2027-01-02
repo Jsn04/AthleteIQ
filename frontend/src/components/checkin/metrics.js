@@ -8,29 +8,23 @@
 export const METRICS = [
     {
         key: 'energy', label: 'Energy', ask: 'How much energy do you have right now?',
-        color: 'text-blue-400', track: '#3b82f6', low: 'Drained', high: 'Full of energy',
+        low: 'Drained', high: 'Full of energy',
         words: ['Running on empty', 'Tired', 'Okay', 'Good', 'Full of energy'],
-        icon: 'M13 2 4 14h7l-1 8 9-12h-7z',
     },
     {
         key: 'sleep', label: 'Sleep', ask: 'How well did you sleep last night?',
-        color: 'text-purple-400', track: '#a855f7', low: 'Barely slept', high: 'Slept great',
+        low: 'Barely slept', high: 'Slept great',
         words: ['Barely slept', 'Restless', 'Okay', 'Slept well', 'Slept great'],
-        icon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z',
     },
     {
         key: 'soreness', label: 'Soreness', ask: 'How sore does your body feel?', highIsBad: true,
-        color: 'text-red-400', track: '#ef4444', low: 'Not sore', high: 'Very sore',
+        low: 'Not sore', high: 'Very sore',
         words: ['Fresh', 'A little sore', 'Noticeably sore', 'Very sore', 'Hurts to move'],
-        icon: 'M3 12h4l2.5-6 4.5 12 2.5-6H21',
-        line: true,
     },
     {
         key: 'mood', label: 'Mood', ask: 'How is your mood today?',
-        color: 'text-yellow-400', track: '#eab308', low: 'Really low', high: 'Feeling great',
+        low: 'Really low', high: 'Feeling great',
         words: ['Really low', 'A bit down', 'Okay', 'Good', 'Feeling great'],
-        icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14.5s1.2 2 3.5 2 3.5-2 3.5-2M9 9.5v.5M15 9.5v.5',
-        line: true,
     },
 ];
 
@@ -82,7 +76,7 @@ export function compare(metric, value, average) {
     return { text: `${size} ${gap > 0 ? 'above' : 'below'} your usual`, tone: better ? 'good' : 'bad' };
 }
 
-export const TONE = { good: 'text-emerald-400', bad: 'text-amber-400', same: 'text-gray-400' };
+export const TONE = { good: 'text-go', bad: 'text-easy', same: 'text-soft' };
 
 /** One thing worth doing about today's answers, the most pressing first. */
 export function advice(form, reasons, coach) {

@@ -31,14 +31,14 @@ export default function Lane({ parts, value, part, tag, big = false, label }) {
         <div ref={ref} role="img" aria-label={known ? `${label}: ${tag ?? value}, ${now.label}` : `${label}: not known yet`}>
             <div className={`relative ${big ? 'h-12' : 'h-9'}`}>
                 {known && (
-                    <span className={`absolute bottom-1.5 flex flex-col items-center font-bold tabular-nums text-white ${big ? 'text-base' : 'text-sm'}`}
+                    <span className={`absolute bottom-1.5 flex flex-col items-center font-semibold tabular-nums ${big ? 't-body' : 't-label'}`}
                         style={{ left: `${(seen ? at : 0) * 100}%`, transform: `translateX(${at < 0.06 ? '-12%' : at > 0.94 ? '-88%' : '-50%'})`, opacity: seen ? 1 : 0, transition: 'left 1.1s cubic-bezier(.16,1,.3,1) .1s, opacity .25s' }}>
-                        <span className={`rounded-full ${big ? 'bg-indigo-600 px-4 py-1.5' : 'bg-gray-700 px-3 py-1'}`}>{tag ?? value}</span>
+                        <span className={`rounded-full ${big ? 'bg-accent text-on px-4 py-1' : 'bg-line px-4'}`}>{tag ?? value}</span>
                     </span>
                 )}
             </div>
-            <div className="flex gap-1">{parts.map((p) => <span key={p.key} className={`${big ? 'h-2.5' : 'h-2'} first:rounded-l-full last:rounded-r-full`} style={{ width: `${p.share * 100}%`, background: p.color, opacity: p === now ? 1 : 0.28, transition: 'opacity .3s' }} />)}</div>
-            <div className="flex gap-1 mt-2.5">{parts.map((p) => <span key={p.key} className={`${big ? 'text-base' : 'text-sm'} ${p === now ? 'font-bold text-white' : 'text-gray-400'}`} style={{ width: `${p.share * 100}%` }}>{p.label}</span>)}</div>
+            <div className="flex gap-1">{parts.map((p) => <span key={p.key} className={`${big ? 'h-3' : 'h-2'} first:rounded-l-full last:rounded-r-full`} style={{ width: `${p.share * 100}%`, background: p.color, opacity: p === now ? 1 : 0.28, transition: 'opacity .3s' }} />)}</div>
+            <div className="flex gap-1 mt-2">{parts.map((p) => <span key={p.key} className={`${big ? 't-body' : 't-label'} ${p === now ? 'font-semibold text-ink' : 'text-soft'}`} style={{ width: `${p.share * 100}%` }}>{p.label}</span>)}</div>
         </div>
     );
 }

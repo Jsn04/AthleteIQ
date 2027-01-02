@@ -76,11 +76,14 @@
 
 /* Mental performance: three soft circles that breathe, four in and six out. */
 .mind-orb { position: relative; width: 190px; height: 190px; flex: none; }
-.mind-orb i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--tone) 70%, white), var(--tone) 55%, transparent 72%); opacity: .22; transform: scale(.62); }
+.mind-orb i { position: absolute; inset: 0; border-radius: 50%; background: rgb(var(--accent)); opacity: .22; transform: scale(.62); }
 .mind-orb i:nth-child(2) { inset: 26px; opacity: .4; }
-.mind-orb i:nth-child(3) { inset: 54px; opacity: .95; }
+.mind-orb i:nth-child(3) { inset: 54px; opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes breathe { 0%, 100% { transform: scale(.62); } 40% { transform: scale(1); } }
+  /* Vitals scan: rings that leave the circle and stay clear of the words. */
+  @keyframes beat { to { transform: scale(1.16); opacity: 0; } }
+  .beat { animation: beat 1.5s ease-out infinite; }
   .mind-orb i { animation: breathe 10s ease-in-out infinite; }
   .mind-orb i:nth-child(2) { animation-delay: .15s; }
   .mind-orb i:nth-child(3) { animation-delay: .3s; }

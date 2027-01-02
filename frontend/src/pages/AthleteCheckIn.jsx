@@ -7,6 +7,7 @@ import { requireTrial } from '../utils/trialUtils';
 import RatingStep from '../components/checkin/RatingStep';
 import Chips from '../components/checkin/Chips';
 import CheckInDone from '../components/checkin/CheckInDone';
+import { Go, Problem, success } from './landing/Form';
 import { METRICS, BODY_PARTS, REASONS, readHistory, wordFor, advice } from '../components/checkin/metrics';
 
 const getAcademyId = () => localStorage.getItem('academyId') || '';
@@ -29,7 +30,8 @@ function AthleteCheckIn() {
   const [history, setHistory] = useState(null); // null until it has loaded
   const [vitals, setVitals] = useState(null);
   const [error, setError] = useState('');
-  const [sending, setSending] = useState(false);
+  const [sent, setGo] = useState('idle'); // what the send button says: idle, busy, done or failed
+  const sending = sent === 'busy' || sent === 'done';
   const [done, setDone] = useState(false);
   const [insight, setInsight] = useState(undefined); // undefined while it is worked out
 
@@ -67,7 +69,7 @@ function AthleteCheckIn() {
     moved.current = true;
   }, [at]);
 
-  const rate = (key, value) => { setForm((f) => ({ ...f, [key]: value })); setError(''); };
+  const rate = (key, value) => { setForm((f) => ({ ...f, [key]: value })); setError(''); setGo('idle'); };
 
   const next = (e) => {
     e.preventDefault();
@@ -77,7 +79,7 @@ function AthleteCheckIn() {
 
   const handleSubmit = async () => {
     if (left > 0 || sending || !requireTrial()) return;
-    setSending(true);
+    setGo('busy');
     setError('');
     // The choices travel inside the note, where the coach and the note
     // analysis already look.
@@ -93,10 +95,10 @@ function AthleteCheckIn() {
     } catch (err) {
       console.error('Error submitting wellness:', err);
       if (err?.response?.status !== 402) setError("Your check-in didn't send. Your answers are still here, so check your connection and try again.");
-      setSending(false);
+      setGo('failed');
       return;
     }
-    setSending(false);
+    await success(setGo);
     setDone(true);
     window.scrollTo(0, 0);
     try {
@@ -115,89 +117,80 @@ function AthleteCheckIn() {
 
   const metric = METRICS[at];
   const given = at === LAST || form[metric.key] != null;
-  const quiet = 'border border-gray-700 text-gray-400 px-3 py-2 rounded-xl text-xs font-bold transition hover:border-gray-500 hover:text-gray-200';
 
   return (
     <AthleteShell current="checkin" bare>
-    <div className="p-4 sm:p-6 md:p-10 lg:min-h-screen lg:flex lg:items-center">
-      <div className="page-enter w-full max-w-2xl mx-auto">
+    <div className="px-5 py-6 md:px-12 lg:min-h-screen lg:flex lg:items-center">
+      <div className="page-enter w-full max-w-3xl mx-auto">
 
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex gap-1.5 flex-1" aria-hidden="true">
+        <div className="flex items-center gap-4 mb-12">
+          <div className="flex gap-1 flex-1" aria-hidden="true">
             {[...METRICS, null].map((m, i) => (
-              <span key={m?.key || 'note'} className="h-1.5 flex-1 rounded-full bg-gray-700 overflow-hidden">
-                <span className="block h-full rounded-full transition-transform duration-500 ease-out origin-left"
-                  style={{ background: m?.track || 'rgb(var(--accent))', transform: `scaleX(${i <= at ? 1 : 0})` }} />
+              <span key={m?.key || 'note'} className="h-1 flex-1 rounded-full bg-line overflow-hidden">
+                <span className="block h-full rounded-full bg-soft transition-transform duration-500 ease-out origin-left" style={{ transform: `scaleX(${i <= at ? 1 : 0})` }} />
               </span>
             ))}
           </div>
-          <span className="text-gray-400 text-xs font-bold">{at + 1} of {LAST + 1}</span>
+          <span className="text-soft t-label tabular-nums">{at + 1} of {LAST + 1}</span>
         </div>
 
         {at === 0 && past.todays && (
-          <p className="bg-amber-500/10 border border-amber-500/30 text-amber-200 rounded-2xl px-4 py-3 mb-4 text-sm">
+          <p className="text-soft t-label mb-6 max-w-[36rem]">
             You checked in at {new Date(past.todays.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}. Send another only if something has changed.
           </p>
         )}
 
-        <form onSubmit={next} className="bg-gray-800 rounded-2xl p-5 sm:p-8 border border-gray-700 overflow-hidden">
+        <form onSubmit={next}>
           <div key={at} className={way === 'next' ? 'step-next' : 'step-back'}>
             {at < LAST ? (
               <RatingStep metric={metric} value={form[metric.key]} before={past.before} onRate={rate} titleRef={title}>
                 {metric.key === 'soreness' && askWhere && (
                   <div className="drop-in mt-6">
-                    <p className="text-gray-300 text-sm font-bold mb-2">Where does it hurt?</p>
+                    <p className="font-semibold mb-4">Where does it hurt?</p>
                     <Chips options={BODY_PARTS} picked={sore} onToggle={(o) => setSore((l) => toggled(l, o))} label="Where does it hurt?" />
                   </div>
                 )}
               </RatingStep>
             ) : (
               <>
-                <h1 ref={title} tabIndex={-1} className="text-2xl sm:text-3xl font-black tracking-tight leading-tight outline-none">Anything your {coach} should know?</h1>
-                <p className="text-gray-400 text-sm mt-2 mb-5">Optional. You can send it as it is.</p>
+                <h1 ref={title} tabIndex={-1} style={{ textWrap: 'balance' }} className="t-title outline-none">Anything your {coach} should know?</h1>
+                <p className="text-soft mt-2 mb-6">Optional. You can send it as it is.</p>
                 <Chips options={gym ? REASONS.filter((r) => r !== 'Competition soon') : REASONS} picked={reasons} onToggle={(o) => setReasons((l) => toggled(l, o))} label="Anything else today?" />
                 <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows="3" maxLength={500} aria-label="Your note"
-                  placeholder="Add a note in your own words..."
-                  className="w-full mt-3 bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition resize-none text-base sm:text-sm" />
-                <p className="text-gray-300 text-sm font-bold mt-6 mb-2">Your answers</p>
-                <div className="grid grid-cols-2 gap-2">
+                  placeholder="Add a note in your own words..." className="field mt-4 py-4 resize-none" />
+                <h2 className="font-semibold mt-6">Your answers</h2>
+                <div className="sheet grid grid-cols-2 sm:grid-cols-4 gap-x-6 overflow-hidden">
                   {METRICS.map((m, i) => (
-                    <button key={m.key} type="button" onClick={() => go(i)} aria-label={`Change ${m.label.toLowerCase()}, now ${form[m.key]} out of 10`}
-                      className="flex items-center gap-3 text-left bg-gray-900/60 border border-gray-700 hover:border-gray-500 rounded-xl px-3 py-2.5 transition">
-                      <span className={`text-2xl font-black w-8 text-center shrink-0 ${m.color}`}>{form[m.key]}</span>
-                      <span className="min-w-0">
-                        <span className="block text-white text-sm font-bold">{m.label}</span>
-                        <span className="block text-gray-400 text-xs">{wordFor(m, form[m.key])}</span>
-                      </span>
-                    </button>
+                    <div key={m.key} className="relative">
+                      <button type="button" onClick={() => go(i)} aria-label={`Change ${m.label.toLowerCase()}, now ${form[m.key]} out of 10`}
+                        className="group w-full text-left py-4 hover:text-soft">
+                        <span className="block t-sub tabular-nums">{form[m.key]}</span>
+                        <span className="block font-semibold t-label mt-1">{m.label}</span>
+                        <span className="block text-soft t-label">{wordFor(m, form[m.key])}</span>
+                      </button>
+                    </div>
                   ))}
                 </div>
               </>
             )}
           </div>
 
-          {error && <p role="alert" className="bg-red-500/10 border border-red-500/30 rounded-xl px-3 py-2.5 mt-5 text-red-300 text-sm font-bold">{error}</p>}
-          <div className="flex gap-3 mt-7">
-            {at > 0 && (
-              <button type="button" onClick={() => go(at - 1)} disabled={sending}
-                className="border border-gray-600 text-gray-200 hover:border-gray-400 px-5 py-3.5 rounded-xl font-bold transition disabled:opacity-50">Back</button>
-            )}
-            <button type="submit" disabled={!given || sending}
-              className="flex-1 bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-400 text-white py-3.5 rounded-xl font-black transition flex items-center justify-center gap-2">
-              {sending
-                ? <><span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />Sending...</>
-                : at === LAST ? 'Send my check-in' : seenLast && left === 0 ? 'Done' : 'Next'}
-            </button>
+          <div className="mt-6"><Problem>{error}</Problem></div>
+          <div className="flex gap-4 mt-6">
+            {at > 0 && <button type="button" onClick={() => go(at - 1)} disabled={sending} className="btn-line min-h-[56px]">Back</button>}
+            {at === LAST
+              ? <Go state={sent} busy="Sending..." done="Sent">Send my check-in</Go>
+              : <button type="submit" disabled={!given} className="btn flex-1 min-h-[56px] t-body">{seenLast && left === 0 ? 'Done' : 'Next'}</button>}
           </div>
-          {at === LAST && <p className="text-gray-400 text-xs mt-3 text-center">Your {coach}{gym ? '' : ' and parents'} can see your ratings and note.</p>}
+          {at === LAST && <p className="text-soft t-label mt-4">Your {coach}{gym ? '' : ' and parents'} can see your ratings and note.</p>}
         </form>
 
         {at === 0 && (
-          <div className="flex flex-wrap items-center justify-center gap-2 mt-5">
-            <button type="button" onClick={() => navigate('/vitals')} className={quiet}>
-              Vitals Scan{vitals === 'done' && <span className="text-emerald-400"> ✓ done today</span>}
+          <div className="flex flex-wrap gap-x-6 gap-y-2 mt-6 t-label font-semibold">
+            <button type="button" onClick={() => navigate('/vitals')} className="min-h-[44px] text-soft hover:text-ink underline underline-offset-4">
+              Vitals Scan{vitals === 'done' && ', done today'}
             </button>
-            <button type="button" onClick={() => navigate('/meditation')} className={quiet}>Meditate</button>
+            <button type="button" onClick={() => navigate('/meditation')} className="min-h-[44px] text-soft hover:text-ink underline underline-offset-4">Meditate</button>
           </div>
         )}
       </div>
