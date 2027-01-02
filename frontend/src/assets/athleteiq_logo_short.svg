@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 30 556 176" role="img">
+  <circle cx="112" cy="118" r="88" fill="#4f46e5"/>
+  <polyline points="32,118 60,118 80,52 100,168 122,72 144,118 192,118" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="80" cy="52" r="8" fill="#10b981"/>
+  <circle cx="122" cy="72" r="8" fill="#10b981"/>
+  <text x="222" y="145" font-family="-apple-system, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="76" font-weight="700" letter-spacing="-1.5" fill="#fff">Athlete<tspan fill="#8b85ff">IQ</tspan></text>
+</svg>

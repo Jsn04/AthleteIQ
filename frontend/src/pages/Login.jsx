@@ -11,7 +11,7 @@ import DoorPicture from './landing/DoorPicture';
 import SportIcon, { SPORTS } from './landing/SportIcon';
 import usePress from '../components/motion/usePress';
 import { Go, Input, Problem, success } from './landing/Form';
-import logo from '../assets/athleteiq_logo.svg';
+import logo from '../assets/athleteiq_logo_short.svg';
 import './landing/landing.css';
 
 const Tick = () => <svg viewBox="0 0 20 20" width="19" height="19" className="shrink-0 mt-[3px] text-indigo-400" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>;

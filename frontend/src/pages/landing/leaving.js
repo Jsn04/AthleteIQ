@@ -14,7 +14,7 @@ export const sky = { light: 0 };
  */
 export default function leaving(root) {
     const pick = (q) => root.querySelector(q);
-    const [first, sentence, next, light, beat, fan] = ['.first-screen', '.first-screen > p', '.day', '.sky-light', '.sky-beat', '.hero-move'].map(pick);
+    const [first, sentence, next, light, beat, fan, prompt] = ['.first-screen', '.first-screen > p', '.day', '.sky-light', '.sky-beat', '.hero-move', '.scroll-down'].map(pick);
     sky.light = 0;
     return onScroll((y, vh) => {
         const hold = fan.parentElement;
@@ -27,6 +27,8 @@ export default function leaving(root) {
         return () => {
             const t = 0.16 * between(y, gone * 0.35, gone) + 0.72 * between(y, gone, comes) + 0.12 * between(y, comes, comes + vh * 0.12);
             const k = between(y, vh * 0.12, comes * 0.95);
+            prompt.style.opacity = (1 - between(y, 20, vh * 0.2)).toFixed(3);
+            prompt.style.visibility = y > vh * 0.2 ? 'hidden' : '';
             sky.light = t;
             light.style.opacity = t.toFixed(3);
             root.classList.toggle('is-day', t > 0.5);

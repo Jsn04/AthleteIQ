@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import logo from '../assets/athleteiq_logo.svg';
+import logo from '../assets/athleteiq_logo_short.svg';
 import { forget } from '../data';
 import CountUp from '../components/motion/CountUp';
 import LetterReveal from '../components/motion/LetterReveal';
@@ -57,13 +57,13 @@ export default function AcademyLogin() {
         <div ref={page} className={`landing front min-h-screen bg-paper text-ink overflow-x-clip relative isolate ${moving ? 'moving' : ''}`}>
             {moving && (
                 <div className="sky" aria-hidden="true">
-                    <svg className="sky-beat" viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none"><path className="hidden lg:block" d="M0 930H610L668 190L742 985L812 420L850 930H1000" vectorEffect="non-scaling-stroke" /><path className="lg:hidden" d="M0 945H560L650 490L760 985L850 560L900 945H1000" vectorEffect="non-scaling-stroke" /></svg>
+                    <svg className="sky-beat" viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none"><path className="hidden lg:block" d="M0 940H610L668 190L742 985L812 420L850 940H1000" vectorEffect="non-scaling-stroke" /><path className="lg:hidden" d="M0 940H560L650 580L760 985L850 640L900 940H1000" vectorEffect="non-scaling-stroke" /></svg>
                     <div className="sky-light" />
                 </div>
             )}
             <header className="sticky top-0 z-30 bg-paper border-b border-line">
                 <nav aria-label="Main" className="cols h-[72px]"><div className="flex items-center gap-6">
-                    <img src={logo} alt="AthleteIQ" className="front-logo h-14 w-auto mr-auto" />
+                    <img src={logo} alt="AthleteIQ" className="h-12 sm:h-14 w-auto mr-auto" />
                     <a href="#features" onClick={goTo('features')} className={`${link} hidden md:block`}>Features</a>
                     <a href="#how" onClick={goTo('how')} className={`${link} hidden md:block`}>How it works</a>
                     <Link to="/contact" className={`${link} hidden md:block`}>Contact</Link>
@@ -78,10 +78,15 @@ export default function AcademyLogin() {
                     <p className="text-soft t-body mt-6 md:mt-12 md:col-span-7 lg:col-span-4">See who is ready to train, who should go easier, and who to talk to first.</p>
                     <button ref={main} type="button" onClick={() => openForm('signup')} className="btn-indigo col-span-2 md:col-span-4 md:col-start-1 lg:col-span-2 lg:col-start-1 py-4 rounded-xl t-body font-semibold text-ink mt-6 md:mt-12 flex items-center justify-center gap-2">Start free<Arrow /></button>
                     <HeroFan className="hero-fan" />
+                    <div className="scroll-down">
+                        <a href="#squad" onClick={goTo('squad')} className="flex items-center gap-2 rounded-full border border-soft bg-paper px-6 h-11 t-label font-semibold text-ink hover:border-ink">Scroll down
+                            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4" /></svg>
+                        </a>
+                    </div>
                 </section>
 
                 <div className="day">
-                <section className="cols relative pt-12 md:pt-24 pb-12 md:pb-24">
+                <section id="squad" className="cols relative pt-12 md:pt-24 pb-12 md:pb-24">
                         <p className="text-soft t-body lg:col-span-4 lg:self-end">Built for coaches who want more than gut feel.</p>
                         <dl className="grid grid-cols-2 md:grid-cols-3 gap-6 mt-6 lg:mt-0 lg:col-start-7 lg:col-span-6">
                             {FIGURES.map(([n, unit, t]) => <div key={t} className="flex flex-col-reverse justify-end"><dt className="text-soft t-label mt-1">{t}</dt><dd className="t-title"><CountUp value={n} suffix={unit} /></dd></div>)}

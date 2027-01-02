@@ -5,7 +5,7 @@ import { forget } from '../data';
 import { enter } from '../passes';
 import usePress from '../components/motion/usePress';
 import { Go, Input, Problem, success } from './landing/Form';
-import logo from '../assets/athleteiq_logo.svg';
+import logo from '../assets/athleteiq_logo_short.svg';
 import './landing/landing.css';
 
 /** What a parent types to open one child's page, here and on the academy's own sign-in page. */
