@@ -1,10 +1,14 @@
+// The front page's colours, as named in src/pages/landing/landing.css.
+const own = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 module.exports = {
   content: [
     "./src/**/*.{js,jsx,ts,tsx}",
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: Object.fromEntries(['paper', 'ink', 'soft', 'line', 'accent', 'go', 'easy', 'rest'].map((n) => [n, own(n)])),
+    },
   },
   plugins: [],
 }
-

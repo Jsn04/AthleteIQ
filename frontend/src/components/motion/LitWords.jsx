@@ -14,7 +14,7 @@ export default function LitWords({ text, className = '', until = 0.3 }) {
                     <span
                         key={i}
                         style={{
-                            color: `rgba(238,240,255,${0.2 + 0.8 * k})`,
+                            color: `rgb(var(--ink) / ${0.5 + 0.5 * k})`,
                             transition: 'color .25s linear',
                         }}
                     >

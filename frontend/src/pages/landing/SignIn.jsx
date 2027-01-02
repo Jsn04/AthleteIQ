@@ -63,18 +63,18 @@ export default function SignIn({ tab, onTab }) {
     };
 
     return (
-        <section aria-label="Sign in or create your academy" className="rounded-xl border border-white/10 bg-[#0d1322] p-4 sm:p-6">
-            <h2 className="t-sub text-gray-100">{joining ? 'Get started' : 'Sign in'}</h2>
-            <p className="text-gray-400 mt-2 mb-4">{joining ? 'Set up your academy in two minutes. Free for 14 days, then ₹2,500 a month.' : 'For coaches and athletes: your academy’s email and password. Parents use the link from their coach.'}</p>
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-gray-950 p-1 mb-6">
+        <section aria-label="Sign in or create your academy" className="rounded-xl border border-line bg-paper p-4 sm:p-6">
+            <h2 className="t-sub text-ink">{joining ? 'Get started' : 'Sign in'}</h2>
+            <p className="text-soft mt-2 mb-4">{joining ? 'Set up your academy in two minutes. Free for 14 days, then ₹2,500 a month.' : 'For coaches and athletes: your academy’s email and password. Parents use the link from their coach.'}</p>
+            <div className="grid grid-cols-2 gap-1 rounded-xl ring-1 ring-inset ring-line p-1 mb-6">
                 {[['signin', 'Sign in'], ['signup', 'Create academy']].map(([key, label]) => (
                     <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setError(''); onTab(key); }}
-                        className={`py-4 rounded-lg t-label font-semibold transition ${tab === key ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'}`}>{label}</button>
+                        className={`py-4 rounded-lg t-label font-semibold transition ${tab === key ? 'bg-accent text-ink' : 'text-soft hover:text-ink'}`}>{label}</button>
                 ))}
             </div>
             {!joining && known && (
-                <button type="button" onClick={() => navigate('/login')} className="w-full flex items-center justify-between gap-4 text-left rounded-xl border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 px-4 py-4 mb-4 transition">
-                    <span className="text-white font-semibold truncate">Continue to {known}</span><span className="text-indigo-300" aria-hidden="true">›</span>
+                <button type="button" onClick={() => navigate('/login')} className="w-full flex items-center justify-between gap-4 text-left rounded-xl border border-line hover:border-soft px-4 py-4 mb-4 transition">
+                    <span className="text-ink font-semibold truncate">Continue to {known}</span><span className="text-ink" aria-hidden="true">›</span>
                 </button>
             )}
             <form onSubmit={submit} className="space-y-4" noValidate>
@@ -84,10 +84,10 @@ export default function SignIn({ tab, onTab }) {
                         <div role="group" aria-label="Kind of academy" className="grid grid-cols-2 gap-2">
                             {TYPES.map((t) => (
                                 <button key={t.value} type="button" aria-pressed={form.type === t.value} onClick={() => setForm((f) => ({ ...f, type: t.value }))}
-                                    className={`rounded-xl p-4 text-left border transition ${form.type === t.value ? 'border-indigo-400 bg-indigo-500/15' : 'border-gray-700 hover:border-gray-500'}`}>
-                                    <LineIcon name={t.value} className={form.type === t.value ? 'text-indigo-300' : 'text-gray-400'} />
-                                    <span className="block text-white t-label font-semibold mt-2">{t.label}</span>
-                                    <span className="block text-gray-400 t-label mt-1">{t.text}</span>
+                                    className={`rounded-xl p-4 text-left border transition ${form.type === t.value ? 'border-accent bg-accent/15' : 'border-line hover:border-soft'}`}>
+                                    <LineIcon name={t.value} className={form.type === t.value ? 'text-ink' : 'text-soft'} />
+                                    <span className="block text-ink t-label font-semibold mt-2">{t.label}</span>
+                                    <span className="block text-soft t-label mt-1">{t.text}</span>
                                 </button>
                             ))}
                         </div>
@@ -97,7 +97,7 @@ export default function SignIn({ tab, onTab }) {
                 <Input id="academy-password" label="Password" type="password" value={form.password} onChange={put('password')} placeholder={joining ? 'At least 6 characters' : ''} autoComplete={joining ? 'new-password' : 'current-password'} />
                 {joining && <Input id="academy-again" label="Type the password again" type="password" value={form.again} onChange={put('again')} autoComplete="new-password" />}
                 <Problem>{error}</Problem>
-                {done && <p role="status" className="bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 t-label rounded-xl px-4 py-4">{done}</p>}
+                {done && <p role="status" className="border border-line text-go t-label rounded-xl px-4 py-4">{done}</p>}
                 <Go busy={busy}>{joining ? (busy ? 'Creating' : 'Create academy') : (busy ? 'Signing in' : 'Sign in')}</Go>
             </form>
         </section>

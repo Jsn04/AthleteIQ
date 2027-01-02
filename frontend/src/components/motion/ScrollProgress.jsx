@@ -42,18 +42,18 @@ export default function ScrollProgress() {
     return (
         <>
             <div className="fixed top-0 left-0 right-0 h-[2px] z-50 pointer-events-none">
-                <div ref={bar} className="h-full origin-left bg-gradient-to-r from-indigo-500 via-indigo-400 to-indigo-400" style={{ transform: 'scaleX(0)' }} />
+                <div ref={bar} className="h-full origin-left bg-accent" style={{ transform: 'scaleX(0)' }} />
             </div>
             <div className="fixed bottom-0 left-0 right-0 h-8 z-40 pointer-events-none hidden sm:block">
-                <div className="absolute bottom-0 left-0 right-0 h-px bg-white/[0.06]" />
+                <div className="absolute bottom-0 left-0 right-0 h-px bg-line" />
                 <div ref={runner} className="runner absolute bottom-px left-0" aria-hidden="true">
                     <svg viewBox="0 0 11 14" width="22" height="28" shapeRendering="crispEdges">
-                        <rect x="4" y="0" width="4" height="4" fill="#c7d2fe" />
-                        <rect x="3" y="4" width="5" height="5" fill="#6366f1" />
-                        <rect x="2" y="5" width="1" height="3" fill="#a5b4fc" className="arm-a" />
-                        <rect x="8" y="5" width="1" height="3" fill="#a5b4fc" className="arm-b" />
-                        <g className="leg-a"><rect x="3" y="9" width="2" height="4" fill="#818cf8" /><rect x="3" y="13" width="3" height="1" fill="#e0e7ff" /></g>
-                        <g className="leg-b"><rect x="6" y="9" width="2" height="4" fill="#818cf8" /><rect x="6" y="13" width="3" height="1" fill="#e0e7ff" /></g>
+                        <rect x="4" y="0" width="4" height="4" fill="rgb(var(--ink))" />
+                        <rect x="3" y="4" width="5" height="5" fill="rgb(var(--accent))" />
+                        <rect x="2" y="5" width="1" height="3" fill="rgb(var(--soft))" className="arm-a" />
+                        <rect x="8" y="5" width="1" height="3" fill="rgb(var(--soft))" className="arm-b" />
+                        <g className="leg-a"><rect x="3" y="9" width="2" height="4" fill="rgb(var(--soft))" /><rect x="3" y="13" width="3" height="1" fill="rgb(var(--ink))" /></g>
+                        <g className="leg-b"><rect x="6" y="9" width="2" height="4" fill="rgb(var(--soft))" /><rect x="6" y="13" width="3" height="1" fill="rgb(var(--ink))" /></g>
                     </svg>
                 </div>
             </div>

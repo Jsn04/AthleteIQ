@@ -1,5 +1,17 @@
 /* The public pages: front page and the academy's own door. */
 
+/* One accent, four neutrals that lean towards it, and three colours that only
+   ever mean train, go easier, rest. The accent is for the main button, for what
+   is switched on, and for one small thing on a screen. Never for text. */
+:root {
+  --paper: 7 8 21;     /* #070815 */
+  --ink: 238 238 250;  /* #EEEEFA */
+  --soft: 163 165 194; /* #A3A5C2 */
+  --line: 42 44 72;    /* #2A2C48 */
+  --accent: 79 70 229; /* #4F46E5 */
+  --go: 16 185 129; --easy: 245 158 11; --rest: 244 63 94;
+}
+
 /* One grid. Every section of the front page is a .cols, and everything in it
    starts and ends on a column line. Press G in development to see it.
    Gaps come from one scale: 4, 8, 16, 24, 48, 96 (Tailwind 1, 2, 4, 6, 12, 24). */
@@ -13,8 +25,8 @@
 .front-logo { margin-left: -5.6px; }
 /* The six tools on one sheet: each fills its columns, the lines run in the gaps. */
 .sheet > * { --half: calc(var(--gap) / -2); }
-.sheet > *::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--half); width: 1px; background: rgba(255,255,255,.1); }
-.sheet > *::after { content: ''; position: absolute; top: -1px; left: var(--half); right: var(--half); height: 1px; background: rgba(255,255,255,.1); }
+.sheet > *::before { content: ''; position: absolute; top: 0; bottom: 0; left: var(--half); width: 1px; background: rgb(var(--line)); }
+.sheet > *::after { content: ''; position: absolute; top: -1px; left: var(--half); right: var(--half); height: 1px; background: rgb(var(--line)); }
 
 .landing { font-family: 'DM Sans', sans-serif; }
 .landing .display { font-family: 'Bebas Neue', 'Arial Narrow', sans-serif; font-weight: 400; }
@@ -33,6 +45,10 @@
   --t-label: .875rem;
 }
 @media (min-width: 768px) { :root { --t-headline: clamp(4rem, 100cqw / 8.1, 13rem); } } /* two lines */
+/* The button: flat, no glow. */
+.front .btn-indigo { background: rgb(var(--accent)); }
+.front .btn-indigo:hover:not(:disabled) { background: color-mix(in srgb, rgb(var(--accent)) 86%, #000); box-shadow: none; }
+.front :focus-visible { outline-color: rgb(var(--ink)); }
 .front { font-family: var(--font); font-size: var(--t-body); line-height: 1.5; }
 .t-headline, .t-figure, .t-title, .t-sub { font-stretch: 62%; font-weight: 800; letter-spacing: -.01em; word-spacing: .08em; text-transform: uppercase; }
 .t-headline { font-size: var(--t-headline); line-height: .9; margin-left: -.043em; }
@@ -45,24 +61,18 @@
 @media (min-width: 768px) { .hero-fit .t-headline { white-space: nowrap; } }
 /* Signing in, over the page, on the middle columns. */
 .entry { --over: 4; --full: calc(min(100vw, var(--page)) - 2 * var(--side) + var(--gap)); width: calc(var(--full) * var(--over) / var(--cols) - var(--gap)); max-height: calc(100dvh - 48px); margin: auto; padding: 0; border: 0; background: none; color: #fff; overflow-y: auto; overscroll-behavior: contain; }
-.entry::backdrop { background: rgba(3,7,18,.8); backdrop-filter: blur(6px); }
+.entry::backdrop { background: rgb(7 8 21 / .8); backdrop-filter: blur(6px); }
 @media (min-width: 768px) { .entry { --over: 8; } }
 @media (min-width: 1024px) { .entry { --over: 6; } }
 @media (min-width: 1360px) { .entry { --over: 4; } }
 html:has(.entry[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) { @keyframes entry-in { from { opacity: 0; transform: translateY(20px) scale(.98); } } .entry[open] { animation: entry-in .35s cubic-bezier(.16,1,.3,1); } }
-/* The light and the faint grid behind the first screen. */
-.landing-sky { position: absolute; inset: 0 0 auto; height: 1200px; pointer-events: none;
-  background: radial-gradient(60% 46% at 62% 0%, rgba(99,102,241,.2), transparent 70%), linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px) 0 0 / 64px 64px, linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px) 0 0 / 64px 64px;
-  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
 .door-title { font-size: clamp(3rem, 5.6vw, 5.2rem); line-height: .94; letter-spacing: .012em; }
 .landing [id] { scroll-margin-top: 104px; }
 .landing :focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
 .btn-indigo { background: #4f46e5; transition: background .2s, transform .2s, box-shadow .2s; }
 .btn-indigo:hover:not(:disabled) { background: #6366f1; transform: translateY(-1px); box-shadow: 0 10px 28px -8px rgba(99,102,241,.6); }
-.shimmer-text { background: linear-gradient(90deg, #818cf8, #c4b5fd, #93c5fd, #818cf8); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 5s linear infinite; }
-@keyframes shimmer { from { background-position: -200% center; } to { background-position: 200% center; } }
-@media (prefers-reduced-motion: reduce) { .shimmer-text { animation: none; } .btn-indigo:hover { transform: none !important; } }
+@media (prefers-reduced-motion: reduce) { .btn-indigo:hover { transform: none !important; } }
 
 /* Motion for the front page. Everything moves once, when it is reached, and
    nothing moves for people whose device asks for less. */
@@ -99,24 +109,20 @@ html:has(.entry[open]) { overflow: hidden; }
 @keyframes orbit { to { transform: rotate(360deg); } }
 .orbit { animation: orbit 38s linear infinite; }
 
-/* A band's glow slides across it, once, as it opens. */
-@keyframes sweep { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
-.sweep::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.08) 50%, transparent 70%); animation: sweep 2.4s ease-out .3s 1 both; pointer-events: none; }
-
 @media (prefers-reduced-motion: reduce) {
   .hl, .tilt, .runner { transition: none; }
   .hl:hover, .tilt { transform: none !important; }
-  .orbit, .sweep::after { animation: none; }
+  .orbit { animation: none; }
   .pop { opacity: 1; transform: none; }
 }
 
 /* An icon draws itself; the time a sport stays on. */
 .landing-range { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; cursor: grab; touch-action: pan-y; }
 .landing-range:active { cursor: grabbing; }
-.landing-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: #374151; }
-.landing-range::-moz-range-track { height: 4px; border-radius: 4px; background: #374151; }
-.landing-range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: #fff; border: 6px solid var(--tone); transition: border-color .3s, transform .15s; }
-.landing-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 6px solid var(--tone); }
+.landing-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: rgb(var(--line)); }
+.landing-range::-moz-range-track { height: 4px; border-radius: 4px; background: rgb(var(--line)); }
+.landing-range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: rgb(var(--ink)); border: 6px solid var(--tone); transition: border-color .3s, transform .15s; }
+.landing-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: rgb(var(--ink)); border: 6px solid var(--tone); }
 .landing-range:active::-webkit-slider-thumb { transform: scale(1.15); }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes draw-line { from { stroke-dashoffset: 1; } }

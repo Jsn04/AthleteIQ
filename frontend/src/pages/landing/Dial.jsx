@@ -1,6 +1,7 @@
 import React from 'react';
 import useTween from '../../components/motion/useTween';
-import { LEVEL_FILL, LEVEL_TEXT, readyLevel } from '../../components/common/risk';
+import { readyLevel } from '../../components/common/risk';
+import { TONE } from './squad';
 
 const TICKS = 61;
 const END = [[60, 'green'], [45, 'yellow'], [0, 'red']];
@@ -18,13 +19,13 @@ export default function Dial({ value, live = true }) {
                     const long = i % 6 === 0;
                     const [x1, y1] = at(long ? 112 : 119, 135 + n * 2.7);
                     const [x2, y2] = at(138, 135 + n * 2.7);
-                    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={long ? 4 : 2.6} strokeLinecap="round" stroke={n <= now ? LEVEL_FILL[END.find(([from]) => n >= from)[1]] : '#263049'} />;
+                    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={long ? 4 : 2.6} strokeLinecap="round" stroke={n <= now ? TONE[END.find(([from]) => n >= from)[1]] : 'rgb(var(--line))'} />;
                 })}
-                {(() => { const [x, y] = at(100, 135 + now * 2.7); return <circle cx={x} cy={y} r="4.5" fill="#fff" />; })()}
+                {(() => { const [x, y] = at(100, 135 + now * 2.7); return <circle cx={x} cy={y} r="4.5" fill="rgb(var(--ink))" />; })()}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
-                <span className={`t-figure tabular-nums ${LEVEL_TEXT[level]}`}>{Math.round(now)}</span>
-                <span className="text-gray-300 font-semibold mt-4">Ready to train</span>
+                <span className="t-figure tabular-nums" style={{ color: TONE[level] }}>{Math.round(now)}</span>
+                <span className="text-soft font-semibold mt-4">Ready to train</span>
             </div>
         </div>
     );

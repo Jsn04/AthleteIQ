@@ -54,3 +54,6 @@ export function story(p) {
     if (p.look) return `${p.look.reason} ${p.look.advice}`;
     return `${first} slept well and feels fresh. Train as planned.`;
 }
+
+/** Train, go easier, rest. The only colours on the front page besides the accent, and only where they mean this. */
+export const TONE = { green: 'rgb(var(--go))', yellow: 'rgb(var(--easy))', red: 'rgb(var(--rest))', unknown: 'rgb(var(--soft))' };

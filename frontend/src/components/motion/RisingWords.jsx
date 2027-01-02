@@ -4,7 +4,7 @@ import { prefersStill } from './useInView';
 /**
  * A headline whose words rise into place one after another from behind an
  * invisible line. `lines` is a list of lines; each word is a string or
- * { t: 'ATHLETE.', c: 'shimmer-text' } for a word with its own class.
+ * { t: 'ATHLETE.', c: 'underline' } for a word with its own class.
  */
 export default function RisingWords({ lines, delay = 120, step = 85, className = '', as: Tag = 'h1' }) {
     const [on, setOn] = useState(prefersStill());
