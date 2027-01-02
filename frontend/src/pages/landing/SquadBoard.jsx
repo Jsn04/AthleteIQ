@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { METRICS } from '../../components/checkin/metrics';
 import { LEVEL_FILL } from '../../components/common/risk';
 import CountUp from '../../components/motion/CountUp';
 import { prefersStill } from '../../components/motion/useInView';
@@ -27,6 +28,13 @@ function Sports({ at, onPick, playing }) {
         </div>
     );
 }
+
+/** The four answers behind a score. */
+const Given = ({ row }) => (
+    <ul className="space-y-2 text-sm">
+        {METRICS.map((m) => <li key={m.key} className="grid grid-cols-[72px_minmax(0,1fr)_20px] items-center gap-3"><span>{m.label}</span><span className="h-1.5 rounded-full bg-white/10 overflow-hidden"><span className="block h-full rounded-full origin-left" style={{ background: m.track, transform: `scaleX(${row[m.key] / 10})`, transition: 'transform .6s cubic-bezier(.16,1,.3,1)' }} /></span><span className="text-right font-semibold text-white tabular-nums">{row[m.key]}</span></li>)}
+    </ul>
+);
 
 /**
  * The minutes before training, played live: each athlete checks in and moves
@@ -70,6 +78,7 @@ export default function SquadBoard({ at, onSport }) {
                             <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">{playing ? <path d="M4 2.5h2.8v11H4zM9.2 2.5H12v11H9.2z" /> : <path d="M4 2.2v11.6L13.5 8z" />}</svg>
                         </button></p>
                 </header>
+                <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                 <ul className="relative" style={{ height: SIZE * ROW }}>
                     {people.map((p) => {
                         const on = isIn(p);
@@ -88,9 +97,10 @@ export default function SquadBoard({ at, onSport }) {
                         );
                     })}
                 </ul>
-                <p className="px-5 sm:px-6 py-3.5 min-h-[112px] sm:min-h-[76px] text-[15px] leading-relaxed text-gray-300 bg-[#121a2d]">
-                    {told ? <span key={`${at}-${told.athlete.id}`} className="fade-in"><span className="font-semibold text-white">{told.athlete.name}.</span> {story(told)}</span> : 'The squad is opening the check-in on their phones.'}
-                </p>
+                <div className="px-5 sm:px-7 py-5 min-h-[232px] leading-relaxed text-gray-300 bg-[#121a2d] flex flex-col justify-between gap-4">
+                    {told ? <><p key={`${at}-${told.athlete.id}`} className="fade-in"><span className="block text-xl font-bold text-white mb-1">{told.athlete.name}</span>{story(told)}</p><Given row={told.row} /></> : <p>The squad is opening the check-in on their phones.</p>}
+                </div>
+                </div>
             </div>
         </section>
     );

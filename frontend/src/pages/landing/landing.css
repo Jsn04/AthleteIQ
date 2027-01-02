@@ -1,7 +1,11 @@
 /* The public pages: front page and the academy's own door. */
 .landing { font-family: 'DM Sans', sans-serif; }
 .landing .display { font-family: 'Bebas Neue', 'Arial Narrow', sans-serif; font-weight: 400; }
-.hero-title { font-size: clamp(3.1rem, 6.3vw, 5.9rem); line-height: .92; letter-spacing: .012em; }
+.hero-title { font-size: clamp(4.1rem, 9.4vw, 8.4rem); line-height: .88; letter-spacing: .015em; }
+/* The light and the faint grid behind the first screen. */
+.landing-sky { position: absolute; inset: 0 0 auto; height: 1200px; pointer-events: none;
+  background: radial-gradient(60% 46% at 62% 0%, rgba(99,102,241,.2), transparent 70%), linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px) 0 0 / 64px 64px, linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px) 0 0 / 64px 64px;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
 .door-title { font-size: clamp(3rem, 5.6vw, 5.2rem); line-height: .94; letter-spacing: .012em; }
 .landing [id] { scroll-margin-top: 104px; }
 .landing :focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
