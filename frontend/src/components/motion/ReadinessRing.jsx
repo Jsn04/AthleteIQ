@@ -28,7 +28,7 @@ export default function ReadinessRing({ value = 72, size = 168 }) {
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="display text-6xl text-green-400 leading-none"><CountUp value={value} /></span>
-                <span className="text-xs tracking-[0.12em] text-gray-400 font-bold mt-1">Ready to train</span>
+                <span className="text-xs text-gray-300 font-semibold mt-1">Ready to train</span>
             </div>
         </div>
     );
