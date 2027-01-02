@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Close from '../common/Close';
 import { clock, dose, drillsOf, lessonLink, nextStep, player, shows } from './lessons';
 
 /** The session on the track, one drill at a time: the 3D, what to say, and a clock for sets and rest. */
@@ -59,62 +60,62 @@ export default function SessionRunner({ plan, onClose }) {
   const next = drills[at + 1]?.drill;
 
   return (
-    <div ref={top} role="dialog" aria-modal="true" aria-label={plan.session_title} className="fixed inset-0 z-[80] bg-gray-900 text-white overflow-y-auto">
-      <div className="max-w-[1400px] mx-auto min-h-full flex flex-col p-4 md:p-6 gap-4">
+    <div ref={top} role="dialog" aria-modal="true" aria-label={plan.session_title} className="fixed inset-0 z-[80] bg-paper text-ink overflow-y-auto">
+      <div className="max-w-[1480px] mx-auto min-h-full flex flex-col px-5 py-4 md:p-6 gap-6">
         <div className="flex items-center gap-4">
           <div className="flex-1 flex gap-1" aria-hidden="true">
-            {drills.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < at ? 'bg-green-500' : i === at ? 'bg-indigo-500' : 'bg-gray-700'}`} />)}
+            {drills.map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < at ? 'bg-soft' : i === at ? 'bg-ink' : 'bg-line'}`} />)}
           </div>
-          <button onClick={onClose} className="border border-gray-600 text-gray-300 px-4 py-2 rounded-xl text-sm font-bold hover:border-white transition">Close</button>
+          <Close onClick={onClose} className="!m-0" />
         </div>
-        <div className="grid md:grid-cols-2 xl:grid-cols-[1.4fr_1fr] gap-5 xl:gap-8 flex-1">
-          <div className="rounded-2xl overflow-hidden bg-gray-800 h-[38vh] md:h-auto md:min-h-[420px]">
+        <div className="grid md:grid-cols-2 xl:grid-cols-[1.4fr_1fr] gap-6 flex-1">
+          <div className="rounded-2xl overflow-hidden border border-line h-[38vh] md:h-auto md:min-h-[420px]">
             {drill.sets
               ? <iframe key={shows(drill)} title={`${drill.name} in 3D`} src={player(shows(drill))} className="w-full h-full border-0" />
-              : <div className="h-full flex items-center justify-center p-8 text-center text-gray-200 text-xl leading-relaxed"><p className="max-w-[46ch]">{drill.setup}{drill.safety && <span className="block text-yellow-400 text-base mt-5">{drill.safety}</span>}</p></div>}
+              : <div className="h-full flex items-center justify-center p-6 text-center text-ink t-body"><p className="max-w-[32rem]">{drill.setup}{drill.safety && <span className="block text-easy t-body mt-6">{drill.safety}</span>}</p></div>}
           </div>
           <div className="flex flex-col gap-4">
             <div>
-              <p className="text-gray-400 text-sm">{blockName}, {at + 1} of {drills.length}</p>
-              <h2 className="text-3xl font-black tracking-tight mt-1">{drill.name}</h2>
-              {drill.sets && <p className="text-indigo-300 font-bold mt-1">{dose(drill)}</p>}
-              {drill.sets && !drill.lesson && <p className="text-gray-300 mt-2 leading-relaxed">{drill.setup}</p>}
+              <p className="text-soft t-label">{blockName}, {at + 1} of {drills.length}</p>
+              <h2 className="t-title mt-1">{drill.name}</h2>
+              {drill.sets && <p className="text-ink font-semibold mt-1">{dose(drill)}</p>}
+              {drill.sets && !drill.lesson && <p className="text-soft mt-2">{drill.setup}</p>}
             </div>
-            <div className={`rounded-2xl p-5 text-center border ${resting ? 'bg-blue-500/10 border-blue-500/30' : 'bg-gray-800 border-gray-700'}`} aria-live="polite">
-              <p className="text-gray-300 font-bold">{!drill.sets ? 'Time' : resting ? 'Rest' : `Set ${step.set} of ${drill.sets}`}</p>
-              <p className="text-6xl font-black my-2" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                {seconds != null ? clock(left ?? seconds) : <span className="text-3xl">{drill.work}</span>}
+            <div className={`rounded-2xl p-6 text-center border transition-colors ${resting ? 'border-ink' : 'border-line'}`} aria-live="polite">
+              <p className="font-semibold">{!drill.sets ? 'Time' : resting ? 'Rest' : `Set ${step.set} of ${drill.sets}`}</p>
+              <p className={`tabular-nums my-4 ${seconds != null ? 't-figure' : 't-sub'}`}>
+                {seconds != null ? clock(left ?? seconds) : drill.work}
               </p>
               <div className="flex gap-2 justify-center flex-wrap">
                 {seconds != null && (
-                  <button onClick={() => setRunning(r => !r)} className="bg-indigo-600 hover:bg-indigo-500 px-6 py-3 rounded-xl font-black transition">
+                  <button type="button" onClick={() => setRunning(r => !r)} className="btn min-w-[112px]">
                     {running ? 'Pause' : left != null ? 'Go on' : 'Start'}
                   </button>
                 )}
-                <button onClick={advance} className={`px-6 py-3 rounded-xl font-black transition ${seconds == null ? 'bg-indigo-600 hover:bg-indigo-500' : 'border border-gray-600 hover:border-white'}`}>
+                <button type="button" onClick={advance} className={seconds == null ? 'btn' : 'btn-line'}>
                   {!drill.sets ? 'Done' : resting ? 'Skip rest' : 'Set done'}
                 </button>
               </div>
             </div>
-            <ul className="flex flex-col gap-1.5">
-              {drill.coaching_cue.split('. ').map(c => <li key={c} className="text-lg font-bold">“{c}”</li>)}
+            <ul className="flex flex-col gap-2">
+              {drill.coaching_cue.split('. ').map(c => <li key={c} className="t-body font-semibold">“{c}”</li>)}
             </ul>
             {drill.look_for && (
-              <ul className="flex flex-col gap-1.5 text-gray-300 leading-relaxed">
+              <ul className="flex flex-col gap-2 text-soft">
                 {drill.look_for.map(l => <li key={l}>{l}</li>)}
               </ul>
             )}
             {drill.lesson && (
-              <a href={lessonLink(drill.lesson)} target="_blank" rel="noopener noreferrer" className="text-indigo-300 font-bold underline underline-offset-2 self-start">
+              <a href={lessonLink(drill.lesson)} target="_blank" rel="noopener noreferrer" className="text-ink font-semibold underline underline-offset-4 hover:text-soft self-start">
                 All notes for this drill
               </a>
             )}
           </div>
         </div>
-        <div className="flex gap-3 items-center">
-          <button onClick={() => go(at - 1)} disabled={at === 0} className="border border-gray-600 px-5 py-3 rounded-xl font-bold disabled:opacity-30 hover:border-white transition">Back</button>
-          <p className="flex-1 text-gray-400 text-sm text-right">{next ? `Next: ${next.name}` : 'Last one'}</p>
-          <button onClick={() => go(at + 1)} className="border border-gray-600 px-5 py-3 rounded-xl font-bold hover:border-white transition">{next ? 'Next drill' : 'Finish'}</button>
+        <div className="flex gap-4 items-center">
+          <button type="button" onClick={() => go(at - 1)} disabled={at === 0} className="btn-line">Back</button>
+          <p className="flex-1 text-soft t-label text-right">{next ? `Next: ${next.name}` : 'Last one'}</p>
+          <button type="button" onClick={() => go(at + 1)} className="btn-line">{next ? 'Next drill' : 'Finish'}</button>
         </div>
       </div>
     </div>

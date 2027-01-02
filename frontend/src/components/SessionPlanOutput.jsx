@@ -2,70 +2,30 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const FLAG_CONFIG = {
-    REST: { emoji: '🔴', label: 'Rest Today', bg: 'bg-red-500/10 border-red-500/20', text: 'text-red-400' },
-    MODIFIED: { emoji: '🟡', label: 'Modified', bg: 'bg-yellow-500/10 border-yellow-500/20', text: 'text-yellow-400' },
-    PUSH: { emoji: '🟢', label: 'Push Today', bg: 'bg-green-500/10 border-green-500/20', text: 'text-green-400' },
+    REST: { emoji: '🔴', label: 'Rest today', tone: 'text-rest' },
+    MODIFIED: { emoji: '🟡', label: 'Modified', tone: 'text-easy' },
+    PUSH: { emoji: '🟢', label: 'Push today', tone: 'text-go' },
 };
 
-const INTENSITY_STYLES = {
-    Recovery: 'bg-green-500/20 text-green-400 border-green-500/30',
-    Low: 'bg-green-500/20 text-green-400 border-green-500/30',
-    Medium: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
-    High: 'bg-red-500/20 text-red-400 border-red-500/30',
-    Moderate: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
-};
-
-function DrillCard({ drill }) {
+/** One part of the session, with its drills. */
+function SessionBlock({ block }) {
     return (
-        <div className="bg-gray-700/40 rounded-xl p-4 border border-gray-600/40 flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-                <p className="font-bold text-white">{drill.name}</p>
-                <span className="bg-gray-700 text-gray-300 border border-gray-600 px-2 py-0.5 rounded-lg text-xs font-bold">
-                    ⏱ {drill.duration_min} min
-                </span>
+        <section className="grid lg:grid-cols-12 gap-x-6 gap-y-4 py-6 border-t border-line">
+            <div className="lg:col-span-4">
+                <h3 className="t-sub">{block.name}</h3>
+                <p className="t-label font-semibold mt-1">{block.duration_min} min</p>
+                {block.objective && <p className="text-soft t-label mt-1 max-w-[24rem]">{block.objective}</p>}
             </div>
-            {drill.setup && (
-                <p className="text-gray-300 text-sm leading-relaxed">{drill.setup}</p>
-            )}
-            {drill.coaching_cue && (
-                <p className="text-indigo-300 text-sm leading-relaxed border-t border-white/5 pt-2">
-                    🎯 {drill.coaching_cue}
-                </p>
-            )}
-        </div>
-    );
-}
-
-function SessionBlock({ block, index }) {
-    const blockColors = [
-        'border-orange-500/30 bg-orange-500/5',
-        'border-blue-500/30 bg-blue-500/5',
-        'border-indigo-500/30 bg-indigo-500/5',
-        'border-green-500/30 bg-green-500/5',
-    ];
-    const color = blockColors[index % blockColors.length];
-
-    return (
-        <div className={`rounded-2xl border p-5 ${color}`}>
-            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                <div>
-                    <p className="font-black text-white text-sm">
-                        {block.name}
-                    </p>
-                    {block.objective && (
-                        <p className="text-gray-400 text-xs mt-0.5">{block.objective}</p>
-                    )}
-                </div>
-                <span className="bg-gray-800 text-gray-300 border border-gray-700 px-3 py-1 rounded-lg text-xs font-bold">
-                    {block.duration_min} min
-                </span>
-            </div>
-            <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
+            <ul className="lg:col-span-8">
                 {block.drills?.map((drill, i) => (
-                    <DrillCard key={i} drill={drill} />
+                    <li key={i} className="py-4 first:pt-0 border-b border-line last:border-0">
+                        <p className="flex justify-between gap-6 font-semibold"><span>{drill.name}</span><span className="tabular-nums whitespace-nowrap">{drill.duration_min} min</span></p>
+                        {drill.setup && <p className="text-soft mt-1 max-w-[40rem]">{drill.setup}</p>}
+                        {drill.coaching_cue && <p className="mt-2 max-w-[40rem]"><span className="font-semibold">Say:</span> {drill.coaching_cue}</p>}
+                    </li>
                 ))}
-            </div>
-        </div>
+            </ul>
+        </section>
     );
 }
 
@@ -100,117 +60,50 @@ export default function SessionPlanOutput({ plan, onReset, squadSummary }) {
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
     };
 
+    const counts = [
+        squadSummary && [`${squadSummary.total} athletes`, ''],
+        squadSummary?.restCount > 0 && [`${squadSummary.restCount} rest`, 'text-rest'],
+        squadSummary?.modifiedCount > 0 && [`${squadSummary.modifiedCount} modified`, 'text-easy'],
+        squadSummary?.pushCount > 0 && [`${squadSummary.pushCount} push`, 'text-go'],
+    ].filter(Boolean);
+
     return (
-        <div className="flex flex-col gap-6">
-
-            {/* Header */}
-            <div className="bg-gray-800 rounded-2xl border border-gray-700 p-5">
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div>
-                        <h2 className="text-xl font-black text-white">{plan.session_title}</h2>
-                        {plan.coach_note && (
-                            <p className="text-gray-400 text-sm mt-2 leading-relaxed">
-                                💬 {plan.coach_note}
-                            </p>
-                        )}
-                    </div>
-                    <span className={`px-3 py-1 rounded-xl text-xs font-black border ${INTENSITY_STYLES[plan.intensity_level] || 'bg-gray-700 text-gray-400 border-gray-600'}`}>
-                        {plan.intensity_level}
-                    </span>
+        <div className="fade-in">
+            <header className="flex flex-wrap justify-between items-start gap-6 mb-6">
+                <div>
+                    <h2 className="t-sub">{plan.session_title}</h2>
+                    <p className="flex flex-wrap gap-x-4 gap-y-1 t-label mt-2">
+                        {plan.intensity_level && <span className="font-semibold">Intensity: {plan.intensity_level.toLowerCase()}</span>}
+                        {counts.map(([text, tone]) => <span key={text} className={tone ? `${tone} font-semibold` : 'text-soft'}>{text}</span>)}
+                    </p>
+                    {plan.coach_note && <p className="mt-4 max-w-[40rem]">{plan.coach_note}</p>}
+                    {plan.warning && <p className="text-easy mt-4 max-w-[40rem]">{plan.warning}</p>}
                 </div>
+                <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={handleWhatsApp} className="btn">Share on WhatsApp</button>
+                    <button type="button" onClick={onReset} className="btn-line">New session</button>
+                    <button type="button" onClick={() => navigate('/dashboard')} className="btn-line">Dashboard</button>
+                </div>
+            </header>
 
-                {/* Warning */}
-                {plan.warning && (
-                    <div className="mt-4 bg-yellow-500/10 border border-yellow-500/20 rounded-xl px-4 py-3">
-                        <p className="text-yellow-400 text-xs font-bold">⚠️ {plan.warning}</p>
-                    </div>
-                )}
+            {plan.blocks?.map((block, i) => <SessionBlock key={i} block={block} />)}
 
-                {/* Squad summary chips */}
-                {squadSummary && (
-                    <div className="flex gap-2 mt-4 flex-wrap">
-                        <span className="bg-gray-700/60 border border-gray-600/50 text-gray-300 px-3 py-1 rounded-lg text-xs font-bold">
-                            👥 {squadSummary.total} athletes
-                        </span>
-                        {squadSummary.restCount > 0 && (
-                            <span className="bg-red-500/10 border border-red-500/20 text-red-400 px-3 py-1 rounded-lg text-xs font-bold">
-                                🔴 {squadSummary.restCount} rest
-                            </span>
-                        )}
-                        {squadSummary.modifiedCount > 0 && (
-                            <span className="bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 px-3 py-1 rounded-lg text-xs font-bold">
-                                🟡 {squadSummary.modifiedCount} modified
-                            </span>
-                        )}
-                        {squadSummary.pushCount > 0 && (
-                            <span className="bg-green-500/10 border border-green-500/20 text-green-400 px-3 py-1 rounded-lg text-xs font-bold">
-                                🟢 {squadSummary.pushCount} push
-                            </span>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {/* Session Blocks */}
-            <div className="flex flex-col gap-4">
-                {plan.blocks?.map((block, i) => (
-                    <SessionBlock key={i} block={block} index={i} />
-                ))}
-            </div>
-
-            {/* Modification Table */}
             {plan.modifications?.length > 0 && (
-                <div className="bg-gray-800 rounded-2xl border border-gray-700 p-5">
-                    <h3 className="text-sm font-black text-white mb-4">
-                        Individual Modifications
-                    </h3>
-                    <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
+                <section className="py-6 border-t border-line">
+                    <h3 className="t-sub mb-2">Individual modifications</h3>
+                    <ul className="grid md:grid-cols-2 gap-x-12">
                         {plan.modifications.map((m, i) => {
-                            const flag = FLAG_CONFIG[m.flag] || FLAG_CONFIG['MODIFIED'];
+                            const flag = FLAG_CONFIG[m.flag] || FLAG_CONFIG.MODIFIED;
                             return (
-                                <div key={i} className={`rounded-xl border p-3 ${flag.bg} flex flex-col gap-1`}>
-                                    <div className="flex items-center justify-between flex-wrap gap-2">
-                                        <p className="font-bold text-white text-sm">
-                                            {flag.emoji} {m.athlete_name}
-                                        </p>
-                                        <span className={`text-xs font-black ${flag.text}`}>
-                                            {flag.label}
-                                        </span>
-                                    </div>
-                                    {m.modification && (
-                                        <p className="text-gray-400 text-xs leading-relaxed">
-                                            {m.modification}
-                                        </p>
-                                    )}
-                                </div>
+                                <li key={i} className="py-4 border-b border-line">
+                                    <p className="flex justify-between gap-6 font-semibold"><span>{m.athlete_name}</span><span className={`t-label ${flag.tone}`}>{flag.label}</span></p>
+                                    {m.modification && <p className="text-soft t-label mt-1">{m.modification}</p>}
+                                </li>
                             );
                         })}
-                    </div>
-                </div>
+                    </ul>
+                </section>
             )}
-
-            {/* Action Buttons */}
-            <div className="flex gap-3 flex-wrap">
-                <button
-                    onClick={onReset}
-                    className="border border-gray-600 text-gray-400 px-5 py-2.5 rounded-xl text-sm font-bold hover:border-indigo-500 hover:text-indigo-400 transition"
-                >
-                    ← New Session
-                </button>
-                <button
-                    onClick={handleWhatsApp}
-                    className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition"
-                >
-                    📲 Share on WhatsApp
-                </button>
-                <button
-                    onClick={() => navigate('/dashboard')}
-                    className="border border-gray-600 text-gray-400 px-5 py-2.5 rounded-xl text-sm font-bold hover:border-indigo-500 hover:text-indigo-400 transition"
-                >
-                    ← Dashboard
-                </button>
-            </div>
-
         </div>
     );
 }

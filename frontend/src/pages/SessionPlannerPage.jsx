@@ -1,7 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import CoachShell from '../components/common/CoachShell';
 import Title from '../components/motion/Title';
 import { readyText } from '../components/common/risk';
+import { Chip } from '../components/checkin/Chips';
+import { Go, Problem } from './landing/Form';
 import axios from 'axios';
 import { useLive, useSquad } from '../data';
 import API_BASE_URL from '../config';
@@ -43,69 +45,46 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MUSCLE_OPTIONS = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Full Body'];
 
-// ── Squad Banner ──────────────────────────────────────────────────────────────
-function SquadBanner({ summary }) {
+/** How the squad is today, in one line. */
+function SquadLine({ summary }) {
   if (!summary) return null;
+  const counts = [
+    summary.restCount > 0 && [`${summary.restCount} rest`, 'text-rest'],
+    summary.modifiedCount > 0 && [`${summary.modifiedCount} modified`, 'text-easy'],
+    summary.pushCount > 0 && [`${summary.pushCount} push`, 'text-go'],
+  ].filter(Boolean);
   return (
-    <div className="bg-gray-800 border border-gray-700 rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3 mb-6">
-      <div className="flex items-center gap-2">
-        <span className="text-gray-400 text-sm">Ready to train, squad average today:</span>
-        <span className={`text-lg font-black ${readyText(summary.avgReadiness)}`}>{summary.avgReadiness ?? '–'}/100</span>
-      </div>
-      <div className="flex gap-2 flex-wrap">
-        {summary.restCount > 0 && (
-          <span className="bg-red-500/10 border border-red-500/20 text-red-400 px-3 py-1 rounded-lg text-xs font-bold">
-            🔴 {summary.restCount} rest
-          </span>
-        )}
-        {summary.modifiedCount > 0 && (
-          <span className="bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 px-3 py-1 rounded-lg text-xs font-bold">
-            🟡 {summary.modifiedCount} modified
-          </span>
-        )}
-        {summary.pushCount > 0 && (
-          <span className="bg-green-500/10 border border-green-500/20 text-green-400 px-3 py-1 rounded-lg text-xs font-bold">
-            🟢 {summary.pushCount} push
-          </span>
-        )}
-        {summary.restCount === 0 && summary.modifiedCount === 0 && summary.pushCount === 0 && (
-          <span className="bg-green-500/10 border border-green-500/20 text-green-400 px-3 py-1 rounded-lg text-xs font-bold">
-            ✅ Full squad cleared
-          </span>
-        )}
-      </div>
-    </div>
+    <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-4 mb-6 border-y border-line">
+      <span className="text-soft">Ready to train, squad average today</span>
+      <span className={`t-sub tabular-nums ${readyText(summary.avgReadiness)}`}>{summary.avgReadiness ?? '–'}/100</span>
+      {(counts.length ? counts : [['Full squad cleared', 'text-go']]).map(([text, tone]) => <span key={text} className={`t-label font-semibold ${tone}`}>{text}</span>)}
+    </p>
   );
 }
 
-// ── Chip Button ───────────────────────────────────────────────────────────────
-function Chip({ label, active, onClick }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`px-4 py-2 rounded-xl text-sm font-bold border transition ${active
-        ? 'bg-indigo-600 border-indigo-500 text-white'
-        : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-indigo-500/50 hover:text-indigo-400'
-        }`}
-    >
-      {label}
-    </button>
-  );
-}
+/** One question of the form. */
+const Ask = ({ title, note, children }) => (
+  <div>
+    <p className="font-semibold mb-4">{title}{note && <span className="text-soft font-normal t-label"> ({note})</span>}</p>
+    {children}
+  </div>
+);
+const Row = ({ children }) => <div className="flex gap-2 flex-wrap">{children}</div>;
 
 // ── Something a session can hold, with its picture ────────────────────────────
-function Tile({ label, say, show, colour, active, fixed, onClick }) {
+function Tile({ label, say, show, active, fixed, onClick }) {
   return (
     <button type="button" onClick={onClick} disabled={fixed} aria-pressed={active}
-      className={`text-left rounded-2xl border overflow-hidden transition flex flex-col ${active ? 'bg-gray-900' : 'bg-gray-900/40 border-gray-700 hover:border-gray-500'}`}
-      style={active ? { borderColor: colour } : undefined}>
-      <img src={screenPicture(show)} alt="" className={`w-full h-32 flex-none object-cover bg-gray-950 transition ${active ? '' : 'opacity-40'}`} style={{ objectPosition: '50% 22%' }} />
+      className={`text-left rounded-2xl border overflow-hidden flex flex-col ${active ? 'border-accent' : 'border-line hover:border-soft'}`}>
+      <img src={screenPicture(show)} alt="" className={`w-full h-32 flex-none object-cover ${active ? '' : 'opacity-40'}`} style={{ objectPosition: '50% 22%' }} />
       <span className="block w-full p-4">
         <span className="flex justify-between items-center gap-2">
-          <span className="font-black text-white">{label}</span>
-          <span aria-hidden="true" className="w-5 h-5 rounded-full border-2 grid place-items-center text-xs leading-none text-gray-950 font-black" style={{ borderColor: active ? colour : 'rgb(var(--edge))', background: active ? colour : 'transparent' }}>{active ? '✓' : ''}</span>
+          <span className="font-semibold">{label}</span>
+          <span aria-hidden="true" className={`w-5 h-5 flex-none rounded-full border grid place-items-center ${active ? 'bg-accent border-accent text-on' : 'border-edge'}`}>
+            {active && <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5l3.5 3.5L13 5" /></svg>}
+          </span>
         </span>
-        <span className="block text-gray-400 text-sm mt-1 leading-snug">{say}</span>
+        <span className="block text-soft t-label mt-1">{say}</span>
       </span>
     </button>
   );
@@ -122,18 +101,9 @@ function savedWeek(academy) {
 }
 
 // ── Days of the week ──────────────────────────────────────────────────────────
-function DayRow({ title, note, days, onFlip }) {
-  return (
-    <div>
-      <p className="block text-sm font-black text-gray-300 mb-3">
-        {title} {note && <span className="text-gray-400 font-normal normal-case tracking-normal">({note})</span>}
-      </p>
-      <div className="flex gap-2 flex-wrap">
-        {DAYS.map((d, i) => <Chip key={d} label={d} active={days.includes(i)} onClick={() => onFlip(i)} />)}
-      </div>
-    </div>
-  );
-}
+const DayRow = ({ title, note, days, onFlip }) => (
+  <Ask title={title} note={note}><Row>{DAYS.map((d, i) => <Chip key={d} label={d} active={days.includes(i)} onClick={() => onFlip(i)} />)}</Row></Ask>
+);
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function SessionPlannerPage() {
@@ -205,7 +175,7 @@ export default function SessionPlannerPage() {
     } catch { /* no room: the plan is still on the screen */ }
   };
 
-  const missing = !speed ? (focus ? '' : 'Select a session focus to continue')
+  const missing = isGym && !primaryMember ? 'Select a member to plan for' : !speed ? (focus ? '' : 'Select a session focus to continue')
     : span === 'off' ? ''
     : !parts.length ? 'Pick straights, corners or starts to continue'
     : span !== 'week' ? ''
@@ -217,11 +187,13 @@ export default function SessionPlannerPage() {
     ? `${LEVELS.find(l => l.value === level).label}, ${span === 'off' ? 30 : duration} minutes${raceSoon ? '. Light, because of the race' : ''}`
     : `${focus || 'No focus yet'}, ${duration} minutes`;
 
+  // A new choice is a new try.
+  useEffect(() => { setError(''); }, [summary, parts, add, span, matchProximity, primaryMember]);
+
   const flip = (list, set) => i => set(list.includes(i) ? list.filter(x => x !== i) : [...list, i]);
 
   const handleGenerate = async () => {
-    if (!ready) return;
-    if (isGym && !primaryMember) { setError('Select a member to plan for.'); return; }
+    if (!ready || loading) return;
     setLoading(true);
     setError('');
 
@@ -278,77 +250,17 @@ export default function SessionPlannerPage() {
       <TopLoader loading={loading || loadingSquad} />
       <div className="page-enter max-w-[1480px] mx-auto">
 
-        {/* Page Header */}
-        <div className="flex justify-between items-start mb-8 flex-wrap gap-4">
-          <div>
-            <div className="flex items-center gap-3 flex-wrap">
-              <Title className="text-4xl md:text-5xl font-black tracking-tight">Session Planner</Title>
-              {coachSport && (
-                <span className="bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-black px-3 py-1 rounded-full">
-                  {coachSport} only
-                </span>
-              )}
-            </div>
-            <p className="text-gray-400 mt-2">
-              {isGym
-                ? `AI-generated 1-to-1 workout plans · ${allMembers.length} members`
-                : `Plans for one session or a whole week, for ${squadSummary?.total ?? 0} athletes`}
-            </p>
-          </div>
-        </div>
+        <header className="mb-6">
+          <Title>Session planner</Title>
+          <p className="text-soft mt-2">
+            {isGym
+              ? `AI-generated 1-to-1 workout plans, ${allMembers.length} members`
+              : `Plans for one session or a whole week, for ${squadSummary?.total ?? 0} athletes`}
+            {coachSport && `, ${coachSport} only`}
+          </p>
+        </header>
 
-        {/* Gym: member picker | Sport: squad banner */}
-        {isGym ? (
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl p-5 mb-6">
-            <label className="block text-xs font-black text-gray-400 mb-3">
-              Who are you training? <span className="text-red-400">*</span>
-            </label>
-            <select
-              value={primaryMember}
-              onChange={e => setPrimaryMember(e.target.value)}
-              className="w-full bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition text-sm"
-            >
-              <option value="">— Select a member —</option>
-              {allMembers.map(m => (
-                <option key={m.id} value={m.name}>{m.name}</option>
-              ))}
-            </select>
-
-            {/* Optional extra members */}
-            {primaryMember && (
-              <div className="mt-3">
-                {extraMembers.map((em, i) => (
-                  <div key={i} className="flex items-center gap-2 mb-2">
-                    <select
-                      value={em}
-                      onChange={e => {
-                        const updated = [...extraMembers];
-                        updated[i] = e.target.value;
-                        setExtraMembers(updated);
-                      }}
-                      className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-indigo-500 transition text-sm"
-                    >
-                      <option value="">— Select member —</option>
-                      {allMembers.filter(m => m.name !== primaryMember && !extraMembers.includes(m.name)).map(m => (
-                        <option key={m.id} value={m.name}>{m.name}</option>
-                      ))}
-                    </select>
-                    <button onClick={() => setExtraMembers(prev => prev.filter((_, j) => j !== i))}
-                      className="text-gray-400 hover:text-red-400 text-sm px-2">✕</button>
-                  </div>
-                ))}
-                {extraMembers.length < 3 && (
-                  <button onClick={() => setExtraMembers(prev => [...prev, ''])}
-                    className="text-xs font-bold text-indigo-400 hover:text-indigo-300 border border-indigo-500/30 px-3 py-1.5 rounded-lg transition mt-1">
-                    + Add another member
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
-          <SquadBanner summary={squadSummary} />
-        )}
+        {!isGym && <SquadLine summary={squadSummary} />}
 
         {/* Plan Output — shown after generation */}
         {week ? (
@@ -356,7 +268,7 @@ export default function SessionPlannerPage() {
         ) : plan && plan.kind ? (
           <SkatingSession plan={plan} onChange={setPlan}>
             <button onClick={() => { setPlan(null); setError(''); }}
-              className="border border-gray-600 text-gray-200 px-5 py-3 rounded-xl font-bold hover:border-white transition">
+              className="btn-line">
               New plan
             </button>
           </SkatingSession>
@@ -369,62 +281,78 @@ export default function SessionPlannerPage() {
         ) : (
 
           /* ── Setup Form ── */
-          <div className="grid xl:grid-cols-[minmax(0,1fr)_380px] gap-6 xl:gap-8 items-start">
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl p-6 md:p-8 flex flex-col gap-8">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-x-6 gap-y-12 items-start">
+          <div className="xl:col-span-8 xl:pr-6 space-y-12">
 
-            {/* Kind of session, for a squad with skaters */}
-            {hasSkaters && (
+            {isGym && (
               <div>
-                <p className="block text-sm font-black text-gray-300 mb-3">
-                  Kind of session
-                </p>
-                <div className="flex gap-2 flex-wrap">
-                  <Chip label="General session" active={!speed} onClick={() => setSpeed(false)} />
-                  <Chip label="Speed skating" active={speed} onClick={() => setSpeed(true)} />
-                </div>
-                {speed && (
-                  <p className="text-gray-400 text-sm mt-3 leading-relaxed">
-                    Built from our 49 drills, sprints, long skates and games, with sets and rest for each one.{' '}
-                    <a href={LESSONS} target="_blank" rel="noopener noreferrer"
-                      className="text-indigo-400 font-bold underline underline-offset-2 hover:text-indigo-300">
-                      See all drills in 3D
-                    </a>
-                  </p>
+                <label htmlFor="member" className="block font-semibold mb-4">Who are you training?</label>
+                <select id="member" value={primaryMember} onChange={e => setPrimaryMember(e.target.value)} className="field sm:max-w-md">
+                  <option value="">Select a member</option>
+                  {allMembers.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}
+                </select>
+
+                {/* Optional extra members */}
+                {primaryMember && (
+                  <div className="mt-4 space-y-4">
+                    {extraMembers.map((em, i) => (
+                      <div key={i} className="flex items-center gap-4 sm:max-w-md">
+                        <select value={em} aria-label={`Member ${i + 2}`} className="field"
+                          onChange={e => setExtraMembers(prev => prev.map((x, j) => (j === i ? e.target.value : x)))}>
+                          <option value="">Select member</option>
+                          {allMembers.filter(m => m.name !== primaryMember && (m.name === em || !extraMembers.includes(m.name))).map(m => (
+                            <option key={m.id} value={m.name}>{m.name}</option>
+                          ))}
+                        </select>
+                        <button type="button" onClick={() => setExtraMembers(prev => prev.filter((_, j) => j !== i))} className="min-h-[44px] t-label font-semibold text-soft hover:text-ink">Remove</button>
+                      </div>
+                    ))}
+                    {extraMembers.length < 3 && (
+                      <button type="button" onClick={() => setExtraMembers(prev => [...prev, ''])} className="btn-line">+ Add another member</button>
+                    )}
+                  </div>
                 )}
               </div>
             )}
 
+            {/* Kind of session, for a squad with skaters */}
+            {hasSkaters && (
+              <Ask title="Kind of session">
+                <Row>
+                  <Chip label="General session" active={!speed} onClick={() => setSpeed(false)} />
+                  <Chip label="Speed skating" active={speed} onClick={() => setSpeed(true)} />
+                </Row>
+                {speed && (
+                  <p className="text-soft mt-4 max-w-[40rem]">
+                    Built from our 49 drills, sprints, long skates and games, with sets and rest for each one.{' '}
+                    <a href={LESSONS} target="_blank" rel="noopener noreferrer" className="text-ink font-semibold underline underline-offset-4 hover:text-soft">See all drills in 3D</a>
+                  </p>
+                )}
+              </Ask>
+            )}
+
             {speed && (
               <>
-                <div>
-                  <p className="block text-sm font-black text-gray-300 mb-3">Plan for</p>
-                  <div className="flex gap-2 flex-wrap">
+                <Ask title="Plan for">
+                  <Row>
                     <Chip label="One skating session" active={span === 'session'} onClick={() => setSpan('session')} />
                     <Chip label="Off skates, 30 min" active={span === 'off'} onClick={() => setSpan('off')} />
                     <Chip label="A whole week" active={span === 'week'} onClick={() => setSpan('week')} />
-                  </div>
-                </div>
+                  </Row>
+                </Ask>
                 {span !== 'off' && (
-                  <div>
-                    <p className="block text-sm font-black text-gray-300 mb-3">What the training holds</p>
-                    <div className="grid sm:grid-cols-2 2xl:grid-cols-4 gap-3">
-                      <Tile label="Drills" say="Technique, in every session." show="stride" colour="#818cf8" active fixed />
+                  <Ask title="What the training holds">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+                      <Tile label="Drills" say="Technique, in every session." show="stride" active fixed />
                       {EXTRAS.map(e => <Tile key={e.value} {...e} active={add.includes(e.value)} onClick={() => flip(add, setAdd)(e.value)} />)}
                     </div>
-                    {span === 'week' && <p className="text-gray-400 text-sm mt-3">Sprints and pacing take turns over the week, so there is always a day between two sprint days.</p>}
-                  </div>
+                    {span === 'week' && <p className="text-soft t-label mt-4 max-w-[40rem]">Sprints and pacing take turns over the week, so there is always a day between two sprint days.</p>}
+                  </Ask>
                 )}
                 {span !== 'off' && (
-                  <div>
-                    <p className="block text-sm font-black text-gray-300 mb-3">
-                      Drills for <span className="text-gray-400 font-normal normal-case tracking-normal">(one or more)</span>
-                    </p>
-                    <div className="flex gap-2 flex-wrap">
-                      {SKATING_PARTS.map(p => (
-                        <Chip key={p.value} label={p.label} active={parts.includes(p.value)} onClick={() => flip(parts, setParts)(p.value)} />
-                      ))}
-                    </div>
-                  </div>
+                  <Ask title="Drills for" note="one or more">
+                    <Row>{SKATING_PARTS.map(p => <Chip key={p.value} label={p.label} active={parts.includes(p.value)} onClick={() => flip(parts, setParts)(p.value)} />)}</Row>
+                  </Ask>
                 )}
                 {span === 'week' && (
                   <>
@@ -433,9 +361,8 @@ export default function SessionPlannerPage() {
                       // A third day takes the place of the one picked first, so there are never more than two.
                       onFlip={i => setOffDays(on => (on.includes(i) ? on.filter(x => x !== i) : [...on, i].slice(-2)))} />
                     <div>
-                      <label htmlFor="race-day" className="block text-sm font-black text-gray-300 mb-3">Race this week?</label>
-                      <select id="race-day" value={raceDay} onChange={e => setRaceDay(e.target.value)}
-                        className="bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition text-sm">
+                      <label htmlFor="race-day" className="block font-semibold mb-4">Race this week?</label>
+                      <select id="race-day" value={raceDay} onChange={e => setRaceDay(e.target.value)} className="field max-w-[16rem]">
                         <option value="">No race</option>
                         {DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}
                       </select>
@@ -445,132 +372,71 @@ export default function SessionPlannerPage() {
               </>
             )}
 
-            {/* Focus */}
-            {!speed && <div>
-              <label className="block text-sm font-black text-gray-300 mb-3">
-                Session Focus <span className="text-red-400">*</span>
-              </label>
-              <div className="flex gap-2 flex-wrap">
-                {(isGym ? GYM_FOCUS_OPTIONS : FOCUS_OPTIONS).map(f => (
-                  <Chip key={f} label={f} active={focus === f} onClick={() => setFocus(f)} />
-                ))}
-              </div>
-            </div>}
-
-            {/* Level and duration */}
-            <div className="grid md:grid-cols-2 gap-8">
-              {speed && (
-                <div>
-                  <p className="block text-sm font-black text-gray-300 mb-3">Level</p>
-                  <div className="flex gap-2 flex-wrap">
-                    {LEVELS.map(l => (
-                      <Chip key={l.value} label={l.label} active={level === l.value} onClick={() => setLevel(l.value)} />
-                    ))}
-                  </div>
-                </div>
-              )}
-              {!(speed && span === 'off') && <div>
-                <label className="block text-sm font-black text-gray-300 mb-3">
-                  Duration
-                </label>
-                <div className="flex gap-2 flex-wrap">
-                  {DURATION_OPTIONS.map(d => (
-                    <Chip key={d} label={`${d} min`} active={duration === d} onClick={() => setDuration(d)} />
-                  ))}
-                </div>
-              </div>}
-            </div>
+            {!speed && (
+              <Ask title="Session focus">
+                <Row>{(isGym ? GYM_FOCUS_OPTIONS : FOCUS_OPTIONS).map(f => <Chip key={f} label={f} active={focus === f} onClick={() => setFocus(f)} />)}</Row>
+              </Ask>
+            )}
+            {speed && (
+              <Ask title="Level">
+                <Row>{LEVELS.map(l => <Chip key={l.value} label={l.label} active={level === l.value} onClick={() => setLevel(l.value)} />)}</Row>
+              </Ask>
+            )}
+            {!(speed && span === 'off') && (
+              <Ask title="Duration">
+                <Row>{DURATION_OPTIONS.map(d => <Chip key={d} label={`${d} min`} active={duration === d} onClick={() => setDuration(d)} />)}</Row>
+              </Ask>
+            )}
 
             {/* Gym: target muscles | Sport: specific area */}
             {isGym ? (
-              <div>
-                <label className="block text-sm font-black text-gray-300 mb-3">
-                  Target Muscle Groups{' '}
-                  <span className="text-gray-400 font-normal normal-case tracking-normal">(optional)</span>
-                </label>
-                <div className="flex gap-2 flex-wrap">
-                  {MUSCLE_OPTIONS.map(mg => (
-                    <button key={mg} type="button"
-                      onClick={() => setTargetMuscles(prev =>
-                        prev.includes(mg) ? prev.filter(x => x !== mg) : [...prev, mg]
-                      )}
-                      className={`px-4 py-2 rounded-xl text-sm font-bold border transition ${targetMuscles.includes(mg)
-                        ? 'bg-indigo-600 border-indigo-500 text-white'
-                        : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-indigo-500/50 hover:text-indigo-400'}`}>
-                      {mg}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <Ask title="Target muscle groups" note="optional">
+                <Row>{MUSCLE_OPTIONS.map(mg => <Chip key={mg} label={mg} active={targetMuscles.includes(mg)} onClick={() => flip(targetMuscles, setTargetMuscles)(mg)} />)}</Row>
+              </Ask>
             ) : !speed && (
               <div>
-                <label className="block text-sm font-black text-gray-300 mb-3">
-                  Anything specific to work on?{' '}
-                  <span className="text-gray-400 font-normal normal-case tracking-normal">(optional)</span>
-                </label>
-                <input type="text" value={specificArea} onChange={e => setSpecificArea(e.target.value)}
-                  placeholder="e.g. backhand clears, set pieces, net play, finishing..."
-                  className="w-full bg-gray-900 border border-gray-600 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition text-sm"
-                />
+                <label htmlFor="area" className="block font-semibold mb-4">Anything specific to work on? <span className="text-soft font-normal t-label">(optional)</span></label>
+                <input id="area" type="text" value={specificArea} onChange={e => setSpecificArea(e.target.value)}
+                  placeholder="e.g. backhand clears, set pieces, net play, finishing..." className="field" />
               </div>
             )}
 
             {/* Match Proximity — sport only */}
             {!isGym && !(speed && span === 'week') && (
-              <div>
-                <label className="block text-sm font-black text-gray-300 mb-3">
-                  {speed ? 'Race coming up?' : 'Match coming up?'}
-                </label>
-                <div className="flex gap-2 flex-wrap">
+              <Ask title={speed ? 'Race coming up?' : 'Match coming up?'}>
+                <Row>
                   {MATCH_OPTIONS.map(m => (
                     <Chip key={m.value} label={speed ? m.label.replace('match', 'race').replace('Match', 'Race') : m.label} active={matchProximity === m.value} onClick={() => setMatchProximity(m.value)} />
                   ))}
-                </div>
-              </div>
+                </Row>
+              </Ask>
             )}
-
           </div>
 
           {/* What it will be, always in sight */}
-          <aside className="bg-gray-800 border border-gray-700 rounded-2xl p-6 xl:sticky xl:top-6 flex flex-col gap-5">
+          <aside className="xl:col-span-4 border border-line rounded-2xl p-4 sm:p-6 xl:sticky xl:top-6 space-y-6">
             <div>
-              <h2 className="text-xl font-black">{speed && span === 'week' ? 'Every skating day' : 'Your session'}</h2>
-              <p className="text-gray-400 mt-1">{summary}</p>
+              <h2 className="t-sub">{speed && span === 'week' ? 'Every skating day' : 'Your session'}</h2>
+              <p className="text-soft mt-1">{summary}</p>
             </div>
             {speed && (
-              <ol className="flex flex-col">
+              <ol>
                 {outline({ span, duration, add: raceSoon ? [] : add }).map(([name, min, colour]) => (
-                  <li key={name} className="flex gap-3.5">
-                    <span aria-hidden="true" className="w-1.5 rounded-full flex-none my-0.5 transition-all duration-500" style={{ background: colour, height: 24 + min * 1.6 }} />
-                    <span className="flex-1 flex justify-between gap-3 text-gray-200"><span className="font-bold">{name}</span><span className="text-gray-400 whitespace-nowrap">{min === 5 ? '' : 'about '}{min} min</span></span>
+                  <li key={name} className="flex gap-4">
+                    <span aria-hidden="true" className="w-1 rounded-full flex-none my-[2px] transition-all duration-500" style={{ background: colour, height: 24 + min * 1.6 }} />
+                    <span className="flex-1 flex justify-between gap-4"><span className="font-semibold">{name}</span><span className="text-soft whitespace-nowrap tabular-nums">{min === 5 ? '' : 'about '}{min} min</span></span>
                   </li>
                 ))}
               </ol>
             )}
-            {speed && span === 'week' && <p className="text-gray-300">{skateDays.length} skating {skateDays.length === 1 ? 'day' : 'days'} and 2 half hours off skates{add.includes('sprint') && add.includes('pace') ? '. Each day has sprints or pacing, not both.' : '.'}</p>}
-            {/* Error */}
-            {error && (
-              <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
-                <p className="text-red-400 text-sm font-bold">⚠️ {error}</p>
-              </div>
-            )}
-
-            {/* Generate Button */}
-            <button
-              onClick={handleGenerate}
-              disabled={!ready || loading}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed text-white py-4 rounded-xl font-black text-base transition"
-            >
-              {loading
-                ? '⏳ Building your session plan...'
-                : speed ? (span === 'week' ? 'Build the week' : 'Build the session') : '✨ Generate Session Plan'}
-            </button>
-
-            {!ready && (
-              <p className="text-gray-400 text-sm text-center -mt-2">
-                {missing}
-              </p>
-            )}
+            {speed && span === 'week' && <p>{skateDays.length} skating {skateDays.length === 1 ? 'day' : 'days'} and 2 half hours off skates{add.includes('sprint') && add.includes('pace') ? '. Each day has sprints or pacing, not both.' : '.'}</p>}
+            <Problem>{error}</Problem>
+            <form onSubmit={e => { e.preventDefault(); handleGenerate(); }}>
+              <Go state={loading ? 'busy' : error ? 'failed' : 'idle'} off={!ready} busy={speed && span === 'week' ? 'Building the week...' : 'Building your session plan...'}>
+                {speed ? (span === 'week' ? 'Build the week' : 'Build the session') : 'Generate session plan'}
+              </Go>
+              {!ready && <p className="text-soft t-label mt-4">{missing}</p>}
+            </form>
           </aside>
           </div>
         )}

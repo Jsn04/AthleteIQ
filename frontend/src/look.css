@@ -117,3 +117,4 @@ select.field option { background: rgb(var(--paper)); }
   .waiting { animation: waiting 1.6s ease-in-out infinite; }
 }
 .app .btn:disabled { background-color: rgb(var(--line)); color: rgb(var(--soft)); }
+.app .btn-indigo:disabled { background-color: rgb(var(--line)); color: rgb(var(--soft)); opacity: 1; }

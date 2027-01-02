@@ -5,6 +5,7 @@ import CoachShell from '../components/common/CoachShell';
 import { isGymAcademy } from '../homeRoutes';
 import { useLive } from '../data';
 import DidntLoad from '../components/common/DidntLoad';
+import LoadingSkeleton from '../components/common/LoadingSkeleton';
 import ChatPanel from '../components/common/ChatPanel';
 
 const getAcademyId = () => localStorage.getItem('academyId') || '';
@@ -49,52 +50,37 @@ export default function MessagesInbox() {
 
   return (
     <CoachShell current="messages">
-      <div className="page-enter max-w-6xl mx-auto">
+      <div className="page-enter max-w-[1480px] mx-auto">
+        <header className="mb-6">
+          <Title>Messages</Title>
+          <p className="text-soft mt-2">Direct messages with your {isGymAcademy() ? 'members' : 'athletes'}</p>
+        </header>
 
-        <div className="flex justify-between items-start mb-8 flex-wrap gap-4">
-          <div>
-            <Title className="text-2xl sm:text-3xl font-black tracking-tight">Messages</Title>
-            <p className="text-gray-400 text-sm mt-1">Direct messages with your {isGymAcademy() ? 'members' : 'athletes'}</p>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
-          </div>
-        ) : failed ? (
+        {loading ? <LoadingSkeleton type="athlete-list" /> : failed ? (
           <DidntLoad what="Your messages" onRetry={() => { people.reload(); talks.reload(); }} />
         ) : threads.length === 0 ? (
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl p-12 text-center">
-            <p className="text-gray-400 font-bold mb-1">No conversations yet</p>
-            <p className="text-gray-400 text-sm">Messages from {isGymAcademy() ? 'members' : 'athletes'} will show up here.</p>
+          <div className="border border-line rounded-2xl p-6 sm:p-12">
+            <p className="font-semibold">No conversations yet</p>
+            <p className="text-soft mt-1">Messages from {isGymAcademy() ? 'members' : 'athletes'} will show up here.</p>
           </div>
         ) : (
-          <div className="stagger grid md:grid-cols-2 gap-3">
+          <ul className="stagger border-t border-line">
             {threads.map(t => (
-              <button key={t.athlete_name} onClick={() => setOpenAthlete(t.athlete_name)}
-                className="w-full text-left bg-gray-800 hover:bg-line/50 border border-gray-700 hover:border-gray-600 rounded-2xl p-4 flex items-center justify-between gap-3 transition">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="text-white font-black text-sm truncate">{t.athlete_name}</p>
-                    {t.unread_count > 0 && (
-                      <span className="bg-indigo-600 text-white text-xs font-black px-1.5 py-0.5 rounded-full shrink-0">
-                        {t.unread_count}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-gray-400 text-xs truncate mt-0.5">
-                    {t.last_text
-                      ? `${t.last_sender === 'coach' ? 'You: ' : ''}${t.last_text}`
-                      : <span className="text-gray-400 italic">No messages yet · tap to start</span>}
-                  </p>
-                </div>
-                {t.last_at && (
-                  <span className="text-gray-400 text-xs font-bold shrink-0">{timeAgo(t.last_at)}</span>
-                )}
-              </button>
+              <li key={t.athlete_name} className="border-b border-line">
+                <button type="button" onClick={() => setOpenAthlete(t.athlete_name)}
+                  className="group w-full text-left grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_88px] items-center gap-x-6 gap-y-1 py-4">
+                  <span className={`truncate ${t.last_at ? 'font-semibold' : ''} group-hover:text-soft`}>{t.athlete_name}</span>
+                  <span className={`order-last sm:order-none col-span-2 sm:col-span-1 truncate t-label ${t.unread_count > 0 ? 'font-semibold' : 'text-soft'}`}>
+                    {t.last_text ? `${t.last_sender === 'coach' ? 'You: ' : ''}${t.last_text}` : 'No messages yet, tap to start'}
+                  </span>
+                  <span className="flex items-center justify-end gap-4 t-label min-h-[24px]">
+                    {t.unread_count > 0 && <span className="bg-accent text-on font-semibold min-w-[24px] px-2 rounded-full text-center" aria-label={`${t.unread_count} unread`}>{t.unread_count}</span>}
+                    {t.last_at && <span className="text-soft">{timeAgo(t.last_at)}</span>}
+                  </span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
 

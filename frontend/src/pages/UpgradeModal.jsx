@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import API_BASE_URL from '../config';
+import Close from '../components/common/Close';
+import Chips from '../components/checkin/Chips';
+import { Go, Problem } from './landing/Form';
 
 // Priced by academy size only. Both tiers get the same features — we charge
 // more when an academy is bigger, we don't withhold functionality.
@@ -24,8 +27,6 @@ const PLANS = {
     note: 'For a single coach or small academy',
     monthly: { price: '₹2,500', amount: 250000 },
     annual: { price: '₹25,000', amount: 2500000 },
-    borderColor: 'border-emerald-500/40',
-    bg: 'bg-emerald-500/5',
   },
   academy: {
     label: 'Academy',
@@ -33,8 +34,6 @@ const PLANS = {
     note: 'For multi-sport academies',
     monthly: { price: '₹4,999', amount: 499900 },
     annual: { price: '₹49,999', amount: 4999900 },
-    borderColor: 'border-sky-500/40',
-    bg: 'bg-sky-500/5',
   },
 };
 
@@ -52,7 +51,9 @@ export default function UpgradeModal({ onClose }) {
   const price = plan[cycle];
   const period = cycle === 'annual' ? '/year' : '/month';
 
-  const handlePay = async () => {
+  const handlePay = async (e) => {
+    e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError('');
     try {
@@ -115,106 +116,52 @@ export default function UpgradeModal({ onClose }) {
     }
   };
 
+  const CYCLES = { Monthly: 'monthly', 'Annual, 2 months free': 'annual' };
+  const pick = (change) => { setError(''); change(); };
+
   return (
-    <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-2xl p-6 space-y-5 my-4">
-
-        {/* Header */}
-        <div className="text-center">
-          <p className="text-4xl mb-2">🏆</p>
-          <h2 className="text-white font-black text-2xl">Choose Your Plan</h2>
-          <p className="text-gray-400 text-sm mt-1">
-            Every feature on both plans. Pick the one that fits your size.
-          </p>
+    <div className="pop front">
+      <form className="max-w-2xl p-6 text-ink" role="dialog" aria-modal="true" aria-label="Choose your plan" onSubmit={handlePay}>
+        <div className="flex justify-between items-start gap-4 mb-6">
+          <div>
+            <h2 className="t-sub">Choose your plan</h2>
+            <p className="text-soft mt-1">Every feature on both plans. Pick the one that fits your size.</p>
+          </div>
+          {onClose && <Close onClick={onClose} />}
         </div>
 
-        {/* Billing cycle toggle */}
-        <div className="grid grid-cols-2 gap-2 bg-gray-800 p-1 rounded-xl max-w-xs mx-auto">
-          {[
-            { key: 'monthly', label: 'Monthly' },
-            { key: 'annual', label: 'Annual · 2 months free' },
-          ].map(c => (
-            <button key={c.key} onClick={() => setCycle(c.key)}
-              className={`py-2 rounded-lg text-xs font-black transition ${cycle === c.key
-                ? 'bg-indigo-600 text-white'
-                : 'text-gray-400 hover:text-white'
-                }`}>
-              {c.label}
-            </button>
-          ))}
-        </div>
+        <Chips label="How often you pay" options={Object.keys(CYCLES)} picked={[Object.keys(CYCLES).find(k => CYCLES[k] === cycle)]} onToggle={(k) => pick(() => setCycle(CYCLES[k]))} />
 
-        {/* Plan selector */}
-        <div className="grid grid-cols-2 gap-2 bg-gray-800 p-1 rounded-xl">
+        <div className="grid sm:grid-cols-2 gap-4 mt-6" role="group" aria-label="Plan">
           {Object.entries(PLANS).map(([key, p]) => (
-            <button key={key} onClick={() => setSelected(key)}
-              className={`py-2 rounded-lg text-xs font-black transition ${selected === key
-                ? 'bg-indigo-600 text-white'
-                : 'text-gray-400 hover:text-white'
-                }`}>
-              {p.label}
+            <button key={key} type="button" aria-pressed={selected === key} onClick={() => pick(() => setSelected(key))}
+              className={`text-left rounded-2xl border p-4 sm:p-6 ${selected === key ? 'border-ink' : 'border-line hover:border-soft'}`}>
+              <span className="flex justify-between items-center font-semibold">{p.label}
+                <span aria-hidden="true" className={`w-5 h-5 rounded-full border ${selected === key ? 'border-accent bg-accent ring-4 ring-inset ring-on' : 'border-edge'}`} />
+              </span>
+              <span className="block t-sub tabular-nums mt-4">{p[cycle].price}</span>
+              <span className="block text-soft t-label">{cycle === 'annual' ? 'a year, billed once a year' : 'a month, billed monthly'}</span>
+              <span className="block t-label font-semibold mt-4">{p.cap}</span>
+              <span className="block text-soft t-label">{p.note}</span>
             </button>
           ))}
         </div>
 
-        {/* Selected plan detail */}
-        <div className={`rounded-2xl border p-5 ${plan.borderColor} ${plan.bg}`}>
-          <div className="flex items-start justify-between mb-4 gap-4">
-            <div>
-              <h3 className="text-white font-black text-xl mb-1">{plan.label}</h3>
-              <p className="text-gray-400 text-xs font-bold">{plan.cap}</p>
-              <p className="text-gray-400 text-xs mt-0.5">{plan.note}</p>
-            </div>
-            <div className="text-right shrink-0">
-              <p className="text-white font-black text-3xl">
-                {price.price}
-                <span className="text-gray-400 text-sm font-bold">{period}</span>
-              </p>
-              <p className="text-gray-400 text-xs mt-0.5">
-                {cycle === 'annual' ? 'billed once a year' : 'billed monthly'}
-              </p>
-            </div>
-          </div>
+        <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1 mt-6 t-label">
+          {FEATURES.map(f => <li key={f}>{f}</li>)}
+        </ul>
 
-          <div className="space-y-2.5">
-            {FEATURES.map((f, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <span className="text-emerald-400 text-sm flex-shrink-0">✓</span>
-                <span className="text-gray-300 text-sm">{f}</span>
-              </div>
-            ))}
-          </div>
+        <div className="mt-6 space-y-4">
+          <Problem>{error}</Problem>
+          <Go state={loading ? 'busy' : error ? 'failed' : 'idle'} busy="Opening payment...">{`Get ${plan.label}, ${price.price}${period}`}</Go>
         </div>
-
-        {error && (
-          <p className="text-rose-400 text-xs font-bold text-center">{error}</p>
-        )}
-
-        {/* CTA */}
-        <button onClick={handlePay} disabled={loading}
-          className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-500 text-white py-4 rounded-xl text-sm font-black transition">
-          {loading ? 'Opening payment...' : `Get ${plan.label} — ${price.price}${period} →`}
-        </button>
-
-        <p className="text-center text-gray-400 text-xs">
-          Secured by Razorpay · UPI, Cards, Netbanking, EMI
-        </p>
-
-        <p className="text-center text-gray-400 text-xs">
+        <p className="text-soft t-label mt-4">Secured by Razorpay. UPI, Cards, Netbanking, EMI</p>
+        <p className="text-soft t-label">
           More than 250 athletes?{' '}
-          <a href="mailto:jineshnanal04@gmail.com?subject=AthleteIQ%20Institution%20plan"
-            className="text-indigo-400 hover:text-indigo-300 font-bold">
-            Talk to us about Institution
-          </a>
+          <a href="mailto:jineshnanal04@gmail.com?subject=AthleteIQ%20Institution%20plan" className="text-ink font-semibold underline underline-offset-4 hover:text-soft">Talk to us about Institution</a>
         </p>
-
-        {onClose && (
-          <button onClick={onClose}
-            className="w-full text-gray-400 hover:text-white text-xs transition text-center">
-            Maybe later
-          </button>
-        )}
-      </div>
+        {onClose && <button type="button" onClick={onClose} className="w-full min-h-[44px] mt-2 text-soft hover:text-ink t-label font-semibold">Maybe later</button>}
+      </form>
     </div>
   );
 }

@@ -16,13 +16,13 @@ export const shows = d => d.lesson || d.show;
 
 /** What a coach can add to the drills. */
 export const EXTRAS = [
-  { value: 'sprint', label: 'Sprints', say: 'Half a lap, 1 lap and 2 laps at full speed, with full rest.', show: 'full', colour: '#fb7185' },
-  { value: 'pace', label: 'Leading and pacing', say: 'Long skating in a line. Everybody learns to lead.', show: 'glide', colour: '#2dd4bf' },
-  { value: 'game', label: 'Games', say: 'Dog and the bone, lap relay, sharks and fish and more.', show: 'snake', colour: '#facc15' },
+  { value: 'sprint', label: 'Sprints', say: 'Half a lap, 1 lap and 2 laps at full speed, with full rest.', show: 'full', colour: '#eeeefa' },
+  { value: 'pace', label: 'Leading and pacing', say: 'Long skating in a line. Everybody learns to lead.', show: 'glide', colour: '#a3a5c2' },
+  { value: 'game', label: 'Games', say: 'Dog and the bone, lap relay, sharks and fish and more.', show: 'snake', colour: '#7c7ea3' },
 ];
-const COLOURS = { warm: '#fb923c', drills: '#818cf8', cool: '#60a5fa' };
+const COLOURS = { warm: '#555770', drills: '#4f46e5', cool: '#3a3c5c' };
 
-/** One colour for each kind of block, the same everywhere. */
+/** One shade for each kind of block, the same everywhere. The drills have the accent. */
 export function blockColour(block) {
   const part = block.drills?.find(d => d.part)?.part;
   const extra = EXTRAS.find(e => e.value === part);
