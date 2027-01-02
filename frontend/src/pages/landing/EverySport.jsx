@@ -20,16 +20,16 @@ export default function EverySport({ at, onSport }) {
     const path = `M${pts.map((p) => p.join(' ')).join('L')}`;
     return (
         <>
-            <div className="flex flex-wrap justify-center gap-2.5" role="group" aria-label="Pick your sport">
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-x-6 gap-y-4" role="group" aria-label="Pick your sport">
                 {SCENES.map((s, k) => (
                     <button key={s.sport} type="button" aria-pressed={at === k} onClick={() => onSport(k)}
-                        className={`flex items-center gap-2.5 rounded-full border pl-3.5 pr-5 py-2.5 font-semibold transition-colors ${at === k ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-white/15 text-gray-300 hover:border-indigo-400 hover:text-white'}`}>
-                        <SportIcon key={at === k ? 'on' : 'off'} draw={at === k} sport={s.sport} size={22} />{s.sport}
+                        className={`flex items-center gap-1 sm:gap-2 rounded-full border px-2 sm:px-4 py-2 text-sm sm:text-base font-semibold whitespace-nowrap transition-colors ${at === k ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-white/15 text-gray-300 hover:border-indigo-400 hover:text-white'}`}>
+                        <SportIcon className="shrink-0" key={at === k ? 'on' : 'off'} draw={at === k} sport={s.sport} size={22} />{s.sport}
                     </button>
                 ))}
             </div>
-            <div className="mt-14">
-                <p className="text-center text-gray-300 text-lg min-h-[3.5rem]" aria-live="polite"><span key={sport} className="fade-in"><span className="font-semibold text-white">{name}</span>, week {i + 1}: <span className="font-semibold text-emerald-400 tabular-nums">{values[i]}{u}</span>{i > 0 && <span className="text-gray-400">, from {values[0]}{u} in week 1</span>}</span></p>
+            <div className="mt-12">
+                <p className="text-gray-300 text-lg min-h-[3.5rem]" aria-live="polite"><span key={sport} className="fade-in"><span className="font-semibold text-white">{name}</span>, week {i + 1}: <span className="font-semibold text-emerald-400 tabular-nums">{values[i]}{u}</span>{i > 0 && <span className="text-gray-400">, from {values[0]}{u} in week 1</span>}</span></p>
                 <div className="relative h-52 mt-2 border-b border-white/15 touch-pan-y cursor-crosshair" onPointerMove={move} onPointerDown={move} onPointerLeave={() => setOver(null)}>
                     <svg viewBox={`0 0 1000 ${BASE}`} preserveAspectRatio="none" className="absolute inset-0 w-full h-full" role="img" aria-label={`${name} over six weeks: ${values.join(', ')}${u}`}>
                         <defs><linearGradient id="rise" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#10b981" stopOpacity=".26" /><stop offset="1" stopColor="#10b981" stopOpacity="0" /></linearGradient></defs>
@@ -39,7 +39,7 @@ export default function EverySport({ at, onSport }) {
                     <span className="absolute inset-y-0 w-px bg-white/25" style={{ left: `${i * 20}%`, transition: 'left .2s ease-out' }} />
                     <span className="absolute h-4 w-4 -ml-2 -mt-2 rounded-full bg-emerald-400 border-[3px] border-gray-950" style={{ left: `${i * 20}%`, top: `${(ys[i] / BASE) * 100}%`, transition: 'left .2s ease-out' }} />
                 </div>
-                <div className="flex justify-between text-sm text-gray-400 mt-2.5" aria-hidden="true"><span>Week 1</span><span>Week 6</span></div>
+                <div className="flex justify-between text-sm text-gray-400 mt-2" aria-hidden="true"><span>Week 1</span><span>Week 6</span></div>
             </div>
         </>
     );

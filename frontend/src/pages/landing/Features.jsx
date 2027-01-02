@@ -21,7 +21,7 @@ function CheckIn() {
     if (!m) {
         return (
             <div className="h-full flex flex-col justify-between fade-in">
-                <ul className="grid grid-cols-2 gap-x-6 gap-y-3">{METRICS.map((x, i) => <li key={x.key} className={SMALL}><span className="font-semibold text-white">{x.label} {given[i]}</span><span className="block text-gray-400">{wordFor(x, given[i])}</span></li>)}</ul>
+                <ul className="grid grid-cols-2 gap-x-6 gap-y-4">{METRICS.map((x, i) => <li key={x.key} className={SMALL}><span className="font-semibold text-white">{x.label} {given[i]}</span><span className="block text-gray-400">{wordFor(x, given[i])}</span></li>)}</ul>
                 <p className={SMALL}><span className="font-semibold text-white">Done in {took} {took === 1 ? 'second' : 'seconds'}.</span> <button type="button" onClick={() => setGiven([])} className="text-indigo-300 hover:text-white underline underline-offset-4">Answer again</button></p>
             </div>
         );
@@ -30,7 +30,7 @@ function CheckIn() {
         <div className="h-full flex flex-col justify-between">
             <p key={m.key} className="fade-in font-semibold text-white">{m.ask}</p>
             <div>
-                <div className="flex items-end gap-1.5 h-24" role="group" aria-label={m.ask}>
+                <div className="flex items-end gap-1 h-24" role="group" aria-label={m.ask}>
                     {Array.from({ length: 10 }, (_, i) => (
                         <button key={i} type="button" aria-label={`${i + 1} out of 10`} onClick={() => tap(i + 1)} className="group flex-1 h-full flex items-end">
                             <span className="w-full rounded-t-[3px] opacity-55 group-hover:opacity-100 transition-opacity" style={{ height: `${24 + i * 8.4}%`, background: m.track, transition: 'background-color .5s, opacity .15s' }} />
@@ -101,9 +101,9 @@ function Risk() {
                     <div className="flex gap-1">{LANE.map(([t, w, c], i) => <span key={t} style={{ width: `${w}%` }}><span className="block h-3 rounded-sm transition-opacity duration-300" style={{ background: LEVEL_FILL[c], opacity: level === i ? 1 : 0.28 }} /><span className={`block text-sm mt-2 ${level === i ? 'text-white font-semibold' : 'text-gray-400'}`}>{t}</span></span>)}</div>
                 </div>
             </div>
-            <div className="space-y-1.5" role="group" aria-label="What happened this week">
+            <div className="space-y-1" role="group" aria-label="What happened this week">
                 {SIGNS.map(([t], i) => (
-                    <button key={t} type="button" role="switch" aria-checked={on[i]} onClick={() => setOn(on.map((v, k) => (k === i ? !v : v)))} className="w-full flex items-center justify-between text-sm text-gray-200 hover:text-white py-0.5">
+                    <button key={t} type="button" role="switch" aria-checked={on[i]} onClick={() => setOn(on.map((v, k) => (k === i ? !v : v)))} className="w-full flex items-center justify-between text-sm text-gray-200 hover:text-white py-1">
                         {t}<span className={`relative h-5 w-9 rounded-full transition-colors ${on[i] ? 'bg-indigo-500' : 'bg-gray-700'}`}><span className="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white" style={{ transform: on[i] ? 'translateX(16px)' : 'none', transition: `transform .3s ${EASE}` }} /></span>
                     </button>
                 ))}
@@ -118,7 +118,7 @@ function Parent({ live }) {
         <div className="h-full flex items-center">
             <div className="w-full rounded-xl rounded-tl-none bg-[#123c33] text-[#e9f5f1] p-4 text-sm leading-relaxed" style={{ opacity: live ? 1 : 0, transform: live ? 'none' : 'translateY(18px) scale(.97)', transformOrigin: '0 0', transition: `opacity .4s .25s, transform .7s ${EASE} .25s` }}>
                 <p className="font-semibold text-white">Meher's week</p>
-                <div className="flex gap-1.5 my-2.5" role="img" aria-label="Trained 5 days out of 6">{[1, 1, 0, 1, 1, 1].map((c, i) => <span key={i} className={`h-2 flex-1 rounded-full ${c ? 'bg-emerald-400' : 'bg-white/15'}`} style={{ transform: `scaleX(${live ? 1 : 0})`, transformOrigin: 'left', transition: `transform .4s ${EASE} ${600 + i * 90}ms` }} />)}</div>
+                <div className="flex gap-1 my-2" role="img" aria-label="Trained 5 days out of 6">{[1, 1, 0, 1, 1, 1].map((c, i) => <span key={i} className={`h-2 flex-1 rounded-full ${c ? 'bg-emerald-400' : 'bg-white/15'}`} style={{ transform: `scaleX(${live ? 1 : 0})`, transformOrigin: 'left', transition: `transform .4s ${EASE} ${600 + i * 90}ms` }} />)}</div>
                 <p>Trained 5 days out of 6 and slept better than last week. For home: an early night before Saturday.</p>
                 <p className="text-right text-[#b5d5cb] mt-1">6:42 pm</p>
             </div>
@@ -132,13 +132,13 @@ function Plan({ drills: [a, b] }) {
     const parts = tired ? [['Long warm up', 15], [`${a}, easy`, 15], [`${b}, half`, 15], ['Stretch', 15]] : [['Warm up', 10], [a, 20], [b, 20], ['Stretch', 10]];
     const sizes = useTween(parts.map((p) => p[1]), 600);
     return (
-        <div className="h-full flex flex-col justify-between gap-3">
+        <div className="h-full flex flex-col justify-between gap-4">
             <div className="flex-1 flex flex-col gap-1">
-                {parts.map(([t, min], i) => <span key={i} className="flex items-center justify-between gap-3 px-3 rounded-[3px] text-sm text-white min-h-[22px]" style={{ flex: `${sizes[i]} 1 0`, background: i % 3 ? (tired ? '#4a4fa0' : '#4f46e5') : (tired ? '#333869' : '#3730a3'), transition: 'background-color .5s' }}><span key={t} className="fade-in font-semibold truncate">{t}</span><span className="tabular-nums shrink-0">{min} min</span></span>)}
+                {parts.map(([t, min], i) => <span key={i} className="flex items-center justify-between gap-4 px-4 rounded-[3px] text-sm text-white min-h-[22px]" style={{ flex: `${sizes[i]} 1 0`, background: i % 3 ? (tired ? '#4a4fa0' : '#4f46e5') : (tired ? '#333869' : '#3730a3'), transition: 'background-color .5s' }}><span key={t} className="fade-in font-semibold truncate">{t}</span><span className="tabular-nums shrink-0">{min} min</span></span>)}
             </div>
             <div className="relative grid grid-cols-2 rounded-lg bg-white/[0.07] p-1" role="group" aria-label="How the squad feels">
                 <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md bg-indigo-600" style={{ transform: tired ? 'translateX(100%)' : 'none', transition: `transform .4s ${EASE}` }} />
-                {[['Squad is fresh', false], ['Squad is tired', true]].map(([t, v]) => <button key={t} type="button" aria-pressed={tired === v} onClick={() => setTired(v)} className={`relative py-1.5 rounded-md text-sm font-semibold transition-colors ${tired === v ? 'text-white' : 'text-gray-300 hover:text-white'}`}>{t}</button>)}
+                {[['Squad is fresh', false], ['Squad is tired', true]].map(([t, v]) => <button key={t} type="button" aria-pressed={tired === v} onClick={() => setTired(v)} className={`relative py-1 rounded-md text-sm font-semibold transition-colors ${tired === v ? 'text-white' : 'text-gray-300 hover:text-white'}`}>{t}</button>)}
             </div>
         </div>
     );
@@ -157,11 +157,11 @@ const FEATURES = [
 export default function Features({ drills }) {
     const [ref, seen] = useInView({ edge: 0.15 });
     return (
-        <div ref={ref} className="grid md:grid-cols-2 lg:grid-cols-3 gap-px rounded-2xl overflow-hidden border border-white/10 bg-white/10">
+        <div ref={ref} className="sheet grid md:grid-cols-2 lg:grid-cols-3 gap-x-6 rounded-2xl overflow-hidden ring-1 ring-white/10 bg-[#0a0f1c]">
             {FEATURES.map(([Part, title, text]) => (
-                <section key={title} aria-label={title} className="bg-[#0a0f1c] p-6 sm:p-8">
+                <section key={title} aria-label={title} className="relative p-6">
                     <div className="h-[184px]"><Part live={seen} drills={drills} /></div>
-                    <h3 className="display text-[2rem] tracking-wide text-white leading-none mt-8">{title}</h3>
+                    <h3 className="display text-[2rem] tracking-wide text-white leading-none mt-6">{title}</h3>
                     <p className="text-gray-400 leading-relaxed mt-2">{text}</p>
                 </section>
             ))}

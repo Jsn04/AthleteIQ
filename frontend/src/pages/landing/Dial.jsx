@@ -24,7 +24,7 @@ export default function Dial({ value, live = true }) {
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
                 <span className={`display text-[7.5rem] sm:text-[9rem] leading-[.8] tabular-nums ${LEVEL_TEXT[level]}`}>{Math.round(now)}</span>
-                <span className="text-gray-300 font-semibold mt-3">Ready to train</span>
+                <span className="text-gray-300 font-semibold mt-4">Ready to train</span>
             </div>
         </div>
     );
