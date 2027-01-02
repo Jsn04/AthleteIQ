@@ -59,7 +59,7 @@ export default function AcademyProfile() {
                             <p className="font-semibold">{plan === 'paid' ? 'Upgrade your plan' : trialExpired ? 'Your trial has ended' : 'Upgrade to Pro'}</p>
                             <p className="text-soft mt-1 mb-6 max-w-[36rem]">
                                 {plan === 'paid'
-                                    ? 'Move to a higher plan for more features and priority support.'
+                                    ? 'Move to a higher plan for more athletes.'
                                     : trialExpired
                                         ? 'Your data is safe. Contact us to continue coaching.'
                                         : 'Unlock unlimited access for your academy.'}
