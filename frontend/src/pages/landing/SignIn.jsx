@@ -65,7 +65,7 @@ export default function SignIn({ tab, onTab }) {
     return (
         <section aria-label="Sign in or create your academy" className="rounded-xl border border-white/10 bg-[#0d1322] p-5 sm:p-7">
             <h2 className="display text-4xl tracking-wide text-gray-100 leading-none">{joining ? 'Get started' : 'Sign in'}</h2>
-            <p className="text-gray-400 mt-2 mb-5">{joining ? 'Set up your academy in two minutes. Free for 14 days, then ₹2,500 a month.' : 'Your academy’s email and password open it for coaches, athletes and parents.'}</p>
+            <p className="text-gray-400 mt-2 mb-5">{joining ? 'Set up your academy in two minutes. Free for 14 days, then ₹2,500 a month.' : 'For coaches and athletes: your academy’s email and password. Parents use the link from their coach.'}</p>
             <div className="grid grid-cols-2 gap-1 rounded-xl bg-gray-950 p-1 mb-6">
                 {[['signin', 'Sign in'], ['signup', 'Create academy']].map(([key, label]) => (
                     <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setError(''); onTab(key); }}

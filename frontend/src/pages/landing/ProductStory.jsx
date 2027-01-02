@@ -15,7 +15,7 @@ const STEPS = [
 ];
 
 export default function ProductStory({ at, onSport, onStart }) {
-    const { sport, word, result, drills } = SCENES[at];
+    const { sport, result, drills } = SCENES[at];
     return (
         <>
             <section className="max-w-5xl mx-auto px-6 py-24 sm:py-32">
@@ -35,7 +35,7 @@ export default function ProductStory({ at, onSport, onStart }) {
                 <div className="grid lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] gap-x-20 gap-y-12 items-center">
                     <div>
                         <h2 className={H2}>One app.<br />Fifteen sports.</h2>
-                        <p key={at} className="fade-in text-gray-300 text-lg leading-relaxed mt-5 max-w-[44ch] min-h-[6rem]">{sport}: check every {word} before training, plan {drills[0].toLowerCase()} around how they feel, and follow {result.name.toLowerCase().replace(/^(\d+) m/, 'the $1 m')} week by week.</p>
+                        <p key={at} className="fade-in text-gray-300 text-lg leading-relaxed mt-5 max-w-[44ch] min-h-[6rem]">{sport}: check every athlete before training, plan {drills[0].toLowerCase()} around how they feel, and follow {result.name.toLowerCase().replace(/^(\d+) m/, 'the $1 m')} week by week.</p>
                         <button type="button" onClick={onStart} className="btn-indigo text-white font-bold px-8 py-4 rounded-xl mt-6">Create your academy</button>
                     </div>
                     <div className="grid grid-cols-3 sm:grid-cols-5 gap-2" role="group" aria-label="Pick your sport">

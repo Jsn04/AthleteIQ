@@ -3,24 +3,24 @@ import { readyLevel } from '../../components/common/risk';
 import { today } from '../../components/squad/squad';
 import { standing } from '../../components/squad/standing';
 
-/** sport, what the headline calls an athlete, two parts of a session, and a result: name, unit, six values, lower is better. */
+/** sport, two parts of a session, and a result: name, unit, six values, lower is better. */
 const SCENES = [
-    ['Cricket', 'bowler', ['Net bowling', 'Fielding drills'], ['Bowling speed', 'km/h', [118, 119, 121, 120, 123, 126]]],
-    ['Football', 'striker', ['Passing drills', 'Small games'], ['30 m sprint', 's', [4.62, 4.6, 4.55, 4.56, 4.48, 4.41], 1]],
-    ['Badminton', 'shuttler', ['Net play', 'Footwork'], ['Smash speed', 'km/h', [212, 218, 221, 220, 229, 236]]],
-    ['Basketball', 'shooter', ['Shooting', 'Half court game'], ['Free throws made', '%', [61, 63, 66, 65, 70, 74]]],
-    ['Swimming', 'swimmer', ['Pull sets', 'Kick sets'], ['100 m free', 's', [64.8, 64.3, 63.9, 64, 63.1, 62.4], 1]],
-    ['Athletics', 'sprinter', ['Block starts', 'Tempo runs'], ['200 m', 's', [27.4, 27.2, 26.9, 27, 26.3, 25.9], 1]],
-    ['Skating', 'skater', ['Corners', 'Sprints'], ['500 m', 's', [52.6, 52.1, 51.7, 51.8, 50.9, 50.2], 1]],
-    ['Tennis', 'server', ['Serving', 'Rallies'], ['First serves in', '%', [52, 54, 57, 56, 60, 63]]],
-    ['Gymnastics', 'gymnast', ['Bar work', 'Floor routine'], ['Routine score', '', [10.8, 11, 11.3, 11.2, 11.7, 12.1]]],
-    ['Volleyball', 'setter', ['Setting', 'Block and dig'], ['Jump reach', 'cm', [274, 275, 277, 277, 280, 283]]],
-    ['Kabaddi', 'raider', ['Raid entries', 'Chain holds'], ['Raid points a match', '', [5, 5, 6, 6, 8, 9]]],
-    ['Wrestling', 'wrestler', ['Takedowns', 'Mat control'], ['Deadlift', 'kg', [95, 97.5, 102.5, 102.5, 107.5, 112.5]]],
-    ['Boxing', 'boxer', ['Pad work', 'Footwork rounds'], ['Punches a minute', '', [68, 70, 74, 73, 79, 84]]],
-    ['Cycling', 'cyclist', ['Hill repeats', 'Steady ride'], ['20 minute power', 'W', [198, 202, 207, 206, 214, 221]]],
-    ['Gym and fitness', 'lifter', ['Squats', 'Rows'], ['Squat', 'kg', [70, 72.5, 77.5, 77.5, 82.5, 87.5]]],
-].map(([sport, word, drills, [name, unit, values, low]]) => ({ sport, word, drills, result: { name, unit, values, low: !!low } }));
+    ['Cricket', ['Net bowling', 'Fielding drills'], ['Bowling speed', 'km/h', [118, 119, 121, 120, 123, 126]]],
+    ['Football', ['Passing drills', 'Small games'], ['30 m sprint', 's', [4.62, 4.6, 4.55, 4.56, 4.48, 4.41], 1]],
+    ['Badminton', ['Net play', 'Footwork'], ['Smash speed', 'km/h', [212, 218, 221, 220, 229, 236]]],
+    ['Basketball', ['Shooting', 'Half court game'], ['Free throws made', '%', [61, 63, 66, 65, 70, 74]]],
+    ['Swimming', ['Pull sets', 'Kick sets'], ['100 m free', 's', [64.8, 64.3, 63.9, 64, 63.1, 62.4], 1]],
+    ['Athletics', ['Block starts', 'Tempo runs'], ['200 m', 's', [27.4, 27.2, 26.9, 27, 26.3, 25.9], 1]],
+    ['Skating', ['Corners', 'Sprints'], ['500 m', 's', [52.6, 52.1, 51.7, 51.8, 50.9, 50.2], 1]],
+    ['Tennis', ['Serving', 'Rallies'], ['First serves in', '%', [52, 54, 57, 56, 60, 63]]],
+    ['Gymnastics', ['Bar work', 'Floor routine'], ['Routine score', '', [10.8, 11, 11.3, 11.2, 11.7, 12.1]]],
+    ['Volleyball', ['Setting', 'Block and dig'], ['Jump reach', 'cm', [274, 275, 277, 277, 280, 283]]],
+    ['Kabaddi', ['Raid entries', 'Chain holds'], ['Raid points a match', '', [5, 5, 6, 6, 8, 9]]],
+    ['Wrestling', ['Takedowns', 'Mat control'], ['Deadlift', 'kg', [95, 97.5, 102.5, 102.5, 107.5, 112.5]]],
+    ['Boxing', ['Pad work', 'Footwork rounds'], ['Punches a minute', '', [68, 70, 74, 73, 79, 84]]],
+    ['Cycling', ['Hill repeats', 'Steady ride'], ['20 minute power', 'W', [198, 202, 207, 206, 214, 221]]],
+    ['Gym and fitness', ['Squats', 'Rows'], ['Squat', 'kg', [70, 72.5, 77.5, 77.5, 82.5, 87.5]]],
+].map(([sport, drills, [name, unit, values, low]]) => ({ sport, drills, result: { name, unit, values, low: !!low } }));
 export default SCENES;
 
 const PEOPLE = ['Aarav Deshmukh', 'Ira Kulkarni', 'Kabir Sethi', 'Meher Gill', 'Rohan Pillai', 'Tara Bose', 'Vihaan Shetty', 'Anaya Joshi', 'Yash Thakur', 'Diya Menon', 'Neel Chavan', 'Sara Khanna'];
